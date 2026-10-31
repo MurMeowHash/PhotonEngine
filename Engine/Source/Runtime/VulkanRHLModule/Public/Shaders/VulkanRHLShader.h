@@ -7,14 +7,23 @@
 #include "VulkanGlobals.h"
 #include "VulkanShaderDefinitions.h"
 #include "VulkanSpirV.h"
+#include <memory>
 
 class VulkanDevice;
+class VulkanShaderReflectModule;
+class VulkanDescriptorSetLayout;
 
 struct VulkanRHLShaderCreateInfo {
     VulkanDevice* m_vulkanDevice;
     VulkanSpirV m_spirVCode;
     VulkanRHLShaderStage m_shaderStage;
     const char* m_shaderEntryName;
+};
+
+struct VulkanReflectionResult {
+    VulkanSpirVView m_spirVView;
+    VulkanShaderMetaData m_shaderMetaData;
+    std::unique_ptr<VulkanShaderReflectModule> m_shaderReflectModule;
 };
 
 class VulkanRHLShader {
@@ -31,15 +40,20 @@ public:
     [[nodiscard]] vk::ShaderModule GetHandle() const;
     [[nodiscard]] const VulkanShaderMetaData& GetMetaData() const;
     [[nodiscard]] vk::ShaderStageFlagBits GetVulkanShaderStage() const;
+    [[nodiscard]] VulkanRHLShaderStage GetShaderStage() const;
     [[nodiscard]] const char* GetEntryName() const;
+    [[nodiscard]] VulkanDescriptorSetLayout* GetDescriptorSetLayout() const;
 private:
     vk::raii::ShaderModule m_handle = nullptr;
     VulkanRHLShaderStage m_shaderStage{};
     vk::ShaderStageFlagBits m_vulkanShaderStage{};
     VulkanShaderMetaData m_metaData{};
     const char* m_entryName{};
+    VulkanDescriptorSetLayout* m_descriptorSetLayout = nullptr;
 
     [[nodiscard]] Photon::Result CreateInternal(const VulkanRHLShaderCreateInfo& createInfo);
+    [[nodiscard]] static Photon::Result ProcessReflection(const VulkanSpirVView& srcSpirVView, VulkanRHLShaderStage shaderStage,
+        VulkanReflectionResult& outReflectionResult);
 };
 
 struct VulkanRHLTypedShaderCreateInfo {

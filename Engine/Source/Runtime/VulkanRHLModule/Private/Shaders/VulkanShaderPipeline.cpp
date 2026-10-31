@@ -1,13 +1,16 @@
 #include "../../Public/Shaders/VulkanShaderPipeline.h"
+#include "Device/VulkanDevice.h"
 
 #define ADD_SHADER_STAGE_INFO_SAFE(shaderStageCreateInfo, rhlShader)                        \
     if(rhlShader != nullptr)                                                                \
         shaderStageCreateInfo.emplace_back(GetShaderTagetPipelineInfo(rhlShader));
 
 VulkanShaderPipeline::VulkanShaderPipeline(const VulkanShaderPipelineCreateInfo &createInfo)
-: m_vertexShader(createInfo.m_vertexShader), m_fragmentShader(createInfo.m_fragmentShader) {
+: m_vulkanDevice(createInfo.m_vulkanDevice), m_vertexShader(createInfo.m_vertexShader),
+m_fragmentShader(createInfo.m_fragmentShader) {
     GatherShaderStageData();
     GatherVertexAttributeData();
+    GatherDescriptorSetLayouts();
 }
 
 const std::vector<vk::PipelineShaderStageCreateInfo>& VulkanShaderPipeline::GetShaderStageCreateInfo() const {
@@ -16,6 +19,10 @@ const std::vector<vk::PipelineShaderStageCreateInfo>& VulkanShaderPipeline::GetS
 
 const std::unordered_map<VulkanRHLShaderSemantic, VulkanShaderVertexAttribute>& VulkanShaderPipeline::GetVertexAttributes() const {
     return m_filteredVertexAttributes;
+}
+
+const std::vector<VulkanDescriptorSetLayout *> & VulkanShaderPipeline::GetDescriptorSetLayouts() const {
+    return m_descriptorSetLayouts;
 }
 
 bool VulkanShaderPipeline::ValidateVertexAttribute(VulkanRHLShaderSemantic semantic, VulkanRHLFormat vertexInputFormat) const {
@@ -52,6 +59,16 @@ void VulkanShaderPipeline::GatherVertexAttributeData() {
 
         m_filteredVertexAttributes.emplace(vertexAttribute.m_semantic, vertexAttribute);
     }
+}
+
+void VulkanShaderPipeline::GatherDescriptorSetLayouts() {
+    m_descriptorSetLayouts.reserve(ShadersCount);
+
+    assert(m_vertexShader != nullptr);
+    m_descriptorSetLayouts.emplace_back(m_vertexShader->GetDescriptorSetLayout());
+
+    if (m_fragmentShader != nullptr)
+        m_descriptorSetLayouts.emplace_back(m_fragmentShader->GetDescriptorSetLayout());
 }
 
 vk::PipelineShaderStageCreateInfo VulkanShaderPipeline::GetShaderTagetPipelineInfo(VulkanRHLShader *rhlShader) {

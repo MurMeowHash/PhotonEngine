@@ -10,6 +10,10 @@
     if(reflectResult != SPV_REFLECT_RESULT_SUCCESS)     \
         return Photon::Result::UnknownFailure;
 
+#define VALIDATE_PHOTON_REFLECT_RESULT(reflectResult)   \
+    if(reflectResult != Photon::Result::Success)        \
+        return reflectResult;
+
 
 #define POSITION_SEMANTIC_NAME "POSITION"
 #define COLOR_SEMANTIC_NAME "COLOR"
@@ -22,7 +26,7 @@ VulkanShaderReflectModule* VulkanShaderReflectModule::Create(const VulkanShaderR
                                                              InOutCreateParams<Photon::Result> *inOutCreateParams) {
     SpvReflectShaderModule reflectModule;
     SpvReflectResult reflectResult =
-        spvReflectCreateShaderModule2(SPV_REFLECT_MODULE_FLAG_NO_COPY, createInfo.m_spirV.GetCodeSize(), createInfo.m_spirV.GetCode(), &reflectModule);
+        spvReflectCreateShaderModule2({}, createInfo.m_spirVView.GetCodeSize(), createInfo.m_spirVView.GetCode(), &reflectModule);
     if (reflectResult != SPV_REFLECT_RESULT_SUCCESS) {
         Photon::PushResult(Photon::Result::UnknownFailure, inOutCreateParams);
         return nullptr;
@@ -34,26 +38,43 @@ VulkanShaderReflectModule* VulkanShaderReflectModule::Create(const VulkanShaderR
     return instance;
 }
 
-Photon::Result VulkanShaderReflectModule::GenerateShaderMetaData(VulkanShaderMetaData &outMetaData) const {
-    return ReflectInputVariables(outMetaData);
+Photon::Result VulkanShaderReflectModule::ReflectDescriptorSets(std::vector<SpvReflectDescriptorSet*> &outDescriptorSets) const {
+    uint32_t descriptorSetsCount{};
+    VALIDATE_SPV_RESULT(spvReflectEnumerateDescriptorSets(&m_handle, &descriptorSetsCount, nullptr))
+    outDescriptorSets.resize(descriptorSetsCount);
+    VALIDATE_SPV_RESULT(spvReflectEnumerateDescriptorSets(&m_handle, &descriptorSetsCount, outDescriptorSets.data()))
+    return Photon::Result::Success;
 }
 
-Photon::Result VulkanShaderReflectModule::ReflectInputVariables(VulkanShaderMetaData &outMetaData) const {
+Photon::Result VulkanShaderReflectModule::ReflectInputVariables(std::vector<VulkanShaderVertexAttribute> &outShaderInputVariables) const {
     uint32_t inputVariablesCount{};
     VALIDATE_SPV_RESULT(spvReflectEnumerateInputVariables(&m_handle, &inputVariablesCount, nullptr))
     std::vector<SpvReflectInterfaceVariable*> inputVariables(inputVariablesCount);
     VALIDATE_SPV_RESULT(spvReflectEnumerateInputVariables(&m_handle, &inputVariablesCount, inputVariables.data()))
 
-    outMetaData.m_vertexAttributes.reserve(inputVariablesCount);
+    outShaderInputVariables.reserve(inputVariablesCount);
     for (SpvReflectInterfaceVariable* inputVariable : inputVariables) {
         if ((inputVariable->decoration_flags & SPV_REFLECT_DECORATION_BUILT_IN) == SPV_REFLECT_DECORATION_BUILT_IN)
             continue;
 
-        outMetaData.m_vertexAttributes.emplace_back(TranslateSemanticToRHL(inputVariable->semantic),
+        outShaderInputVariables.emplace_back(TranslateSemanticToRHL(inputVariable->semantic),
             inputVariable->location, TranslateReflectFormatToRHL(inputVariable->format));
     }
 
     return Photon::Result::Success;
+}
+
+void VulkanShaderReflectModule::ChangeDescriptorSetIndex(SpvReflectDescriptorSet *descriptorSet, uint32_t index) {
+    spvReflectChangeDescriptorSetNumber(&m_handle, descriptorSet, index);
+}
+
+void VulkanShaderReflectModule::ChangeDescriptorBindingIndex(SpvReflectDescriptorBinding *descriptorBinding,
+    uint32_t bindingIndex, uint32_t setIndex) {
+    spvReflectChangeDescriptorBindingNumbers(&m_handle, descriptorBinding, bindingIndex, setIndex);
+}
+
+VulkanSpirVView VulkanShaderReflectModule::GetReflectionSpirVView() const {
+    return {spvReflectGetCode(&m_handle), 0, spvReflectGetCodeSize(&m_handle)};
 }
 
 VulkanRHLShaderSemantic VulkanShaderReflectModule::TranslateSemanticToRHL(const char *semantic) {

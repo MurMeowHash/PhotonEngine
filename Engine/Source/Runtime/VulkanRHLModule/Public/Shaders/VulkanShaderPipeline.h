@@ -4,8 +4,12 @@
 #include <unordered_map>
 #include "VulkanRHLShader.h"
 #include "VulkanDefinitions.h"
+#include "Descriptors/VulkanDescriptorSet.h"
+
+class VulkanDevice;
 
 struct VulkanShaderPipelineCreateInfo {
+    VulkanDevice* m_vulkanDevice;
     VulkanRHLVertexShader* m_vertexShader;
     VulkanRHLFragmentShader* m_fragmentShader;
 };
@@ -18,17 +22,21 @@ public:
     [[nodiscard]] bool ValidateVertexAttribute(VulkanRHLShaderSemantic semantic, VulkanRHLFormat vertexInputFormat) const;
     [[nodiscard]] uint32_t GetVertexAttributeLocation(VulkanRHLShaderSemantic semantic) const;
     [[nodiscard]] const std::unordered_map<VulkanRHLShaderSemantic, VulkanShaderVertexAttribute>& GetVertexAttributes() const;
+    [[nodiscard]] const std::vector<VulkanDescriptorSetLayout*>& GetDescriptorSetLayouts() const;
 private:
     enum { ShadersCount = 2 };
 
+    VulkanDevice* m_vulkanDevice = nullptr;
     VulkanRHLVertexShader* m_vertexShader = nullptr;
     VulkanRHLFragmentShader* m_fragmentShader = nullptr;
 
     std::vector<vk::PipelineShaderStageCreateInfo> m_shaderStageCreateInfo{};
-    std::unordered_map<VulkanRHLShaderSemantic, VulkanShaderVertexAttribute> m_filteredVertexAttributes;
+    std::unordered_map<VulkanRHLShaderSemantic, VulkanShaderVertexAttribute> m_filteredVertexAttributes{};
+    std::vector<VulkanDescriptorSetLayout*> m_descriptorSetLayouts{};
 
     void GatherShaderStageData();
     void GatherVertexAttributeData();
+    void GatherDescriptorSetLayouts();
 
     static vk::PipelineShaderStageCreateInfo GetShaderTagetPipelineInfo(VulkanRHLShader* rhlShader);
     static bool IsRHLFormatCompatibleWithShader(VulkanRHLFormat rhlFormat, VulkanRHLShaderFormat shaderFormat);

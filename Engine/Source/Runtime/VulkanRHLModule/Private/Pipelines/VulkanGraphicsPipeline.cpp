@@ -44,12 +44,8 @@ VulkanGraphicsPipeline* VulkanGraphicsPipeline::Create(const VulkanGraphicsPipel
     };
 
     vk::PipelineDynamicStateCreateInfo dynamicStateInfo({}, dynamicStates.size(), dynamicStates.data());
-    vk::PipelineLayoutCreateInfo layoutInfo{};
-    vk::ResultValue<vk::raii::PipelineLayout> pipelineLayoutWrapper = createInfo.m_vulkanDevice->GetHandle().createPipelineLayout(layoutInfo);
-    if (pipelineLayoutWrapper.result != vk::Result::eSuccess) {
-        Photon::PushResult(Photon::Result::UnknownFailure, inOutCreateParams);
-        return nullptr;
-    }
+    VulkanPipelineLayout* pipelineLayout =
+        createInfo.m_vulkanDevice->GetPipelineLayout(VulkanPipelineLayoutDescriptor(createInfo.m_shaderPipeline.GetDescriptorSetLayouts()));
 
     vk::PipelineRenderingCreateInfo renderingInfo(
         {},
@@ -67,7 +63,7 @@ VulkanGraphicsPipeline* VulkanGraphicsPipeline::Create(const VulkanGraphicsPipel
     graphicsPipelineCreateInfo.pMultisampleState = &multisampleInfo;
     graphicsPipelineCreateInfo.pColorBlendState = &colorBlendInfo;
     graphicsPipelineCreateInfo.pDynamicState = &dynamicStateInfo;
-    graphicsPipelineCreateInfo.layout = pipelineLayoutWrapper.value;
+    graphicsPipelineCreateInfo.layout = pipelineLayout->GetHandle();
 
     vk::StructureChain<vk::GraphicsPipelineCreateInfo, vk::PipelineRenderingCreateInfo> pipelineCreateInfo = {
         graphicsPipelineCreateInfo, renderingInfo
@@ -83,7 +79,7 @@ VulkanGraphicsPipeline* VulkanGraphicsPipeline::Create(const VulkanGraphicsPipel
 
     VulkanGraphicsPipeline* instance = Photon::AllocateObject<VulkanGraphicsPipeline>(inOutCreateParams);
     instance->m_handle = std::move(graphicsPipelineWrapper.value);
-    instance->m_pipelineLayout = std::move(pipelineLayoutWrapper.value);
+    instance->m_pipelineLayout = pipelineLayout;
     instance->m_vertexInputState = vertexInputState;
     Photon::PushResult(Photon::Result::Success, inOutCreateParams);
     return instance;

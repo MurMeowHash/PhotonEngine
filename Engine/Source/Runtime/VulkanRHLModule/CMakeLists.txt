@@ -74,6 +74,7 @@ target_sources(VulkanRHLModule
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/Pipelines/VulkanGraphicsPipeline.h
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/Pipelines/VulkanRHLPipelineDescriptor.h
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/Pipelines/VulkanPipelineInternalState.h
+            ${CMAKE_CURRENT_SOURCE_DIR}/Public/Pipelines/VulkanPipelineLayout.h
 
         ## PipelineState
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/PipelineState/IVulkanPipelineStateProperty.h
@@ -140,6 +141,12 @@ target_sources(VulkanRHLModule
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/VertexFactory/VulkanRHLVertexInput.h
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/VertexFactory/VulkanRHLVertexLayout.h
 
+        ## Descriptors
+            ${CMAKE_CURRENT_SOURCE_DIR}/Public/Descriptors/VulkanDescriptorBindingType.h
+            ${CMAKE_CURRENT_SOURCE_DIR}/Public/Descriptors/VulkanDescriptorSetAllocator.h
+            ${CMAKE_CURRENT_SOURCE_DIR}/Public/Descriptors/VulkanDescriptorPool.h
+            ${CMAKE_CURRENT_SOURCE_DIR}/Public/Descriptors/VulkanDescriptorSet.h
+
         PRIVATE
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/Memory/VulkanMemoryCommon.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/Memory/VulkanDeviceMemory.cpp
@@ -180,7 +187,7 @@ target_sources(VulkanRHLModule
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/Shaders/VulkanRHLShader.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/Shaders/VulkanRHLShaderCompiler.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/Shaders/Shader.cpp
-            ${CMAKE_CURRENT_SOURCE_DIR}/Private/Shaders/VulkanRHLShaderReflectModule.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/Private/Shaders/VulkanShaderReflectModule.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/Shaders/VulkanSpirV.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/Shaders/VulkanShaderPipeline.cpp
 
@@ -189,6 +196,7 @@ target_sources(VulkanRHLModule
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/Pipelines/VulkanPipelineProvider.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/Pipelines/VulkanGraphicsPipeline.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/Pipelines/VulkanPipelineInternalState.cpp
+            ${CMAKE_CURRENT_SOURCE_DIR}/Private/Pipelines/VulkanPipelineLayout.cpp
 
         ## PipelineState
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/PipelineState/GFX/VulkanGraphicsPipelineState.cpp
@@ -244,6 +252,12 @@ target_sources(VulkanRHLModule
         ## VertexFactory
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/VertexFactory/VulkanRHLVertexInput.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/VertexFactory/VulkanRHLVertexLayout.cpp
+
+        ## Descriptors
+            ${CMAKE_CURRENT_SOURCE_DIR}/Private/Descriptors/VulkanDescriptorBindingType.cpp
+            ${CMAKE_CURRENT_SOURCE_DIR}/Private/Descriptors/VulkanDescriptorSetAllocator.cpp
+            ${CMAKE_CURRENT_SOURCE_DIR}/Private/Descriptors/VulkanDescriptorPool.cpp
+            ${CMAKE_CURRENT_SOURCE_DIR}/Private/Descriptors/VulkanDescriptorSet.cpp
 
 )
 

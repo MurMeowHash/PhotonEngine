@@ -16,6 +16,8 @@
 #include "Queue/VulkanDeferredDeletionQueue.h"
 #include "Resources/VulkanBufferAllocator.h"
 #include "Resources/VulkanStagingBufferAllocator.h"
+#include "Descriptors/VulkanDescriptorSet.h"
+#include "Pipelines/VulkanPipelineLayout.h"
 
 using Photon::Vulkan::RHLPipeline;
 
@@ -97,6 +99,8 @@ public:
     }
 
     [[nodiscard]] VulkanGraphicsPipeline* GetGFXPipeline(const VulkanRHLGraphicsPipelineDescriptor& desc) const;
+    [[nodiscard]] VulkanDescriptorSetLayout* GetDescriptorSetLayout(const VulkanDescriptorSetLayoutDescriptor& desc) const;
+    [[nodiscard]] VulkanPipelineLayout* GetPipelineLayout(const VulkanPipelineLayoutDescriptor& desc) const;
 
     void WaitIdle() const;
 private:
@@ -117,6 +121,8 @@ private:
     VulkanPermanentBufferAllocator* m_permanentBufferAllocator = nullptr;
     VulkanTemporaryBufferAllocator* m_temporaryBufferAllocator = nullptr;
     VulkanStagingBufferAllocator* m_stagingBufferAllocator = nullptr;
+    VulkanDescriptorSetLayoutCache* m_descriptorSetLayoutCache = nullptr;
+    VulkanPipelineLayoutCache* m_pipelineLayoutCache = nullptr;
 
     [[nodiscard]] static bool IsQueueFamilySuitable(RHLPipeline pipeline, vk::QueueFlags queueFamilyFlags);
     QueueInitializeInfo InitializeDeviceQueues(RHLPipeline requestedPipelines);
@@ -130,9 +136,9 @@ private:
                 vk::PhysicalDeviceVulkan14Features>& deviceFeaturesInfo, uint32_t deviceApiVersion,
                 VulkanDeviceFeaturesAssembleData& assembleData);
     void InitializeMemoryProvider(VulkanMemoryProviderType memoryProviderType);
-    void InitializePipelineProviders();
     void InitializeWorkAllocatorPool();
     void InitializeBinarySemaphorePool();
     void InitializeDeferredDeletionQueue();
     void InitializeBufferAllocators();
+    void InitializeCacheProviders();
 };

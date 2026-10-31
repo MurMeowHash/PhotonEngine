@@ -20,6 +20,8 @@ VulkanDevice::~VulkanDevice() {
     delete m_permanentBufferAllocator;
     delete m_temporaryBufferAllocator;
     delete m_gfxPipelineProvider;
+    delete m_pipelineLayoutCache;
+    delete m_descriptorSetLayoutCache;
     delete m_deferredDeletionQueue;
     delete m_memoryProvider;
 
@@ -75,7 +77,7 @@ VulkanDevice* VulkanDevice::Create(const VulkanDeviceCreateInfo &createInfo, InO
         std::move(queueInitializationInfo.m_queueFamilyRequestInfo));
     instance->InitializeMemoryProvider(createInfo.m_memoryProviderType);
     instance->InitializeDeferredDeletionQueue();
-    instance->InitializePipelineProviders();
+    instance->InitializeCacheProviders();
     instance->InitializeBufferAllocators();
 
     queueInitializationInfo.m_prioritiesAllocator->FreeMemory();
@@ -143,6 +145,14 @@ VulkanStagingBufferAllocator* VulkanDevice::GetStagingBufferAllocator() const {
 
 VulkanGraphicsPipeline* VulkanDevice::GetGFXPipeline(const VulkanRHLGraphicsPipelineDescriptor &desc) const {
     return m_gfxPipelineProvider->PoolBlueprint(desc);
+}
+
+VulkanDescriptorSetLayout* VulkanDevice::GetDescriptorSetLayout(const VulkanDescriptorSetLayoutDescriptor &desc) const {
+    return m_descriptorSetLayoutCache->PoolBlueprint(desc);
+}
+
+VulkanPipelineLayout* VulkanDevice::GetPipelineLayout(const VulkanPipelineLayoutDescriptor &desc) const {
+    return m_pipelineLayoutCache->PoolBlueprint(desc);
 }
 
 void VulkanDevice::WaitIdle() const {
@@ -320,10 +330,6 @@ void VulkanDevice::InitializeMemoryProvider(VulkanMemoryProviderType memoryProvi
         Photon::Vulkan::AllocationConfiguration::g_releaseEmptyMemoryPages);
 }
 
-void VulkanDevice::InitializePipelineProviders() {
-    m_gfxPipelineProvider = VulkanGraphicsPipelineProvider::Create({this});
-}
-
 void VulkanDevice::InitializeWorkAllocatorPool() {
     m_workAllocatorPool = VulkanWorkAllocatorPool::Create(VulkanWorkAllocatorPoolCreateInfo());
 }
@@ -358,4 +364,10 @@ void VulkanDevice::InitializeBufferAllocators() {
     VulkanStagingBufferAllocatorCreateInfo stagingCreateInfo{};
     stagingCreateInfo.m_vulkanDevice = this;
     m_stagingBufferAllocator = VulkanStagingBufferAllocator::Create(stagingCreateInfo);
+}
+
+void VulkanDevice::InitializeCacheProviders() {
+    m_gfxPipelineProvider = VulkanGraphicsPipelineProvider::Create({this});
+    m_descriptorSetLayoutCache = VulkanDescriptorSetLayoutCache::Create({this});
+    m_pipelineLayoutCache = VulkanPipelineLayoutCache::Create({this});
 }

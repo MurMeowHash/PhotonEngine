@@ -5,6 +5,10 @@
 
 #define StringFormatter(...) Photon::Core::StringFormatter::FormatString(__VA_ARGS__)
 
+#define VALIDATE_PHOTON_RESULT(result)              \
+    if(result != Photon::Result::Success)           \
+        return result;
+
 namespace Photon::Core::StringFormatter {
     template<typename... Args>
     std::string FormatString(const Args &... args) {

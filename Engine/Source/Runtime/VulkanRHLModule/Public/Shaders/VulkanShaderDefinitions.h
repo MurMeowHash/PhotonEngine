@@ -1,10 +1,11 @@
 #pragma once
 
-#include <compare>
 #include <cstddef>
 #include <cstdint>
 #include <functional>
 #include <vector>
+#include <vulkan/vulkan.hpp>
+#include <string>
 
 enum class VulkanRHLShaderSemanticType {
     Undefined = 0,
@@ -18,10 +19,9 @@ enum class VulkanRHLShaderFormat {
     R32G32B32_Float = 2,
 };
 
-enum class VulkanRHLShaderStage {
-    None = 0,
-    Vertex = 1,
-    Fragment = 2,
+enum class VulkanRHLShaderStage : uint32_t {
+    Vertex = 0,
+    Fragment = 1,
 };
 
 struct VulkanRHLShaderSemantic {
@@ -51,6 +51,14 @@ struct VulkanShaderVertexAttribute {
     VulkanRHLShaderFormat m_format;
 };
 
+struct VulkanShaderResourceInterface {
+    std::string m_resourceName;
+    vk::DescriptorType m_resourceType;
+    uint32_t m_bindingIndex;
+    uint32_t m_bindingsCount;
+};
+
 struct VulkanShaderMetaData {
     std::vector<VulkanShaderVertexAttribute> m_vertexAttributes;
+    std::vector<VulkanShaderResourceInterface> m_resourceInterfaces;
 };

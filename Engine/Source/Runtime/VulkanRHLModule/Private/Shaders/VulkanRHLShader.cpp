@@ -1,8 +1,8 @@
 #include "../../Public/Shaders/VulkanRHLShader.h"
 #include "VulkanUtils.h"
 #include "Device/VulkanDevice.h"
-#include <memory>
 #include "Shaders/VulkanShaderReflectModule.h"
+#include "CoreUtils.h"
 
 vk::ShaderModule VulkanRHLShader::GetHandle() const {
     return *m_handle;
@@ -16,14 +16,25 @@ vk::ShaderStageFlagBits VulkanRHLShader::GetVulkanShaderStage() const {
     return m_vulkanShaderStage;
 }
 
+VulkanRHLShaderStage VulkanRHLShader::GetShaderStage() const {
+    return m_shaderStage;
+}
+
 const char * VulkanRHLShader::GetEntryName() const {
     return m_entryName;
 }
 
+VulkanDescriptorSetLayout* VulkanRHLShader::GetDescriptorSetLayout() const {
+    return m_descriptorSetLayout;
+}
+
 Photon::Result VulkanRHLShader::CreateInternal(const VulkanRHLShaderCreateInfo &createInfo) {
+    VulkanReflectionResult reflectionResult{};
+    VALIDATE_PHOTON_RESULT(ProcessReflection(createInfo.m_spirVCode.GetDefaultView(), createInfo.m_shaderStage, reflectionResult))
+
     vk::ShaderModuleCreateInfo shaderModuleCreateInfo;
-    shaderModuleCreateInfo.codeSize = createInfo.m_spirVCode.GetCodeSize();
-    shaderModuleCreateInfo.pCode = createInfo.m_spirVCode.GetCode();
+    shaderModuleCreateInfo.codeSize = reflectionResult.m_spirVView.GetCodeSize();
+    shaderModuleCreateInfo.pCode = reflectionResult.m_spirVView.GetCode();
     vk::ResultValue<vk::raii::ShaderModule> shaderModuleWrapper = createInfo.m_vulkanDevice->GetHandle().createShaderModule(shaderModuleCreateInfo);
     if (shaderModuleWrapper.result != vk::Result::eSuccess)
         return Photon::Result::UnknownFailure;
@@ -32,17 +43,43 @@ Photon::Result VulkanRHLShader::CreateInternal(const VulkanRHLShaderCreateInfo &
     m_shaderStage = createInfo.m_shaderStage;
     m_entryName = createInfo.m_shaderEntryName;
     m_vulkanShaderStage = Photon::Vulkan::RHLToVulkanShaderStage(createInfo.m_shaderStage);
+    m_metaData = std::move(reflectionResult.m_shaderMetaData);
+    m_descriptorSetLayout = createInfo.m_vulkanDevice->GetDescriptorSetLayout({createInfo.m_shaderStage, m_metaData.m_resourceInterfaces});
+    return Photon::Result::Success;
+}
 
-    VulkanShaderReflectModuleCreateInfo reflectModuleCreateInfo{createInfo.m_spirVCode};
-    InOutCreateParams<Photon::Result> reflectModuleInOut{};
-    std::unique_ptr<VulkanShaderReflectModule> reflectModule = std::unique_ptr<VulkanShaderReflectModule>(
-        VulkanShaderReflectModule::Create(reflectModuleCreateInfo, &reflectModuleInOut));
+Photon::Result VulkanRHLShader::ProcessReflection(const VulkanSpirVView& srcSpirVView, VulkanRHLShaderStage shaderStage,
+    VulkanReflectionResult &outReflectionResult) {
+    VulkanShaderReflectModuleCreateInfo createInfo{srcSpirVView};
+    InOutCreateParams<Photon::Result> inOut{};
+    std::unique_ptr<VulkanShaderReflectModule> shaderReflectModule = std::unique_ptr<VulkanShaderReflectModule>(VulkanShaderReflectModule::Create(createInfo, &inOut));
+    VALIDATE_PHOTON_RESULT(inOut.m_result)
 
-    if (reflectModuleInOut.m_result != Photon::Result::Success)
-        return reflectModuleInOut.m_result;
+    VulkanShaderMetaData shaderMetaData{};
+    VALIDATE_PHOTON_RESULT(shaderReflectModule->ReflectInputVariables(shaderMetaData.m_vertexAttributes));
 
-    Photon::Result reflectResult = reflectModule->GenerateShaderMetaData(m_metaData);
-    return reflectResult;
+    std::vector<SpvReflectDescriptorSet*> shaderDescriptorSets{};
+    VALIDATE_PHOTON_RESULT(shaderReflectModule->ReflectDescriptorSets(shaderDescriptorSets))
+
+    uint32_t setIndex = static_cast<uint32_t>(shaderStage);
+    uint32_t bindingIndex = 0;
+    for (SpvReflectDescriptorSet* shaderDescriptorSet : shaderDescriptorSets) {
+        shaderReflectModule->ChangeDescriptorSetIndex(shaderDescriptorSet, setIndex);
+
+        for (uint32_t i = 0; i < shaderDescriptorSet->binding_count; i++) {
+            SpvReflectDescriptorBinding* binding = shaderDescriptorSet->bindings[i];
+            shaderReflectModule->ChangeDescriptorBindingIndex(binding, bindingIndex, setIndex);
+
+            vk::DescriptorType resourceType = static_cast<vk::DescriptorType>(binding->descriptor_type);
+            shaderMetaData.m_resourceInterfaces.emplace_back(binding->name, resourceType, bindingIndex, binding->count);
+            ++bindingIndex;
+        }
+    }
+
+    outReflectionResult.m_spirVView = shaderReflectModule->GetReflectionSpirVView();
+    outReflectionResult.m_shaderMetaData = std::move(shaderMetaData);
+    outReflectionResult.m_shaderReflectModule = std::move(shaderReflectModule);
+    return Photon::Result::Success;
 }
 
 VulkanRHLVertexShader* VulkanRHLVertexShader::Create(const VulkanRHLTypedShaderCreateInfo &createInfo, InOutCreateParams<Photon::Result> *inOutCreateParams) {
