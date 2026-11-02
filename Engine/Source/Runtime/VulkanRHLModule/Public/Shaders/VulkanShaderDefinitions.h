@@ -58,7 +58,20 @@ struct VulkanShaderResourceInterface {
     uint32_t m_bindingsCount;
 };
 
+struct VulkanShaderResources {
+    struct StringHasher {
+        using is_transparent = void;
+
+        size_t operator()(std::string_view text) const noexcept {
+            return std::hash<std::string_view>{}(text);
+        }
+    };
+
+    std::vector<VulkanShaderResourceInterface> m_resourceInterfaces;
+    std::unordered_map<std::string, uint32_t, StringHasher, std::equal_to<>> m_resourceNameToDescriptionMap;
+};
+
 struct VulkanShaderMetaData {
     std::vector<VulkanShaderVertexAttribute> m_vertexAttributes;
-    std::vector<VulkanShaderResourceInterface> m_resourceInterfaces;
+    VulkanShaderResources m_resources;
 };

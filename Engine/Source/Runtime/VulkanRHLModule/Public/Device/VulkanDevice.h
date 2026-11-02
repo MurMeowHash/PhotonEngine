@@ -17,6 +17,7 @@
 #include "Resources/VulkanBufferAllocator.h"
 #include "Resources/VulkanStagingBufferAllocator.h"
 #include "Descriptors/VulkanDescriptorSet.h"
+#include "Descriptors/VulkanDescriptorSetAllocator.h"
 #include "Pipelines/VulkanPipelineLayout.h"
 
 using Photon::Vulkan::RHLPipeline;
@@ -72,6 +73,7 @@ public:
     [[nodiscard]] VulkanPermanentBufferAllocator* GetPermanentBufferAllocator() const;
     [[nodiscard]] VulkanTemporaryBufferAllocator* GetTemporaryBufferAllocator() const;
     [[nodiscard]] VulkanStagingBufferAllocator* GetStagingBufferAllocator() const;
+    [[nodiscard]] VulkanTemporaryDescriptorSetAllocatorPool* GetTemporaryDescriptorSetAllocatorPool() const;
 
     template<std::derived_from<VulkanSemaphore> TSemaphore>
     [[nodiscard]] Photon::Result TryAllocateSemaphore(std::shared_ptr<TSemaphore>& outSema) {
@@ -123,6 +125,7 @@ private:
     VulkanStagingBufferAllocator* m_stagingBufferAllocator = nullptr;
     VulkanDescriptorSetLayoutCache* m_descriptorSetLayoutCache = nullptr;
     VulkanPipelineLayoutCache* m_pipelineLayoutCache = nullptr;
+    VulkanTemporaryDescriptorSetAllocatorPool* m_temporaryDescriptorSetAllocatorPool = nullptr;
 
     [[nodiscard]] static bool IsQueueFamilySuitable(RHLPipeline pipeline, vk::QueueFlags queueFamilyFlags);
     QueueInitializeInfo InitializeDeviceQueues(RHLPipeline requestedPipelines);
@@ -141,4 +144,5 @@ private:
     void InitializeDeferredDeletionQueue();
     void InitializeBufferAllocators();
     void InitializeCacheProviders();
+    void InitializeDescriptorAllocators();
 };

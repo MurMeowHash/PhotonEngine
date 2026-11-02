@@ -26,10 +26,10 @@ struct VulkanBufferChunkAllocatorCreateInfo {
     vk::DeviceSize m_chunkSize;
 };
 
-class VulkanBufferChunkAllocator final : public MemoryChunkExtractedAllocator<vk::DeviceSize, VulkanBufferSlice, VulkanBufferChunk> {
+class VulkanBufferChunkAllocator final : public MemoryChunkExtractedAllocator<VulkanBufferChunk> {
 protected:
     void OnChunkExtracted(VulkanBufferChunk *chunk) override;
-    VulkanBufferChunk* AllocateMemoryChunk(vk::DeviceSize chunkSize) override;
+    VulkanBufferChunk* CreateChunk() override;
 
 public:
     explicit VulkanBufferChunkAllocator(const VulkanBufferChunkAllocatorCreateInfo& createInfo);
@@ -39,6 +39,7 @@ private:
     vk::BufferUsageFlags m_usageFlags;
     vk::MemoryPropertyFlags m_memoryPropertyFlags;
     DedicatedMemoryRequirementsFlags m_dedicatedRequirements;
+    vk::DeviceSize m_chunkSize;
 };
 
 struct VulkanBufferChunkAllocatorSeparateCreateInfo {
@@ -48,10 +49,10 @@ struct VulkanBufferChunkAllocatorSeparateCreateInfo {
     DedicatedMemoryRequirementsFlags m_dedicatedRequirements;
 };
 
-class VulkanBufferChunkAllocatorSeparate final : public MemoryChunkExtractedAllocatorSeparate<vk::DeviceSize, VulkanBufferSlice, VulkanBufferChunk> {
+class VulkanBufferChunkAllocatorSeparate final : public MemoryChunkExtractedAllocatorSeparate<VulkanBufferChunk> {
 protected:
     void OnChunkExtracted(VulkanBufferChunk *chunk) override;
-    VulkanBufferChunk* AllocateMemoryChunk(vk::DeviceSize chunkSize) override;
+    VulkanBufferChunk* CreateChunk(const Request& request) override;
 
 public:
     explicit VulkanBufferChunkAllocatorSeparate(const VulkanBufferChunkAllocatorSeparateCreateInfo& createInfo);

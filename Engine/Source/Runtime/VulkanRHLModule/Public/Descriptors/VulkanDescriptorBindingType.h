@@ -4,10 +4,12 @@
 #include <compare>
 #include <functional>
 #include <vector>
+#include "Shaders/VulkanShaderDefinitions.h"
 
 class VulkanDescriptorBindingTypesHandle {
 public:
-    explicit VulkanDescriptorBindingTypesHandle(const std::vector<vk::DescriptorPoolSize>& descriptorPoolSizes);
+    VulkanDescriptorBindingTypesHandle() = default;
+    explicit VulkanDescriptorBindingTypesHandle(const std::vector<VulkanShaderResourceInterface>& shaderResourceInterfaces);
 
     [[nodiscard]] bool IsValid() const;
     [[nodiscard]] const std::vector<vk::DescriptorPoolSize>& GetDescriptorPoolSizes() const;
@@ -20,7 +22,7 @@ private:
     uint64_t m_raw{};
     std::vector<vk::DescriptorPoolSize> m_descriptorPoolSizes;
 
-    void GenerateRawHandle(const std::vector<vk::DescriptorPoolSize>& descriptorBindingInfo);
+    void GenerateRawHandle();
 };
 
 template<>

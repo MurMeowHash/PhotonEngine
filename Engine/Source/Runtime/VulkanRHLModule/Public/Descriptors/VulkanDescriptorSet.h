@@ -7,6 +7,7 @@
 #include "CoreGlobals.h"
 #include "Blueprints/BlueprintProvider.h"
 #include "Shaders/VulkanShaderDefinitions.h"
+#include "VulkanDescriptorBindingType.h"
 
 class VulkanDevice;
 
@@ -41,9 +42,11 @@ public:
         InOutCreateParams<Photon::Result>* inOutCreateParams = nullptr);
 
     [[nodiscard]] vk::DescriptorSetLayout GetHandle() const;
+    [[nodiscard]] const VulkanDescriptorBindingTypesHandle& GetBindingTypesHandle() const;
 
 private:
     vk::raii::DescriptorSetLayout m_handle = nullptr;
+    VulkanDescriptorBindingTypesHandle m_bindingTypesHandle{};
 };
 
 struct VulkanDescriptorSetLayoutCacheCreateInfo {

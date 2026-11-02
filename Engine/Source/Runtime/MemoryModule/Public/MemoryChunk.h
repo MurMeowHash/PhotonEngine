@@ -4,27 +4,154 @@
 #include "Memory.h"
 #include "MemoryOperationsCommon.h"
 
-template<typename TSize, std::derived_from<Memory<TSize>> TMemory>
-class MemoryChunk {
-public:
-    virtual ~MemoryChunk() = default;
+template<typename TRequest, typename TAllocation>
+class MemoryChunkBase;
 
-    [[nodiscard]] bool TryAllocate(TSize size, TSize alignment, TMemory& outMemory) {
-        TSize alignedOffset = Photon::MemoryOperationsCommon::AlignForward(m_offset, alignment);
-        if (size + alignedOffset > m_memory.GetSize())
+template<typename TChunk>
+concept AllocatableMemoryChunk = std::derived_from<TChunk,
+        MemoryChunkBase<typename TChunk::AllocationRequest, typename TChunk::Allocation>>
+    && std::default_initializable<typename TChunk::Allocation>;
+
+template<AllocatableMemoryChunk TChunk>
+class MemoryChunkStack;
+
+template<AllocatableMemoryChunk TChunk>
+class MemoryChunkList;
+
+template<typename TRequest, typename TAllocation>
+class MemoryChunkBase {
+public:
+    using AllocationRequest = TRequest;
+    using Allocation = TAllocation;
+
+    virtual ~MemoryChunkBase() = default;
+
+    [[nodiscard]] virtual bool TryAllocate(const TRequest& request, TAllocation& outAllocation) = 0;
+    virtual void Reset() = 0;
+
+private:
+    MemoryChunkBase* m_next = nullptr;
+
+    template<AllocatableMemoryChunk TChunk>
+    friend class MemoryChunkStack;
+
+    template<AllocatableMemoryChunk TChunk>
+    friend class MemoryChunkList;
+};
+
+template<AllocatableMemoryChunk TChunk>
+class MemoryChunkStack {
+public:
+    void Push(TChunk* chunk) {
+        chunk->m_next = m_root;
+        m_root = chunk;
+    }
+
+    TChunk* Pop() {
+        if (m_root == nullptr)
+            return nullptr;
+
+        TChunk* chunk = m_root;
+        m_root = static_cast<TChunk*>(chunk->m_next);
+        chunk->m_next = nullptr;
+        return chunk;
+    }
+
+    [[nodiscard]] bool IsEmpty() const {
+        return m_root == nullptr;
+    }
+
+private:
+    TChunk* m_root = nullptr;
+};
+
+template<AllocatableMemoryChunk TChunk>
+class MemoryChunkList {
+public:
+    [[nodiscard]] bool IsEmpty() const {
+        return m_root == nullptr;
+    }
+
+    [[nodiscard]] TChunk* GetCurrent() const {
+        return m_current;
+    }
+
+    void Append(TChunk* chunk) {
+        chunk->m_next = nullptr;
+        if (m_last == nullptr) {
+            m_root = chunk;
+            m_current = chunk;
+            m_last = chunk;
+            return;
+        }
+
+        m_last->m_next = chunk;
+        m_last = chunk;
+    }
+
+    TChunk* Advance() {
+        if (m_current == nullptr || m_current->m_next == nullptr)
+            return nullptr;
+
+        m_current = static_cast<TChunk*>(m_current->m_next);
+        return m_current;
+    }
+
+    void Rewind() {
+        m_current = m_root;
+    }
+
+    template<typename TFunc>
+    void ForEach(TFunc&& func) {
+        TChunk* inspectedChunk = m_root;
+        while (inspectedChunk != nullptr) {
+            TChunk* nextChunk = static_cast<TChunk*>(inspectedChunk->m_next);
+            func(inspectedChunk);
+            inspectedChunk = nextChunk;
+        }
+    }
+
+    void DeleteAll() {
+        ForEach([](TChunk* chunk) {
+            delete chunk;
+        });
+
+        m_root = nullptr;
+        m_current = nullptr;
+        m_last = nullptr;
+    }
+
+private:
+    TChunk* m_root = nullptr;
+    TChunk* m_current = nullptr;
+    TChunk* m_last = nullptr;
+};
+
+template<typename TSize>
+struct MemoryAllocationRequest {
+    TSize m_size;
+    TSize m_alignment;
+};
+
+template<typename TSize, std::derived_from<Memory<TSize>> TMemory>
+class MemoryChunk : public MemoryChunkBase<MemoryAllocationRequest<TSize>, TMemory> {
+public:
+    [[nodiscard]] bool TryAllocate(const MemoryAllocationRequest<TSize>& request, TMemory& outAllocation) override {
+        TSize alignedOffset = Photon::MemoryOperationsCommon::AlignForward(m_offset, request.m_alignment);
+        if (request.m_size + alignedOffset > m_memory.GetSize())
             return false;
 
         MemoryInitializeInfo<TSize> memInitializeInfo{};
         memInitializeInfo.m_offset = alignedOffset;
         memInitializeInfo.m_alignmentOffset = alignedOffset - m_offset;
-        memInitializeInfo.m_size = size;
-        InitializeMemoryObject(outMemory, memInitializeInfo);
+        memInitializeInfo.m_size = request.m_size;
+        InitializeMemoryObject(outAllocation, memInitializeInfo);
 
-        m_offset = alignedOffset + size;
+        m_offset = alignedOffset + request.m_size;
         return true;
     }
 
-    void InvalidateMemory() {
+    void Reset() override {
         m_offset = 0;
     }
 
@@ -35,16 +162,14 @@ protected:
 
 private:
     TSize m_offset{};
-    MemoryChunk* m_next = nullptr;
-
-    template<typename TFriendSize, std::derived_from<Memory<TFriendSize>> TFriendMemory,
-        std::derived_from<MemoryChunk<TFriendSize, TFriendMemory>> TFriendChunk>
-    friend class MemoryChunkExtractedAllocator;
 };
 
-template<typename TSize, std::derived_from<Memory<TSize>> TMemory, std::derived_from<MemoryChunk<TSize, TMemory>> TMemChunk>
+template<AllocatableMemoryChunk TChunk>
 class MemoryChunkExtractedAllocatorBase {
 public:
+    using Request = TChunk::AllocationRequest;
+    using Allocation = TChunk::Allocation;
+
     virtual ~MemoryChunkExtractedAllocatorBase() = default;
 
     virtual void FreeAll() {
@@ -53,88 +178,140 @@ public:
     }
 
 protected:
-    TMemChunk* m_current = nullptr;
+    TChunk* m_current = nullptr;
 
-    virtual void OnChunkExtracted(TMemChunk* chunk) = 0;
+    virtual void OnChunkExtracted(TChunk* chunk) = 0;
 
-    TMemory AllocateFromNewChunk(TMemChunk* chunk, TSize size, TSize alignment) {
-        TMemory outMemory{};
-        if (chunk == nullptr || !chunk->TryAllocate(size, alignment, outMemory))
-            return TMemory{};
+    Allocation AllocateFromNewChunk(TChunk* chunk, const Request& request) {
+        if (chunk == nullptr)
+            return Allocation{};
+
+        Allocation allocation{};
+        if (!chunk->TryAllocate(request, allocation)) {
+            delete chunk;
+            return Allocation{};
+        }
 
         if (m_current != nullptr)
             OnChunkExtracted(m_current);
 
         m_current = chunk;
-        return outMemory;
+        return allocation;
     }
 };
 
-template<typename TSize, std::derived_from<Memory<TSize>> TMemory, std::derived_from<MemoryChunk<TSize, TMemory>> TMemChunk>
-class MemoryChunkExtractedAllocator : public MemoryChunkExtractedAllocatorBase<TSize, TMemory, TMemChunk> {
+template<AllocatableMemoryChunk TChunk>
+class MemoryChunkExtractedAllocator : public MemoryChunkExtractedAllocatorBase<TChunk> {
 public:
+    using Request = TChunk::AllocationRequest;
+    using Allocation = TChunk::Allocation;
+
     ~MemoryChunkExtractedAllocator() override {
         MemoryChunkExtractedAllocator::FreeAll();
     }
 
     void FreeAll() final override {
-        MemoryChunkExtractedAllocatorBase<TSize, TMemory, TMemChunk>::FreeAll();
+        MemoryChunkExtractedAllocatorBase<TChunk>::FreeAll();
 
-        MemoryChunk<TSize, TMemory>* inspectedChunk = m_freeRoot;
-        while (inspectedChunk != nullptr) {
-            MemoryChunk<TSize, TMemory>* chunkToDelete = inspectedChunk;
-            inspectedChunk = inspectedChunk->m_next;
-            delete chunkToDelete;
-        }
-
-        m_freeRoot = nullptr;
+        while (!m_freeChunks.IsEmpty())
+            delete m_freeChunks.Pop();
     }
 
-    explicit MemoryChunkExtractedAllocator(TSize chunkSize)
-    : m_chunkSize(chunkSize) {}
+    Allocation Allocate(const Request& request) {
+        Allocation allocation{};
+        if (this->m_current != nullptr && this->m_current->TryAllocate(request, allocation))
+            return allocation;
 
-    TMemory Allocate(TSize size, TSize alignment) {
-        TMemory outMemory{};
-        if (this->m_current != nullptr && this->m_current->TryAllocate(size, alignment, outMemory))
-            return outMemory;
-
-        if (m_freeRoot == nullptr)
-            return this->AllocateFromNewChunk(AllocateMemoryChunk(m_chunkSize), size, alignment);
-
-        TMemChunk* freeChunk = m_freeRoot;
-        m_freeRoot = static_cast<TMemChunk*>(m_freeRoot->m_next);
-        return this->AllocateFromNewChunk(freeChunk, size, alignment);
+        TChunk* chunk = m_freeChunks.IsEmpty() ? CreateChunk() : m_freeChunks.Pop();
+        return this->AllocateFromNewChunk(chunk, request);
     }
 
-    void AddFreeChunk(TMemChunk* chunk) {
-        chunk->m_next = m_freeRoot;
-        m_freeRoot = chunk;
+    void AddFreeChunk(TChunk* chunk) {
+        m_freeChunks.Push(chunk);
     }
 
 protected:
-    TMemChunk* m_freeRoot = nullptr;
-
-    virtual TMemChunk* AllocateMemoryChunk(TSize chunkSize) = 0;
+    virtual TChunk* CreateChunk() = 0;
 
 private:
-    TSize m_chunkSize;
+    MemoryChunkStack<TChunk> m_freeChunks;
 };
 
-template<typename TSize, std::derived_from<Memory<TSize>> TMemory, std::derived_from<MemoryChunk<TSize, TMemory>> TMemChunk, typename... TChunkArgs>
-class MemoryChunkExtractedAllocatorSeparate : public MemoryChunkExtractedAllocatorBase<TSize, TMemory, TMemChunk> {
+template<AllocatableMemoryChunk TChunk, typename... TChunkArgs>
+class MemoryChunkExtractedAllocatorSeparate : public MemoryChunkExtractedAllocatorBase<TChunk> {
 public:
+    using Request = TChunk::AllocationRequest;
+    using Allocation = TChunk::Allocation;
+
     void FreeAll() final override {
-        MemoryChunkExtractedAllocatorBase<TSize, TMemory, TMemChunk>::FreeAll();
+        MemoryChunkExtractedAllocatorBase<TChunk>::FreeAll();
     }
 
     ~MemoryChunkExtractedAllocatorSeparate() override {
         MemoryChunkExtractedAllocatorSeparate::FreeAll();
     }
 
-    TMemory Allocate(TSize size, TSize alignment, const TChunkArgs&... chunkArgs) {
-        return this->AllocateFromNewChunk(AllocateMemoryChunk(size, chunkArgs...), size, alignment);
+    Allocation Allocate(const Request& request, const TChunkArgs&... chunkArgs) {
+        return this->AllocateFromNewChunk(CreateChunk(request, chunkArgs...), request);
     }
 
 protected:
-    virtual TMemChunk* AllocateMemoryChunk(TSize chunkSize, const TChunkArgs&... chunkArgs) = 0;
+    virtual TChunk* CreateChunk(const Request& request, const TChunkArgs&... chunkArgs) = 0;
+};
+
+template<AllocatableMemoryChunk TChunk>
+class MemoryChunkAllocator {
+public:
+    using Request = TChunk::AllocationRequest;
+    using Allocation = TChunk::Allocation;
+
+    virtual ~MemoryChunkAllocator() {
+        FreeAll();
+    }
+
+    void FreeAll() {
+        m_chunkList.DeleteAll();
+    }
+
+    Allocation Allocate(const Request& request) {
+        if (m_chunkList.IsEmpty() && !AppendNewChunk())
+            return Allocation{};
+
+        Allocation allocation{};
+        if (m_chunkList.GetCurrent()->TryAllocate(request, allocation))
+            return allocation;
+
+        if (m_chunkList.Advance() == nullptr) {
+            if (!AppendNewChunk())
+                return Allocation{};
+
+            m_chunkList.Advance();
+        }
+
+        m_chunkList.GetCurrent()->TryAllocate(request, allocation);
+        return allocation;
+    }
+
+    void Invalidate() {
+        m_chunkList.ForEach([](TChunk* chunk) {
+            chunk->Reset();
+        });
+
+        m_chunkList.Rewind();
+    }
+
+protected:
+    virtual TChunk* CreateChunk() = 0;
+
+private:
+    MemoryChunkList<TChunk> m_chunkList;
+
+    bool AppendNewChunk() {
+        TChunk* chunk = CreateChunk();
+        if (chunk == nullptr)
+            return false;
+
+        m_chunkList.Append(chunk);
+        return true;
+    }
 };

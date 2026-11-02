@@ -3,8 +3,7 @@
 #include "CoreGlobals.h"
 #include "Queue/VulkanWorkContext.h"
 #include "Resources/VulkanResourceTransition.h"
-
-class VulkanRHLBuffer;
+#include "Descriptors/VulkanDescriptorSetAllocator.h"
 
 class VulkanRHLCommandWorkContext : public VulkanWorkContext {
 public:
@@ -13,11 +12,16 @@ public:
     void BeginTransition(const VulkanRHLPendingTransition& pendingTransition);
     void EndTransition(const VulkanRHLPendingTransition& pendingTransition);
     void ExecMonoTransition(const VulkanRHLPendingTransition& pendingTransition);
+
+    [[nodiscard]] VulkanTemporaryDescriptorSetAllocator* GetDescriptorSetAllocator();
+
 protected:
     RHLPipeline m_contextPipeline{};
 
     [[nodiscard]] Photon::Result InitializeContext(RHLPipeline pipeline);
 private:
+    VulkanTemporaryDescriptorSetAllocator* m_descriptorSetAllocator = nullptr;
+
     static VulkanPipelineImageTransitionScope CreatePipelineImageTransitionScope(const VulkanImageTransitionScope& scope,
         uint32_t queueFamily, bool ignoreStageAccess);
 

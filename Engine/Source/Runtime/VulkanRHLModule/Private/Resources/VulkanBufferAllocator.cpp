@@ -95,8 +95,8 @@ VulkanBufferSliceAllocation VulkanTemporaryBufferAllocator::AllocateBuffer(vk::D
     bufferSliceAllocation.m_memoryProperties = m_memoryProperties;
 
     bufferSliceAllocation.m_bufferSlice = bufferSliceAllocation.m_useSingleBuffer
-        ? m_singleBuffers.Allocate(bufferSize, bufferAlignment)
-        : m_pooledBuffers.Allocate(bufferSize, bufferAlignment);
+        ? m_singleBuffers.Allocate({bufferSize, bufferAlignment})
+        : m_pooledBuffers.Allocate({bufferSize, bufferAlignment});
 
     return bufferSliceAllocation;
 }

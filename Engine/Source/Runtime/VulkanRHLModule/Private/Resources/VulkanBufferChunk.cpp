@@ -22,21 +22,21 @@ VulkanBufferChunk::VulkanBufferChunk(const VulkanBufferChunkCreateInfo &createIn
 
     VulkanBufferSliceInitializeInfo sliceInitInfo{buffer, {createInfo.m_bufferCreateInfo.m_size, 0, 0}};
     m_memory.Initialize(sliceInitInfo);
-    InvalidateMemory();
+    MemoryChunk::Reset();
 }
 
 void VulkanBufferChunkAllocator::OnChunkExtracted(VulkanBufferChunk *chunk) {
     m_vulkanDevice->GetDeferredDeletionQueue()->Enqueue(
         VulkanDDQEntry{StaticDelegate<>{[this, chunk]() {
-            chunk->InvalidateMemory();
+            chunk->Reset();
             AddFreeChunk(chunk);
         }}});
 }
 
-VulkanBufferChunk* VulkanBufferChunkAllocator::AllocateMemoryChunk(vk::DeviceSize chunkSize) {
+VulkanBufferChunk* VulkanBufferChunkAllocator::CreateChunk() {
     VulkanBufferCreateInfo bufferCreateInfo{};
     bufferCreateInfo.m_vulkanDevice = m_vulkanDevice;
-    bufferCreateInfo.m_size = chunkSize;
+    bufferCreateInfo.m_size = m_chunkSize;
     bufferCreateInfo.m_usageFlags = m_usageFlags;
     bufferCreateInfo.m_memoryPropertyFlags = m_memoryPropertyFlags;
     bufferCreateInfo.m_dedicatedRequirements = m_dedicatedRequirements;
@@ -44,9 +44,9 @@ VulkanBufferChunk* VulkanBufferChunkAllocator::AllocateMemoryChunk(vk::DeviceSiz
 }
 
 VulkanBufferChunkAllocator::VulkanBufferChunkAllocator(const VulkanBufferChunkAllocatorCreateInfo &createInfo)
-: MemoryChunkExtractedAllocator(createInfo.m_chunkSize), m_vulkanDevice(createInfo.m_vulkanDevice),
-m_usageFlags(createInfo.m_usageFlags), m_memoryPropertyFlags(createInfo.m_memoryPropertyFlags),
-m_dedicatedRequirements(createInfo.m_dedicatedRequirements) { }
+: m_vulkanDevice(createInfo.m_vulkanDevice), m_usageFlags(createInfo.m_usageFlags),
+m_memoryPropertyFlags(createInfo.m_memoryPropertyFlags), m_dedicatedRequirements(createInfo.m_dedicatedRequirements),
+m_chunkSize(createInfo.m_chunkSize) { }
 
 void VulkanBufferChunkAllocatorSeparate::OnChunkExtracted(VulkanBufferChunk *chunk) {
     m_vulkanDevice->GetDeferredDeletionQueue()->Enqueue(
@@ -55,10 +55,10 @@ void VulkanBufferChunkAllocatorSeparate::OnChunkExtracted(VulkanBufferChunk *chu
         }}});
 }
 
-VulkanBufferChunk* VulkanBufferChunkAllocatorSeparate::AllocateMemoryChunk(vk::DeviceSize chunkSize) {
+VulkanBufferChunk* VulkanBufferChunkAllocatorSeparate::CreateChunk(const Request& request) {
     VulkanBufferCreateInfo bufferCreateInfo{};
     bufferCreateInfo.m_vulkanDevice = m_vulkanDevice;
-    bufferCreateInfo.m_size = chunkSize;
+    bufferCreateInfo.m_size = request.m_size;
     bufferCreateInfo.m_usageFlags = m_usageFlags;
     bufferCreateInfo.m_memoryPropertyFlags = m_memoryPropertyFlags;
     bufferCreateInfo.m_dedicatedRequirements = m_dedicatedRequirements;

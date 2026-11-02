@@ -43,6 +43,7 @@ public:
     [[nodiscard]] VulkanRHLShaderStage GetShaderStage() const;
     [[nodiscard]] const char* GetEntryName() const;
     [[nodiscard]] VulkanDescriptorSetLayout* GetDescriptorSetLayout() const;
+    [[nodiscard]] uint32_t ResolveBindingIndex(const char* bindingName) const;
 private:
     vk::raii::ShaderModule m_handle = nullptr;
     VulkanRHLShaderStage m_shaderStage{};

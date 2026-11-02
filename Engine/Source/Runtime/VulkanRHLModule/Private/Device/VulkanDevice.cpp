@@ -16,6 +16,7 @@
     }
 
 VulkanDevice::~VulkanDevice() {
+    delete m_temporaryDescriptorSetAllocatorPool;
     delete m_stagingBufferAllocator;
     delete m_permanentBufferAllocator;
     delete m_temporaryBufferAllocator;
@@ -79,6 +80,7 @@ VulkanDevice* VulkanDevice::Create(const VulkanDeviceCreateInfo &createInfo, InO
     instance->InitializeDeferredDeletionQueue();
     instance->InitializeCacheProviders();
     instance->InitializeBufferAllocators();
+    instance->InitializeDescriptorAllocators();
 
     queueInitializationInfo.m_prioritiesAllocator->FreeMemory();
     delete queueInitializationInfo.m_prioritiesAllocator;
@@ -141,6 +143,10 @@ VulkanTemporaryBufferAllocator* VulkanDevice::GetTemporaryBufferAllocator() cons
 
 VulkanStagingBufferAllocator* VulkanDevice::GetStagingBufferAllocator() const {
     return m_stagingBufferAllocator;
+}
+
+VulkanTemporaryDescriptorSetAllocatorPool* VulkanDevice::GetTemporaryDescriptorSetAllocatorPool() const {
+    return m_temporaryDescriptorSetAllocatorPool;
 }
 
 VulkanGraphicsPipeline* VulkanDevice::GetGFXPipeline(const VulkanRHLGraphicsPipelineDescriptor &desc) const {
@@ -370,4 +376,8 @@ void VulkanDevice::InitializeCacheProviders() {
     m_gfxPipelineProvider = VulkanGraphicsPipelineProvider::Create({this});
     m_descriptorSetLayoutCache = VulkanDescriptorSetLayoutCache::Create({this});
     m_pipelineLayoutCache = VulkanPipelineLayoutCache::Create({this});
+}
+
+void VulkanDevice::InitializeDescriptorAllocators() {
+    m_temporaryDescriptorSetAllocatorPool = VulkanTemporaryDescriptorSetAllocatorPool::Create({this});
 }

@@ -76,12 +76,17 @@ VulkanDescriptorSetLayout* VulkanDescriptorSetLayout::Create(const VulkanDescrip
 
     VulkanDescriptorSetLayout* instance = Photon::AllocateObject<VulkanDescriptorSetLayout>(inOutCreateParams);
     instance->m_handle = std::move(descriptorSetLayoutWrapper.value);
+    instance->m_bindingTypesHandle = VulkanDescriptorBindingTypesHandle(createInfo.m_descriptor->GetResourceInterfaces());
     Photon::PushResult(Photon::Result::Success, inOutCreateParams);
     return instance;
 }
 
 vk::DescriptorSetLayout VulkanDescriptorSetLayout::GetHandle() const {
     return m_handle;
+}
+
+const VulkanDescriptorBindingTypesHandle& VulkanDescriptorSetLayout::GetBindingTypesHandle() const {
+    return m_bindingTypesHandle;
 }
 
 VulkanDescriptorSetLayout* VulkanDescriptorSetLayoutCache::CreateBlueprint(const VulkanDescriptorSetLayoutDescriptor &desc, void *allocatedMemory) {

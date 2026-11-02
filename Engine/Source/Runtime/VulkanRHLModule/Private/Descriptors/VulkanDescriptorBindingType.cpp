@@ -1,18 +1,32 @@
 #include "../../Public/Descriptors/VulkanDescriptorBindingType.h"
+#include <map>
 
-VulkanDescriptorBindingTypesHandle::VulkanDescriptorBindingTypesHandle(const std::vector<vk::DescriptorPoolSize> &descriptorPoolSizes)
-: m_descriptorPoolSizes(descriptorPoolSizes) {
-    GenerateRawHandle(descriptorPoolSizes);
+VulkanDescriptorBindingTypesHandle::VulkanDescriptorBindingTypesHandle(const std::vector<VulkanShaderResourceInterface>& shaderResourceInterfaces) {
+    m_descriptorPoolSizes.reserve(shaderResourceInterfaces.size());
+    std::map<vk::DescriptorType, uint32_t> descriptorPoolSizesAccessMap{};
+
+    for (const VulkanShaderResourceInterface& shaderResourceInterface : shaderResourceInterfaces) {
+        auto descriptorPoolSizeAccessIterator = descriptorPoolSizesAccessMap.find(shaderResourceInterface.m_resourceType);
+        if (descriptorPoolSizeAccessIterator == descriptorPoolSizesAccessMap.end()) {
+            m_descriptorPoolSizes.emplace_back(shaderResourceInterface.m_resourceType, 1);
+            descriptorPoolSizesAccessMap.emplace(shaderResourceInterface.m_resourceType, m_descriptorPoolSizes.size() - 1);
+            continue;
+        }
+
+        ++m_descriptorPoolSizes[descriptorPoolSizeAccessIterator->second].descriptorCount;
+    }
+
+    GenerateRawHandle();
 }
 
 const std::vector<vk::DescriptorPoolSize>& VulkanDescriptorBindingTypesHandle::GetDescriptorPoolSizes() const {
     return m_descriptorPoolSizes;
 }
 
-void VulkanDescriptorBindingTypesHandle::GenerateRawHandle(const std::vector<vk::DescriptorPoolSize>& descriptorBindingInfo) {
+void VulkanDescriptorBindingTypesHandle::GenerateRawHandle() {
     uint64_t rawHandle = 0;
     bool hasDescriptors = false;
-    for (const vk::DescriptorPoolSize& descriptorPoolSize : descriptorBindingInfo) {
+    for (const vk::DescriptorPoolSize& descriptorPoolSize : m_descriptorPoolSizes) {
         if (descriptorPoolSize.descriptorCount == 0)
             continue;
 

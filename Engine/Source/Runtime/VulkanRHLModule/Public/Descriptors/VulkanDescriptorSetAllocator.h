@@ -1,27 +1,44 @@
 #pragma once
 
-#define VULKAN_HPP_NO_EXCEPTIONS
-#include <vulkan/vulkan.hpp>
 #include <unordered_map>
 #include "VulkanDescriptorBindingType.h"
-#include <queue>
 #include "FactoryGlobals.h"
 #include "CoreGlobals.h"
+#include <Descriptors/VulkanDescriptorPool.h>
+#include "Pools/PhotonPool.h"
 
 class VulkanDevice;
 
-struct VulkanDescriptorSetAllocatorCreateInfo {
+struct VulkanTemporaryDescriptorSetAllocatorCreateInfo {
     VulkanDevice* m_vulkanDevice;
 };
 
-class VulkanDescriptorSetAllocator {
+class VulkanTemporaryDescriptorSetAllocator {
 public:
-    static VulkanDescriptorSetAllocator* Create(const VulkanDescriptorSetAllocatorCreateInfo& createInfo,
+    static VulkanTemporaryDescriptorSetAllocator* Create(const VulkanTemporaryDescriptorSetAllocatorCreateInfo& createInfo,
         InOutCreateParams<Photon::Result>* inOutCreateParams = nullptr);
 
-    void AllocateDescriptorSet(const VulkanDescriptorBindingTypesHandle& typesHandle);
+    [[nodiscard]] VulkanDescriptorSetAllocation AllocateDescriptorSets(const VulkanDescriptorSetAllocationRequest& request);
+    void Invalidate();
 private:
     VulkanDevice* m_vulkanDevice = nullptr;
 
-    std::unordered_map<VulkanDescriptorBindingTypesHandle, VulkanDescriptorPoolNode> m_poolNodes;
+    std::unordered_map<VulkanDescriptorBindingTypesHandle, VulkanDescriptorPoolAllocator> m_descriptorPools{};
+};
+
+struct VulkanTemporaryDescriptorSetAllocatorPoolCreateInfo {
+    VulkanDevice* m_vulkanDevice;
+};
+
+class VulkanTemporaryDescriptorSetAllocatorPool final : public PhotonPool<VulkanTemporaryDescriptorSetAllocator> {
+protected:
+    void DisposeObject(VulkanTemporaryDescriptorSetAllocator *object) override;
+    VulkanTemporaryDescriptorSetAllocator* CreateObject(InOutCreateParams<Photon::Result> *inOutCreateParams) override;
+
+public:
+    static VulkanTemporaryDescriptorSetAllocatorPool* Create(const VulkanTemporaryDescriptorSetAllocatorPoolCreateInfo& createInfo,
+        InOutCreateParams<Photon::Result>* inOutCreateParams = nullptr);
+
+private:
+    VulkanDevice* m_vulkanDevice = nullptr;
 };

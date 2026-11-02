@@ -1,7 +1,5 @@
 #include "../Public/VulkanRHLCommandWorkContext.h"
 #include "VulkanDynamicRHL.h"
-#include "VulkanUtils.h"
-#include "Resources/VulkanRHLBuffer.h"
 
 using Photon::Vulkan::g_vulkanDynamicRHL;
 
@@ -23,6 +21,13 @@ RHLPipeline VulkanRHLCommandWorkContext::GetRHLPipeline() const {
 }
 
 Photon::Result VulkanRHLCommandWorkContext::Execute() {
+    AddSyncEvent(VulkanWorkSyncEvent(StaticDelegate(
+        [device = m_vulkanDevice, contextDescriptorSetAllocator = m_descriptorSetAllocator]() {
+            device->GetTemporaryDescriptorSetAllocatorPool()->ReturnObject(contextDescriptorSetAllocator);
+    })));
+
+    m_descriptorSetAllocator = nullptr;
+
     VulkanWorkSubmitInfo submitInfo;
     Photon::Result packResult = PackWorkBatches(submitInfo);
     if (packResult != Photon::Result::Success)
@@ -52,6 +57,15 @@ void VulkanRHLCommandWorkContext::ExecMonoTransition(const VulkanRHLPendingTrans
         return;
 
     ProcessTransition(pendingTransition, false, false);
+}
+
+VulkanTemporaryDescriptorSetAllocator* VulkanRHLCommandWorkContext::GetDescriptorSetAllocator() {
+    if (m_descriptorSetAllocator == nullptr) {
+        Photon::Result popResult;
+        m_descriptorSetAllocator = m_vulkanDevice->GetTemporaryDescriptorSetAllocatorPool()->PopObject(popResult);
+    }
+
+    return m_descriptorSetAllocator;
 }
 
 VulkanPipelineImageTransitionScope VulkanRHLCommandWorkContext::CreatePipelineImageTransitionScope(const VulkanImageTransitionScope &scope,
