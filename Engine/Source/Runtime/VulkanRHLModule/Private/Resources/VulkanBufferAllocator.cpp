@@ -23,7 +23,7 @@ VulkanPermanentBufferAllocator* VulkanPermanentBufferAllocator::Create(const Vul
 
 VulkanBufferSliceAllocation VulkanPermanentBufferAllocator::AllocateBuffer(vk::DeviceSize bufferSize,
     vk::MemoryPropertyFlags memoryProperties, vk::BufferUsageFlags bufferUsage) {
-    vk::DeviceSize bufferAlignment = Photon::Vulkan::GetBufferAlignment(bufferUsage);
+    vk::DeviceSize bufferAlignment = Photon::Vulkan::GetBufferAlignment(bufferUsage, m_vulkanDevice->GetProperties().limits);
 
     VulkanBufferSliceAllocation bufferSliceAllocation;
     bufferSliceAllocation.m_useSingleBuffer = bufferSize > m_pageSize;
@@ -73,7 +73,7 @@ VulkanBufferPagesAllocator& VulkanPermanentBufferAllocator::GetPooledBuffersAllo
 }
 
 VulkanTemporaryBufferAllocator::VulkanTemporaryBufferAllocator(const VulkanTemporaryBufferAllocatorCreateInfo &createInfo)
-: m_chunkSize(createInfo.m_chunkSize), m_memoryProperties(createInfo.m_memoryProperties),
+: m_vulkanDevice(createInfo.m_vulkanDevice), m_chunkSize(createInfo.m_chunkSize), m_memoryProperties(createInfo.m_memoryProperties),
 m_pooledBuffers({createInfo.m_vulkanDevice, createInfo.m_usageFlags, createInfo.m_memoryProperties,
     DedicatedMemoryRequirementsFlags::UseDedicatedIfPreferred, createInfo.m_chunkSize}),
 m_singleBuffers({createInfo.m_vulkanDevice, createInfo.m_usageFlags, createInfo.m_memoryProperties,
@@ -87,7 +87,7 @@ VulkanTemporaryBufferAllocator* VulkanTemporaryBufferAllocator::Create(const Vul
 }
 
 VulkanBufferSliceAllocation VulkanTemporaryBufferAllocator::AllocateBuffer(vk::DeviceSize bufferSize, vk::BufferUsageFlags bufferUsage) {
-    vk::DeviceSize bufferAlignment = Photon::Vulkan::GetBufferAlignment(bufferUsage);
+    vk::DeviceSize bufferAlignment = Photon::Vulkan::GetBufferAlignment(bufferUsage, m_vulkanDevice->GetProperties().limits);
 
     VulkanBufferSliceAllocation bufferSliceAllocation;
     bufferSliceAllocation.m_useSingleBuffer = bufferSize > m_chunkSize;

@@ -50,6 +50,44 @@ private:
 
     ObjectFunc<VulkanRHLBuffer, VulkanBufferSliceAllocation> m_bufferSliceAllocationFunc{this, &VulkanRHLBuffer::AllocateBufferSlice};
 
+    void ResolveBufferFlagsFromUpdateFrequency(VulkanRHLBufferUpdateFrequency updateFrequency);
+    void CreateUpdateStrategy();
+    VulkanBufferSliceAllocation AllocateBufferSlice();
+};
+
+struct RHLUniformBufferCreateInfo {
+    VulkanRHLBufferUpdateFrequency m_updateFrequency;
+};
+
+struct VulkanRHLUniformBufferCreateInfo {
+    VulkanDevice* m_vulkanDevice;
+    const VulkanRHLUniformBufferLayout* m_bufferLayout;
+    RHLUniformBufferCreateInfo m_rhlInfo;
+};
+
+class VulkanRHLUniformBuffer {
+public:
+    ~VulkanRHLUniformBuffer();
+    static VulkanRHLUniformBuffer* Create(const VulkanRHLUniformBufferCreateInfo& createInfo,
+        InOutCreateParams<Photon::Result>* inOutCreateParams = nullptr);
+
+    void Write(VulkanRHLCommandWorkContext* workContext, const void* data);
+    void Clear();
+
+private:
+    VulkanDevice* m_vulkanDevice = nullptr;
+    const VulkanRHLUniformBufferLayout* m_bufferLayout = nullptr;
+    VulkanRHLBufferUpdateFrequency m_updateFrequency{};
+
+    VulkanBufferSliceAllocation m_activeBufferAllocation{};
+    IVulkanRHLBufferUpdateStrategy* m_bufferUpdateStrategy = nullptr;
+
+    vk::MemoryPropertyFlags m_cachedVulkanMemoryProperties{};
+    vk::BufferUsageFlags m_cachedVulkanBufferUsage{};
+
+    ObjectFunc<VulkanRHLUniformBuffer, VulkanBufferSliceAllocation> m_bufferSliceAllocationFunc{this, &VulkanRHLUniformBuffer::AllocateBufferSlice};
+
+    void ResolveBufferFlagsFromUpdateFrequency(VulkanRHLBufferUpdateFrequency updateFrequency);
     void CreateUpdateStrategy();
     VulkanBufferSliceAllocation AllocateBufferSlice();
 };

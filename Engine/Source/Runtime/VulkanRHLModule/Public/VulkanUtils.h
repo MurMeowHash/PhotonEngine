@@ -68,27 +68,10 @@ namespace Photon::Vulkan {
         if (IS_FLAG_SET(VulkanRHLBufferUsage::IndexBuffer, bufferUsage))
             bufferUsageFlags |= vk::BufferUsageFlagBits::eIndexBuffer;
 
+        if (IS_FLAG_SET(VulkanRHLBufferUsage::UniformBuffer, bufferUsage))
+            bufferUsageFlags |= vk::BufferUsageFlagBits::eUniformBuffer;
+
         return bufferUsageFlags;
-    }
-
-    inline vk::MemoryPropertyFlags ResolveVulkanMemoryFlagsFromUpdateFrequency(VulkanRHLBufferUpdateFrequency updateFrequency) {
-        switch (updateFrequency) {
-            case VulkanRHLBufferUpdateFrequency::Static:
-                return vk::MemoryPropertyFlagBits::eDeviceLocal;
-            case VulkanRHLBufferUpdateFrequency::Volatile:
-                return vk::MemoryPropertyFlagBits::eHostVisible | vk::MemoryPropertyFlagBits::eHostCoherent;
-            default:
-                throw std::runtime_error("");
-        }
-    }
-
-    inline vk::BufferUsageFlags GetBufferRequiredUsageFlags(VulkanRHLBufferUpdateFrequency updateFrequency) {
-        switch (updateFrequency) {
-            case VulkanRHLBufferUpdateFrequency::Static:
-                return vk::BufferUsageFlagBits::eTransferDst;
-            default:
-                return {};
-        }
     }
 
     inline vk::IndexType GetIndexType(uint32_t elementSize) {
@@ -101,8 +84,13 @@ namespace Photon::Vulkan {
         return vk::IndexType::eUint32;
     }
 
-    inline vk::DeviceSize GetBufferAlignment(vk::BufferUsageFlags bufferUsage) {
+    inline vk::DeviceSize GetBufferAlignment(vk::BufferUsageFlags bufferUsage, const vk::PhysicalDeviceLimits& deviceLimits) {
         constexpr vk::DeviceSize defaultAlignment = 16;
-        return defaultAlignment;
+
+        vk::DeviceSize bufferAlignment = defaultAlignment;
+        if ((bufferUsage | vk::BufferUsageFlagBits::eUniformBuffer) == vk::BufferUsageFlagBits::eUniformBuffer)
+            bufferAlignment = deviceLimits.minUniformBufferOffsetAlignment;
+
+        return bufferAlignment;
     }
 }

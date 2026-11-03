@@ -72,6 +72,10 @@ void VulkanRHLCommandBuffer::EndWriteBuffer(VulkanRHLBuffer *rhlBuffer) {
     return rhlBuffer->EndWrite(m_rhlGraphicsWorkContext);
 }
 
+void VulkanRHLCommandBuffer::WriteUniformBuffer(VulkanRHLUniformBuffer *rhlUniformBuffer, const void *data) {
+    rhlUniformBuffer->Write(m_rhlGraphicsWorkContext, data);
+}
+
 void VulkanRHLCommandBuffer::AddCommandWorkContext(VulkanRHLCommandWorkContext *workContext) {
     m_commandWorkContexts[workContext->GetRHLPipeline()] = workContext;
 }

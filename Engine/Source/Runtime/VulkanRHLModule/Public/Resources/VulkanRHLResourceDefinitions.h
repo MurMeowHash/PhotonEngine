@@ -12,6 +12,11 @@ enum class VulkanRHLBufferUsage : uint32_t {
     None = 0,
     VertexBuffer = 1 << 0,
     IndexBuffer = 1 << 1,
+    UniformBuffer = 1 << 2,
 
-    All = VertexBuffer | IndexBuffer
+    All = VertexBuffer | IndexBuffer | UniformBuffer
+};
+
+struct VulkanRHLUniformBufferLayout {
+    uint32_t m_constantBufferSize;
 };

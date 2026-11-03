@@ -5,7 +5,7 @@
 
 class VulkanRHLCommandWorkContext;
 class VulkanDevice;
-class VulkanBufferSliceAllocation;
+struct VulkanBufferSliceAllocation;
 
 struct VulkanRHLBufferUpdateContext {
     VulkanDevice* m_vulkanDevice;

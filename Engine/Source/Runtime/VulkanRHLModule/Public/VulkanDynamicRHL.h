@@ -22,6 +22,11 @@ struct VulkanRHLVertexInputCreateInfo {
     std::vector<VulkanRHLVertexStream> m_vertexStreams;
 };
 
+template<typename TUniformStruct>
+concept LayoutableUniformStruct = requires(const TUniformStruct& object) {
+    { object.GetBufferLayout() } -> std::same_as<const VulkanRHLUniformBufferLayout&>;
+};
+
 class VulkanRHLFactory;
 
 class VulkanDynamicRHL {
@@ -32,6 +37,16 @@ public:
         InOutCreateParams<Photon::Result>* inOutCreateParams = nullptr) const;
     [[nodiscard]] VulkanRHLBuffer* CreateRHLBuffer(const RHLBufferCreateInfo& createInfo,
         InOutCreateParams<Photon::Result>* inOutCreateParams = nullptr) const;
+    template<LayoutableUniformStruct TUniformStruct>
+    [[nodiscard]] VulkanRHLUniformBuffer* CreateRHLUniformBuffer(const RHLUniformBufferCreateInfo& createInfo,
+        InOutCreateParams<Photon::Result>* inOutCreateParams = nullptr) const {
+        VulkanRHLUniformBufferCreateInfo vulkanCreateInfo{};
+        vulkanCreateInfo.m_vulkanDevice = m_vulkanDevice;
+        vulkanCreateInfo.m_rhlInfo = createInfo;
+        vulkanCreateInfo.m_bufferLayout = &TUniformStruct::GetBufferLayout();
+        return VulkanRHLUniformBuffer::Create(vulkanCreateInfo, inOutCreateParams);
+    }
+
     void Tick() const;
     [[nodiscard]] VulkanDevice* GetVulkanDevice() const;
     [[nodiscard]] VulkanInstance* GetVulkanInstance() const;

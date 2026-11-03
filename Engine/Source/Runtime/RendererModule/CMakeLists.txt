@@ -1,6 +1,6 @@
-add_library(RenderModule STATIC)
+add_library(RendererModule STATIC)
 
-target_sources(RenderModule
+target_sources(RendererModule
         PUBLIC
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/IRenderer.h
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/ForwardRenderer.h
@@ -15,14 +15,14 @@ target_sources(RenderModule
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/RenderData/RenderTarget.cpp
 )
 
-target_include_directories(RenderModule
+target_include_directories(RendererModule
         PUBLIC
             ${CMAKE_CURRENT_SOURCE_DIR}/Public
         PRIVATE
             ${CMAKE_CURRENT_SOURCE_DIR}/Private
 )
 
-target_link_libraries(RenderModule
+target_link_libraries(RendererModule
         PUBLIC
         glm
         PRIVATE
@@ -32,12 +32,12 @@ target_link_libraries(RenderModule
 )
 
 if(MSVC)
-    target_compile_options(RenderModule PRIVATE /W4)
+    target_compile_options(RendererModule PRIVATE /W4)
 else()
-    target_compile_options(RenderModule PRIVATE -Wall -Wextra -Wpedantic)
+    target_compile_options(RendererModule PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 
-set_target_properties(RenderModule PROPERTIES
+set_target_properties(RendererModule PROPERTIES
         CXX_STANDARD 20
         CXX_STANDARD_REQUIRED ON
 )

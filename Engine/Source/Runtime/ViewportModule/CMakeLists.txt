@@ -24,7 +24,7 @@ target_link_libraries(ViewportModule
         PUBLIC
         VulkanRHLModule
         PRIVATE
-        RenderModule
+        RendererModule
         FactoryModule
         CoreModule
         ModuleBaseModule.Core

@@ -58,6 +58,7 @@ public:
     VulkanBufferSliceAllocation AllocateBuffer(vk::DeviceSize bufferSize, vk::BufferUsageFlags bufferUsage);
     
 private:
+    VulkanDevice* m_vulkanDevice = nullptr;
     vk::DeviceSize m_chunkSize{};
     vk::MemoryPropertyFlags m_memoryProperties{};
     

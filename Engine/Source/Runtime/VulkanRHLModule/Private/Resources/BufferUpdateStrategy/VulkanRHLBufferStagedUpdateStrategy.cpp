@@ -1,9 +1,9 @@
-#include "../../../Public/Resources/BufferUpdateStrategy/VulkanRHLBufferStaticUpdateStrategy.h"
+#include "../../../Public/Resources/BufferUpdateStrategy/VulkanRHLBufferStagedUpdateStrategy.h"
 #include "VulkanRHLCommandWorkContext.h"
 #include "Resources/VulkanStagingBufferAllocator.h"
 #include "Device/VulkanDevice.h"
 
-void* VulkanRHLBufferStaticUpdateStrategy::BeginWrite(const VulkanRHLBufferUpdateContext &updateContext, uint64_t writeOffset, uint64_t writeSize) {
+void* VulkanRHLBufferStagedUpdateStrategy::BeginWrite(const VulkanRHLBufferUpdateContext &updateContext, uint64_t writeOffset, uint64_t writeSize) {
     if (!updateContext.m_bufferAllocation->IsValid()) {
         *updateContext.m_bufferAllocation = updateContext.m_allocateFunc();
         if (!updateContext.m_bufferAllocation->IsValid())
@@ -18,7 +18,7 @@ void* VulkanRHLBufferStaticUpdateStrategy::BeginWrite(const VulkanRHLBufferUpdat
     return stagingBufferAllocation.m_stagingBuffer->GetDataWriteDest();
 }
 
-void VulkanRHLBufferStaticUpdateStrategy::EndWrite(const VulkanRHLBufferUpdateContext &updateContext) {
+void VulkanRHLBufferStagedUpdateStrategy::EndWrite(const VulkanRHLBufferUpdateContext &updateContext) {
     if (!m_pendingWrite.IsValid())
         return;
 
