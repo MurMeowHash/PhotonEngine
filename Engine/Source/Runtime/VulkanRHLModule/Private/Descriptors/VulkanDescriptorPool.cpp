@@ -56,9 +56,13 @@ void VulkanDescriptorPool::ReturnDescriptorSets(const std::vector<vk::Descriptor
 }
 
 VulkanDescriptorPool* VulkanDescriptorPoolAllocator::CreateChunk() {
+    std::vector<vk::DescriptorPoolSize> adjustedDescriptorPoolSizes = m_typesHandle->GetDescriptorPoolSizes();
+    for (vk::DescriptorPoolSize& poolSize : adjustedDescriptorPoolSizes)
+        poolSize.descriptorCount *= m_maxSize;
+
     VulkanDescriptorPoolCreateInfo createInfo{};
     createInfo.m_vulkanDevice = m_vulkanDevice;
-    createInfo.m_descriptorPoolSizes = &m_typesHandle->GetDescriptorPoolSizes();
+    createInfo.m_descriptorPoolSizes = &adjustedDescriptorPoolSizes;
     createInfo.m_useBump = true;
     createInfo.m_maxSize = m_maxSize;
     return VulkanDescriptorPool::Create(createInfo);

@@ -29,14 +29,11 @@ private:
 
     std::array<VulkanDescriptorSetWriter, VulkanRHLShaderStage::GFXStagesCount> m_descriptorSetWriters;
     std::array<vk::DescriptorSet, VulkanRHLShaderStage::GFXStagesCount> m_boundDescriptorSets{nullptr};
-    uint32_t m_descriptorSetsDirtyMask{};
     bool m_isBindingsDirty{};
     VulkanPipelineLayout* m_currentPipelineLayout = nullptr;
 
     ObjectDelegate<VulkanGraphicsDescriptorsPipelineStateProperty, VulkanGraphicsPipeline*> m_onGfxPipelineChangedDelegate =
         ObjectDelegate<VulkanGraphicsDescriptorsPipelineStateProperty, VulkanGraphicsPipeline*>(this, &VulkanGraphicsDescriptorsPipelineStateProperty::OnGFXPipelineChanged);
 
-    void MarkDescSetsDirty(VulkanRHLShaderStage shaderStage);
     void OnGFXPipelineChanged(VulkanGraphicsPipeline* pipeline);
-    [[nodiscard]] bool IsDescriptorSetDirty(VulkanRHLShaderStage shaderStage) const;
 };

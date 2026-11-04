@@ -19,7 +19,6 @@ void VulkanGraphicsDescriptorsPipelineStateProperty::Invalidate() {
 void VulkanGraphicsDescriptorsPipelineStateProperty::Reset() {
     m_isBindingsDirty = false;
     m_currentPipelineLayout = nullptr;
-    m_descriptorSetsDirtyMask = 0;
 }
 
 void VulkanGraphicsDescriptorsPipelineStateProperty::Record(VulkanPipelineStateRecordContext &recordContext) {
@@ -33,7 +32,7 @@ void VulkanGraphicsDescriptorsPipelineStateProperty::Record(VulkanPipelineStateR
 
                 if (allocation.IsValid()) {
                     m_boundDescriptorSets[shaderStage] = allocation.m_descriptorSets[0];
-                    if (IsDescriptorSetDirty(shaderStage) && !descSetLayoutList.IsSlotEmpty(shaderStage))
+                    if (!descSetLayoutList.IsSlotEmpty(shaderStage))
                         m_descriptorSetWriters[shaderStage].Commit(recordContext.m_vulkanDevice, allocation.m_descriptorSets[0]);
                 }
             }));
@@ -47,6 +46,8 @@ void VulkanGraphicsDescriptorsPipelineStateProperty::Record(VulkanPipelineStateR
             0,
             nullptr
             );
+
+        m_isBindingsDirty = false;
     }
 }
 
@@ -55,16 +56,11 @@ void VulkanGraphicsDescriptorsPipelineStateProperty::SetUniformBuffer(VulkanRHLS
     assert(shaderStage != VulkanRHLShaderStage::GFXStagesCount);
     const bool writeChanged = m_descriptorSetWriters[shaderStage].WriteUniformBuffer(rhlUniformBuffer->GetBackingHandle(), bindingIndex);
     if (writeChanged)
-        MarkDescSetsDirty(shaderStage);
+        m_isBindingsDirty = true;
 }
 
 void VulkanGraphicsDescriptorsPipelineStateProperty::InjectProperties(VulkanGraphicsPipelineStateProperty* gfxPipelineStateProperty) {
     m_gfxPipelineStateProperty = gfxPipelineStateProperty;
-}
-
-void VulkanGraphicsDescriptorsPipelineStateProperty::MarkDescSetsDirty(VulkanRHLShaderStage shaderStage) {
-    m_descriptorSetsDirtyMask |= 1 << shaderStage;
-    m_isBindingsDirty = true;
 }
 
 void VulkanGraphicsDescriptorsPipelineStateProperty::OnGFXPipelineChanged(VulkanGraphicsPipeline *pipeline) {
@@ -82,8 +78,4 @@ void VulkanGraphicsDescriptorsPipelineStateProperty::OnGFXPipelineChanged(Vulkan
                 if (!descSetLayoutList.IsSlotEmpty(shaderStage))
                     m_descriptorSetWriters[shaderStage].AssignDescriptorSetLayout(layout);
             }));
-}
-
-bool VulkanGraphicsDescriptorsPipelineStateProperty::IsDescriptorSetDirty(VulkanRHLShaderStage shaderStage) const {
-    return m_descriptorSetsDirtyMask & 1 << shaderStage;
 }

@@ -11,6 +11,7 @@ public:
 
     void Reset() final override {
         m_isDirty = false;
+        m_property = {};
     }
 
     void Invalidate() final override {
