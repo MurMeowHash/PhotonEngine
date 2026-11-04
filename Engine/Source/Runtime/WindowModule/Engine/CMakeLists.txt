@@ -20,7 +20,7 @@ target_link_libraries(WindowModule.Engine
         PRIVATE
         WindowModule.Core
         CoreModule
-        RenderModule
+        RendererModule
 )
 
 if(MSVC)

@@ -3,6 +3,7 @@
 #include <vulkan/vulkan.hpp>
 #include <functional>
 #include "CoreUtils.h"
+#include "CoreGlobals.h"
 #include "VulkanGlobals.h"
 #include "Resources/VulkanRHLResourceDefinitions.h"
 #include "VulkanDefinitions.h"

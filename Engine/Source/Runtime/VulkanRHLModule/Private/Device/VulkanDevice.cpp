@@ -16,6 +16,10 @@
     }
 
 VulkanDevice::~VulkanDevice() {
+    for (std::pair<const RHLPipeline, VulkanQueue *>& queue: m_deviceQueues) {
+        delete queue.second;
+    }
+
     delete m_temporaryDescriptorSetAllocatorPool;
     delete m_stagingBufferAllocator;
     delete m_permanentBufferAllocator;
@@ -25,10 +29,6 @@ VulkanDevice::~VulkanDevice() {
     delete m_descriptorSetLayoutCache;
     delete m_deferredDeletionQueue;
     delete m_memoryProvider;
-
-    for (std::pair<const RHLPipeline, VulkanQueue *>& queue: m_deviceQueues) {
-        delete queue.second;
-    }
 
     delete m_binarySemaphorePool;
     delete m_workAllocatorPool;

@@ -30,7 +30,8 @@ void ViewportInteractor::RenderViewport(VulkanRHLCommandBufferImmediate* rhlComm
     if (!canRender)
         return;
 
-    PerDrawData perDrawData{glm::vec3(1.0f, 0.0f, 0.0f)};
+    const float elapsedTime = std::chrono::duration<float>(std::chrono::steady_clock::now() - m_startTime).count();
+    PerDrawData perDrawData{glm::vec3(1.0f, 0.0f, 0.0f), elapsedTime};
 
     std::unique_ptr<IRenderer> renderer = Photon::RendererFactory::CreateRenderer(RendererType::Forward);
     RenderSceneInput renderSceneInput{};

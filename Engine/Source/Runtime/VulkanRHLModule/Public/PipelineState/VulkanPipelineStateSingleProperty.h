@@ -11,7 +11,7 @@ public:
 
     void Reset() final override {
         m_isDirty = false;
-        m_property = {};
+        m_property = TProperty{};
     }
 
     void Invalidate() final override {

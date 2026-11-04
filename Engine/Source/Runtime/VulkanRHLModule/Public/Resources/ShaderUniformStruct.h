@@ -2,8 +2,11 @@
 
 #include "VulkanRHLResourceDefinitions.h"
 
-#define SHADER_UNIFORM_MEMBER(Type, Name, Alignment)                                        \
+#define SHADER_UNIFORM_MEMBER_ALIGNED(Type, Name, Alignment)                                \
     alignas(Alignment) Type Name;
+
+#define SHADER_UNIFORM_MEMBER(Type, Name)                                                   \
+alignas(Type) Type Name;
 
 #define BEGIN_SHADER_UNIFORM_STRUCT(Type)                                                   \
     struct Type {                                                                           \

@@ -31,7 +31,7 @@ target_link_libraries(WindowModule.Core
         PUBLIC
         FactoryModule
         ModuleBaseModule.Core
-        RenderModule
+        RendererModule
         PRIVATE
         CoreModule
         VulkanRHLModule

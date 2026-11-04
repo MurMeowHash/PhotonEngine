@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <chrono>
 #include <RenderData/RenderSceneInput.h>
 
 class VulkanRHLBuffer;
@@ -23,6 +24,7 @@ private:
     VulkanRHLBuffer* m_dummyObjectIndexBuffer = nullptr;
     VulkanRHLVertexInput* m_dummyObjectVertexInput{};
     uint32_t m_dummyObjectIndexCount{};
+    std::chrono::steady_clock::time_point m_startTime = std::chrono::steady_clock::now();
 
     void CreateDummyRenderObject(VulkanRHLCommandBufferImmediate* rhlCommandBuffer);
 };

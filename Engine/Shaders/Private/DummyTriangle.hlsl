@@ -10,7 +10,8 @@ struct DummyTriangleVSOutput {
 
 struct PerDrawData {
     float3 Tint;
-}
+    float Time;
+};
 
 ConstantBuffer<PerDrawData> PerDraw;
 
@@ -22,5 +23,5 @@ DummyTriangleVSOutput DummyTriangleVS(DummyTriangleVSInput Input) {
 }
 
 float4 DummyTriangleFS(DummyTriangleVSOutput Input) : SV_Target0 {
-    return float4(PerDraw.Tint, 1.0);
+    return float4((sin(PerDraw.Time) * 0.5 + 0.5) * PerDraw.Tint, 1.0);
 }

@@ -13,6 +13,7 @@ VulkanGraphicsPipeline* VulkanGraphicsPipelineProvider::CreateBlueprint(const Vu
     VulkanGraphicsPipelineCreateInfo createInfo(
         m_vulkanDevice,
         VulkanShaderPipeline({
+            m_vulkanDevice,
             desc.m_vertexShadingStage.m_rhlVertexShader,
             desc.m_fragmentShadingStage.m_rhlFragmentShader
         }),
