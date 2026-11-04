@@ -87,6 +87,7 @@ VulkanDescriptorSetLayout* VulkanDescriptorSetLayout::Create(const VulkanDescrip
     instance->m_bindingTypesHandle = VulkanDescriptorBindingTypesHandle(createInfo.m_descriptor->GetResourceInterfaces());
     instance->m_bindingsCount = bindings.size();
     instance->m_bufferBindingsCount = bufferBindingsCount;
+    instance->m_bindings = std::move(bindings);
     Photon::PushResult(Photon::Result::Success, inOutCreateParams);
     return instance;
 }
@@ -105,6 +106,10 @@ uint32_t VulkanDescriptorSetLayout::GetBindingsCount() const {
 
 uint32_t VulkanDescriptorSetLayout::GetBufferBindingsCount() const {
     return m_bufferBindingsCount;
+}
+
+const std::vector<vk::DescriptorSetLayoutBinding>& VulkanDescriptorSetLayout::GetBindings() const {
+    return m_bindings;
 }
 
 VulkanDescriptorSetLayout* VulkanDescriptorSetLayoutCache::CreateBlueprint(const VulkanDescriptorSetLayoutDescriptor &desc, void *allocatedMemory) {

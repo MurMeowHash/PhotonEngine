@@ -2,11 +2,30 @@
 #include "Descriptors/VulkanDescriptorSet.h"
 #include "Resources/VulkanBuffer.h"
 #include "Device/VulkanDevice.h"
+#include "VulkanUtils.h"
 
 void VulkanDescriptorSetWriter::AssignDescriptorSetLayout(const VulkanDescriptorSetLayout *descriptorSetLayout) {
+    m_writes.clear();
+    m_bufferInfos.clear();
     m_writes.resize(descriptorSetLayout->GetBindingsCount());
     m_bufferInfos.resize(descriptorSetLayout->GetBufferBindingsCount());
-    m_curBufferInfoPtr = 0;
+
+    uint32_t bufferInfoIndex = 0;
+    for (const vk::DescriptorSetLayoutBinding& binding : descriptorSetLayout->GetBindings()) {
+        assert(binding.binding < m_writes.size());
+
+        vk::WriteDescriptorSet& write = m_writes[binding.binding];
+        write.dstBinding = binding.binding;
+        write.dstArrayElement = 0;
+        write.descriptorCount = binding.descriptorCount;
+        write.descriptorType = binding.descriptorType;
+
+        if (Photon::Vulkan::IsDescriptorBuffer(binding.descriptorType)) {
+            write.pBufferInfo = &m_bufferInfos[bufferInfoIndex];
+            ++bufferInfoIndex;
+        }
+    }
+
     m_descriptorSetLayout = descriptorSetLayout;
 }
 
@@ -18,20 +37,13 @@ bool VulkanDescriptorSetWriter::WriteUniformBuffer(const VulkanBufferSlice &unif
     assert(bindingIndex < m_writes.size());
 
     vk::WriteDescriptorSet& pendingWrite = m_writes[bindingIndex];
-    if (IsBufferEqualToDescWrite(uniformBuffer, pendingWrite.pBufferInfo))
+    vk::DescriptorBufferInfo& descBufferInfo = const_cast<vk::DescriptorBufferInfo&>(*pendingWrite.pBufferInfo);
+    if (IsBufferEqualToDescWrite(uniformBuffer, descBufferInfo))
         return false;
 
-    vk::DescriptorBufferInfo* descBufferInfo = GetFreeBufferInfo();
-    descBufferInfo->buffer = uniformBuffer.GetBuffer()->GetHandle();
-    descBufferInfo->offset = uniformBuffer.GetOffset();
-    descBufferInfo->range = uniformBuffer.GetSize();
-
-    pendingWrite.dstBinding = bindingIndex;
-    pendingWrite.dstArrayElement = 0;
-    pendingWrite.descriptorCount = 1;
-    pendingWrite.descriptorType = vk::DescriptorType::eUniformBuffer;
-    pendingWrite.pBufferInfo = descBufferInfo;
-
+    descBufferInfo.buffer = uniformBuffer.GetBuffer()->GetHandle();
+    descBufferInfo.offset = uniformBuffer.GetOffset();
+    descBufferInfo.range = uniformBuffer.GetSize();
     return true;
 }
 
@@ -42,16 +54,8 @@ void VulkanDescriptorSetWriter::Commit(VulkanDevice* vulkanDevice, vk::Descripto
     vulkanDevice->GetHandle().updateDescriptorSets(m_writes, {});
 }
 
-vk::DescriptorBufferInfo* VulkanDescriptorSetWriter::GetFreeBufferInfo() {
-    assert(m_curBufferInfoPtr < m_bufferInfos.size());
-    vk::DescriptorBufferInfo* bufferInfo = &m_bufferInfos[m_curBufferInfoPtr];
-    ++m_curBufferInfoPtr;
-    return bufferInfo;
-}
-
-bool VulkanDescriptorSetWriter::IsBufferEqualToDescWrite(const VulkanBufferSlice &bufferSlice, const vk::DescriptorBufferInfo *descBufferInfo) {
-    return descBufferInfo != nullptr
-    && descBufferInfo->buffer == bufferSlice.GetBuffer()->GetHandle()
-    && bufferSlice.GetOffset() == descBufferInfo->offset
-    && bufferSlice.GetSize() == descBufferInfo->range;
+bool VulkanDescriptorSetWriter::IsBufferEqualToDescWrite(const VulkanBufferSlice &bufferSlice, const vk::DescriptorBufferInfo &descBufferInfo) {
+    return descBufferInfo.buffer == bufferSlice.GetBuffer()->GetHandle()
+    && descBufferInfo.offset == bufferSlice.GetOffset()
+    && descBufferInfo.range == bufferSlice.GetSize();
 }

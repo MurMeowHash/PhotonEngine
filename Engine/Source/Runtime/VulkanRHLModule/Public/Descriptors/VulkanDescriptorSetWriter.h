@@ -17,11 +17,8 @@ public:
 private:
     std::vector<vk::WriteDescriptorSet> m_writes;
     std::vector<vk::DescriptorBufferInfo> m_bufferInfos;
-    uint32_t m_curBufferInfoPtr{};
 
     const VulkanDescriptorSetLayout* m_descriptorSetLayout = nullptr;
 
-    vk::DescriptorBufferInfo* GetFreeBufferInfo();
-
-    [[nodiscard]] static bool IsBufferEqualToDescWrite(const VulkanBufferSlice& bufferSlice, const vk::DescriptorBufferInfo* descBufferInfo);
+    [[nodiscard]] static bool IsBufferEqualToDescWrite(const VulkanBufferSlice& bufferSlice, const vk::DescriptorBufferInfo& descBufferInfo);
 };

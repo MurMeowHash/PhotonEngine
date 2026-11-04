@@ -46,10 +46,12 @@ public:
     [[nodiscard]] const VulkanDescriptorBindingTypesHandle& GetBindingTypesHandle() const;
     [[nodiscard]] uint32_t GetBindingsCount() const;
     [[nodiscard]] uint32_t GetBufferBindingsCount() const;
+    [[nodiscard]] const std::vector<vk::DescriptorSetLayoutBinding>& GetBindings() const;
 
 private:
     vk::raii::DescriptorSetLayout m_handle = nullptr;
     VulkanDescriptorBindingTypesHandle m_bindingTypesHandle{};
+    std::vector<vk::DescriptorSetLayoutBinding> m_bindings{};
     uint32_t m_bindingsCount{};
     uint32_t m_bufferBindingsCount{};
 };
