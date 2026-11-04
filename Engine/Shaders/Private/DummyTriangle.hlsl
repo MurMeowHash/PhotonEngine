@@ -8,6 +8,12 @@ struct DummyTriangleVSOutput {
     float3 Color : TEXCOORD0;
 };
 
+struct PerDrawData {
+    float3 Tint;
+}
+
+ConstantBuffer<PerDrawData> PerDraw;
+
 DummyTriangleVSOutput DummyTriangleVS(DummyTriangleVSInput Input) {
     DummyTriangleVSOutput Output;
     Output.Position = float4(Input.Position, 0.0, 1.0);
@@ -16,5 +22,5 @@ DummyTriangleVSOutput DummyTriangleVS(DummyTriangleVSInput Input) {
 }
 
 float4 DummyTriangleFS(DummyTriangleVSOutput Input) : SV_Target0 {
-    return float4(Input.Color, 1.0);
+    return float4(PerDraw.Tint, 1.0);
 }

@@ -2,6 +2,7 @@
 
 #include "RenderTarget.h"
 #include <cstdint>
+#include "PerDrawData.h"
 
 class VulkanRHLVertexShader;
 class VulkanRHLFragmentShader;
@@ -34,6 +35,7 @@ struct RenderObject {
     VulkanRHLVertexShader* m_vertexShader;
     VulkanRHLFragmentShader* m_fragmentShader;
     Photon::Vulkan::RHLPrimitiveType m_primitiveType;
+    PerDrawData* m_perDrawData;
 };
 
 struct RenderScene {

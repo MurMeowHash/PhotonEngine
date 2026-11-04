@@ -30,6 +30,8 @@ void ViewportInteractor::RenderViewport(VulkanRHLCommandBufferImmediate* rhlComm
     if (!canRender)
         return;
 
+    PerDrawData perDrawData{glm::vec3(1.0f, 0.0f, 0.0f)};
+
     std::unique_ptr<IRenderer> renderer = Photon::RendererFactory::CreateRenderer(RendererType::Forward);
     RenderSceneInput renderSceneInput{};
     renderSceneInput.m_renderTarget = m_viewport;
@@ -41,7 +43,8 @@ void ViewportInteractor::RenderViewport(VulkanRHLCommandBufferImmediate* rhlComm
         m_dummyObjectIndexCount,
         GET_GLOBAL_SHADER(DummyTriangleVS),
         GET_GLOBAL_SHADER(DummyTriangleFS),
-        Photon::Vulkan::RHLPrimitiveType::Triangle);
+        Photon::Vulkan::RHLPrimitiveType::Triangle,
+        &perDrawData);
     renderer->Render(renderSceneInput, rhlCommandBuffer);
     m_viewport->EndRendering(rhlCommandBuffer);
 }

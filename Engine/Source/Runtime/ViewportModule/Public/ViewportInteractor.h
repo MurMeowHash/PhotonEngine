@@ -4,6 +4,7 @@
 #include <RenderData/RenderSceneInput.h>
 
 class VulkanRHLBuffer;
+class VulkanRHLUniformBuffer;
 
 class Viewport;
 class VulkanRHLCommandBufferImmediate;

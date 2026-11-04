@@ -7,13 +7,13 @@
 
 #define BEGIN_SHADER_UNIFORM_STRUCT(Type)                                                   \
     struct Type {                                                                           \
-        const VulkanRHLUniformBufferLayout& GetBufferLayout() const;                        \
+        static const VulkanRHLUniformBufferLayout& GetBufferLayout();                       \
 
 #define END_SHADER_UNIFORM_STRUCT()                                                         \
-    }
+    };
 
 #define IMPLEMENT_SHADER_UNIFORM_STRUCT(StructType)                                         \
-    const VulkanRHLUniformBufferLayout& StructType::GetBufferLayout() const {               \
+    const VulkanRHLUniformBufferLayout& StructType::GetBufferLayout() {                     \
         static VulkanRHLUniformBufferLayout bufferLayout{sizeof(StructType)};               \
         return bufferLayout;                                                                \
     }
