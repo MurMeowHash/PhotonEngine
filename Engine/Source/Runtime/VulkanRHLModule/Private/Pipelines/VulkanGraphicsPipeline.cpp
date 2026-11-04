@@ -45,7 +45,7 @@ VulkanGraphicsPipeline* VulkanGraphicsPipeline::Create(const VulkanGraphicsPipel
 
     vk::PipelineDynamicStateCreateInfo dynamicStateInfo({}, dynamicStates.size(), dynamicStates.data());
     VulkanPipelineLayout* pipelineLayout =
-        createInfo.m_vulkanDevice->GetPipelineLayout(VulkanPipelineLayoutDescriptor(createInfo.m_shaderPipeline.GetDescriptorSetLayouts()));
+        createInfo.m_vulkanDevice->GetPipelineLayout(VulkanPipelineLayoutDescriptor(createInfo.m_shaderPipeline.GetDescriptorSetLayoutList()));
 
     vk::PipelineRenderingCreateInfo renderingInfo(
         {},

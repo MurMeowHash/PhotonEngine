@@ -20,7 +20,7 @@ private:
     friend struct std::hash<VulkanDescriptorBindingTypesHandle>;
 
     uint64_t m_raw{};
-    std::vector<vk::DescriptorPoolSize> m_descriptorPoolSizes;
+    std::vector<vk::DescriptorPoolSize> m_descriptorPoolSizes{};
 
     void GenerateRawHandle();
 };

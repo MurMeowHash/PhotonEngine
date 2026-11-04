@@ -3,8 +3,11 @@
 #include <vulkan/vulkan.hpp>
 
 class VulkanCommandBuffer;
+class VulkanDevice;
+class VulkanRHLCommandWorkContext;
 
 struct VulkanPipelineStateRecordContext {
-    VulkanCommandBuffer* m_commandBuffer;
+    VulkanDevice* m_vulkanDevice;
+    VulkanRHLCommandWorkContext* m_workContext;
     vk::PipelineBindPoint m_pipelineBindPoint;
 };

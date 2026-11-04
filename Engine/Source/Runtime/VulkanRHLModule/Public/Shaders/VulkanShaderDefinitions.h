@@ -19,9 +19,11 @@ enum class VulkanRHLShaderFormat {
     R32G32B32_Float = 2,
 };
 
-enum class VulkanRHLShaderStage : uint32_t {
-    Vertex = 0,
-    Fragment = 1,
+enum VulkanRHLShaderStage : uint32_t {
+    Vertex = 0u,
+    Fragment = 1u,
+
+    GFXStagesCount = 2u
 };
 
 struct VulkanRHLShaderSemantic {

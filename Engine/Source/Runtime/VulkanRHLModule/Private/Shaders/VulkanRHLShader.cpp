@@ -28,8 +28,8 @@ VulkanDescriptorSetLayout* VulkanRHLShader::GetDescriptorSetLayout() const {
     return m_descriptorSetLayout;
 }
 
-uint32_t VulkanRHLShader::ResolveBindingIndex(const char *bindingName) const {
-    auto resourceInterfaceIndexIterator = m_metaData.m_resources.m_resourceNameToDescriptionMap.find(std::string_view(bindingName));
+uint32_t VulkanRHLShader::ResolveBindingIndex(std::string_view bindingName) const {
+    auto resourceInterfaceIndexIterator = m_metaData.m_resources.m_resourceNameToDescriptionMap.find(bindingName);
     return resourceInterfaceIndexIterator == m_metaData.m_resources.m_resourceNameToDescriptionMap.end()
         ? UINT32_MAX
         : m_metaData.m_resources.m_resourceInterfaces[resourceInterfaceIndexIterator->second].m_bindingIndex;

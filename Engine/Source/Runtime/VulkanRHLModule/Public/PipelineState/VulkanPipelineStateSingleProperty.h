@@ -6,6 +6,9 @@
 template<typename TProperty>
 class VulkanPipelineStateSingleProperty : public IVulkanPipelineStateProperty {
 public:
+    void Initialize() override { }
+    void Dispose() override { }
+
     void Reset() final override {
         m_isDirty = false;
     }

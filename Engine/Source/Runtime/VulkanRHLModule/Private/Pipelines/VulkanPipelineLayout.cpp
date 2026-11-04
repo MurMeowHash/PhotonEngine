@@ -6,17 +6,17 @@ size_t VulkanPipelineLayoutDescriptor::GetIdentifier() const {
     return m_descHash;
 }
 
-VulkanPipelineLayoutDescriptor::VulkanPipelineLayoutDescriptor(const std::vector<VulkanDescriptorSetLayout*> &descriptorSetLayouts)
-: m_descriptorSetLayouts(descriptorSetLayouts) {
+VulkanPipelineLayoutDescriptor::VulkanPipelineLayoutDescriptor(const VulkanDescriptorSetLayoutList& descriptorSetLayoutList)
+: m_descriptorSetLayoutList(descriptorSetLayoutList) {
     GenerateDescHash();
 }
 
-const std::vector<VulkanDescriptorSetLayout*>& VulkanPipelineLayoutDescriptor::GetDescriptorSetLayouts() const {
-    return m_descriptorSetLayouts;
+const VulkanDescriptorSetLayoutList& VulkanPipelineLayoutDescriptor::GetDescriptorSetLayoutList() const {
+    return m_descriptorSetLayoutList;
 }
 
 bool VulkanPipelineLayoutDescriptor::operator==(const VulkanPipelineLayoutDescriptor &other) const {
-    return m_descHash == other.m_descHash && m_descriptorSetLayouts == other.m_descriptorSetLayouts;
+    return m_descHash == other.m_descHash && m_descriptorSetLayoutList == other.m_descriptorSetLayoutList;
 }
 
 void VulkanPipelineLayoutDescriptor::GenerateDescHash() {
@@ -26,20 +26,27 @@ void VulkanPipelineLayoutDescriptor::GenerateDescHash() {
         seed ^= value + 0x9e3779b9 + (seed << 6) + (seed >> 2);
     };
 
-    hashCombine(std::hash<size_t>{}(m_descriptorSetLayouts.size()));
-    for (VulkanDescriptorSetLayout* descriptorSetLayout : m_descriptorSetLayouts)
-        hashCombine(std::hash<VulkanDescriptorSetLayout*>{}(descriptorSetLayout));
+    hashCombine(std::hash<size_t>{}(m_descriptorSetLayoutList.GetSize()));
+    m_descriptorSetLayoutList.ForEach(
+        StaticDelegate<VulkanRHLShaderStage, VulkanDescriptorSetLayout*&>(
+            [&hashCombine](VulkanRHLShaderStage, VulkanDescriptorSetLayout*& layout) {
+                hashCombine(std::hash<VulkanDescriptorSetLayout*>{}(layout));
+            }));
 
     m_descHash = seed;
 }
 
 VulkanPipelineLayout* VulkanPipelineLayout::Create(const VulkanPipelineLayoutCreateInfo &createInfo,
     InOutCreateParams<Photon::Result> *inOutCreateParams) {
-    const std::vector<VulkanDescriptorSetLayout*>& descriptorSetLayouts = createInfo.m_descriptor->GetDescriptorSetLayouts();
+    const VulkanDescriptorSetLayoutList& descriptorSetLayoutList = createInfo.m_descriptor->GetDescriptorSetLayoutList();
+
     std::vector<vk::DescriptorSetLayout> vulkanDescriptorSetLayouts{};
-    vulkanDescriptorSetLayouts.reserve(descriptorSetLayouts.size());
-    for (VulkanDescriptorSetLayout* descriptorSetLayout : descriptorSetLayouts)
-        vulkanDescriptorSetLayouts.emplace_back(descriptorSetLayout->GetHandle());
+    vulkanDescriptorSetLayouts.reserve(descriptorSetLayoutList.GetSize());
+    descriptorSetLayoutList.ForEach(
+        StaticDelegate<VulkanRHLShaderStage, const VulkanDescriptorSetLayout*>(
+            [&vulkanDescriptorSetLayouts](VulkanRHLShaderStage, const VulkanDescriptorSetLayout* layout) {
+                vulkanDescriptorSetLayouts.emplace_back(layout->GetHandle());
+    }));
 
     vk::PipelineLayoutCreateInfo vulkanCreateInfo{};
     vulkanCreateInfo.setLayoutCount = vulkanDescriptorSetLayouts.size();
@@ -55,12 +62,17 @@ VulkanPipelineLayout* VulkanPipelineLayout::Create(const VulkanPipelineLayoutCre
 
     VulkanPipelineLayout* instance = Photon::AllocateObject<VulkanPipelineLayout>(inOutCreateParams);
     instance->m_handle = std::move(pipelineLayoutWrapper.value);
+    instance->m_descriptorSetLayoutList = descriptorSetLayoutList;
     Photon::PushResult(Photon::Result::Success, inOutCreateParams);
     return instance;
 }
 
 vk::PipelineLayout VulkanPipelineLayout::GetHandle() const {
     return m_handle;
+}
+
+const VulkanDescriptorSetLayoutList& VulkanPipelineLayout::GetDescriptorSetLayoutList() const {
+    return m_descriptorSetLayoutList;
 }
 
 VulkanPipelineLayout* VulkanPipelineLayoutCache::CreateBlueprint(const VulkanPipelineLayoutDescriptor &desc, void *allocatedMemory) {

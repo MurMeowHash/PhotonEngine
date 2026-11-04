@@ -1,7 +1,11 @@
 #include "../Public/PipelineState/GFX/VulkanGraphicsPipelineState.h"
 
-VulkanGraphicsPipelineState::VulkanGraphicsPipelineState() {
-    m_pipelineBlueprint.Create(&m_pipeline, &m_viewport, &m_scissor, &m_vertexStream);
+VulkanGraphicsPipelineState::VulkanGraphicsPipelineState(VulkanDevice* vulkanDevice)
+: VulkanPipelineState(vulkanDevice) {
+    m_pipelineBlueprint.Create(&m_pipeline, &m_viewport, &m_scissor, &m_vertexStream, &m_descriptors);
+
+    for (IVulkanPipelineStateProperty* property : m_properties)
+        property->Initialize();
 }
 
 void VulkanGraphicsPipelineState::SetGraphicsPipeline(VulkanGraphicsPipeline *graphicsPipeline) {
@@ -20,21 +24,31 @@ void VulkanGraphicsPipelineState::SetVertexStream(uint32_t streamSource, VulkanR
     m_vertexStream.SetVertexStream(streamSource, vertexBuffer);
 }
 
-void VulkanGraphicsPipelineState::Reset() {
-    m_pipeline.Reset();
-    m_viewport.Reset();
-    m_scissor.Reset();
-    m_vertexStream.Reset();
+void VulkanGraphicsPipelineState::SetUniformBuffer(VulkanRHLShaderStage shaderStage,
+    VulkanRHLUniformBuffer *rhlUniformBuffer, uint32_t bindingIndex) {
+    m_descriptors.SetUniformBuffer(shaderStage, rhlUniformBuffer, bindingIndex);
 }
 
-void VulkanGraphicsPipelineState::CommitInternal(VulkanCommandBuffer *commandBuffer) {
+VulkanGraphicsPipelineState::~VulkanGraphicsPipelineState() {
+    for (IVulkanPipelineStateProperty* property : m_properties)
+        property->Dispose();
+}
+
+void VulkanGraphicsPipelineState::Reset() {
+    for (IVulkanPipelineStateProperty* property : m_properties)
+        property->Reset();
+}
+
+void VulkanGraphicsPipelineState::CommitInternal(VulkanRHLCommandWorkContext* workContext) {
     VulkanPipelineStateRecordContext recordContext{};
-    recordContext.m_commandBuffer = commandBuffer;
+    recordContext.m_vulkanDevice = m_vulkanDevice;
+    recordContext.m_workContext = workContext;
     recordContext.m_pipelineBindPoint = vk::PipelineBindPoint::eGraphics;
     m_pipeline.Record(recordContext);
     m_viewport.Record(recordContext);
     m_scissor.Record(recordContext);
     m_vertexStream.Record(recordContext);
+    m_descriptors.Record(recordContext);
 }
 
 void VulkanGraphicsPipelineState::InvalidatePropertiesDirtyFlag() {
@@ -42,4 +56,5 @@ void VulkanGraphicsPipelineState::InvalidatePropertiesDirtyFlag() {
     m_viewport.Invalidate();
     m_scissor.Invalidate();
     m_vertexStream.Invalidate();
+    m_descriptors.Invalidate();
 }

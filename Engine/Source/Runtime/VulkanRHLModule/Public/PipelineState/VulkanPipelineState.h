@@ -3,8 +3,10 @@
 #include "VulkanPipelineStateBlueprint.h"
 #include "VulkanRHLCommandWorkContext.h"
 #include "ObjectDelegate.h"
+#include "IVulkanPipelineStateProperty.h"
 
 class VulkanCommandBuffer;
+class VulkanDevice;
 
 template<std::derived_from<VulkanPipelineStateBlueprint> TPipelineBlueprint>
 class VulkanPipelineState {
@@ -12,6 +14,9 @@ public:
     virtual ~VulkanPipelineState() {
         InvalidateLastCommitBuffer();
     }
+
+    explicit VulkanPipelineState(VulkanDevice* vulkanDevice)
+    : m_vulkanDevice(vulkanDevice) {}
 
     void Commit(VulkanRHLCommandWorkContext* workContext) {
         VulkanCommandBuffer* commitBuffer = workContext->GetCommandBuffer();
@@ -22,7 +27,7 @@ public:
             InvalidatePropertiesDirtyFlag();
         }
 
-        CommitInternal(commitBuffer);
+        CommitInternal(workContext);
     }
 
     void Invalidate() {
@@ -32,11 +37,12 @@ public:
     virtual void Reset() = 0;
 
 protected:
+    VulkanDevice* m_vulkanDevice;
     TPipelineBlueprint m_pipelineBlueprint;
 
     VulkanCommandBuffer* m_lastCommitBuffer = nullptr;
 
-    virtual void CommitInternal(VulkanCommandBuffer* commandBuffer) = 0;
+    virtual void CommitInternal(VulkanRHLCommandWorkContext* workContext) = 0;
     virtual void InvalidatePropertiesDirtyFlag() = 0;
 
 private:

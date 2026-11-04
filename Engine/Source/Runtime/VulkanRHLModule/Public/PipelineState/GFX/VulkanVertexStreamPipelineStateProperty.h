@@ -11,6 +11,9 @@ class VulkanPipelineVertexInputState;
 
 class VulkanVertexStreamPipelineStateProperty final : public IVulkanPipelineStateProperty {
 public:
+    void Initialize() override { }
+    void Dispose() override { }
+
     void Invalidate() override;
     void Reset() override;
     void Record(VulkanPipelineStateRecordContext &recordContext) override;

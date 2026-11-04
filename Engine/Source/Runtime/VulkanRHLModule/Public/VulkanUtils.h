@@ -93,4 +93,8 @@ namespace Photon::Vulkan {
 
         return bufferAlignment;
     }
+
+    inline bool IsDescriptorBuffer(vk::DescriptorType descriptorType) {
+        return descriptorType == vk::DescriptorType::eUniformBuffer;
+    }
 }

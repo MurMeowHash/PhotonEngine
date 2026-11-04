@@ -34,6 +34,8 @@ struct VulkanRHLGraphicsWorkContextCreateInfo {
 
 class VulkanRHLGraphicsWorkContext final : public VulkanRHLComputeWorkContext {
 public:
+    ~VulkanRHLGraphicsWorkContext() override;
+
     void Reset() override;
 
     [[nodiscard]] Photon::Result Execute() override;
@@ -50,9 +52,10 @@ public:
     void DrawMeshIndexed(VulkanRHLBuffer* indexBuffer, uint32_t indexCount);
     void BeginRenderPass(const VulkanRHLRenderPassBeginInfo& passBeginInfo);
     void EndRenderPass();
+    void SetUniformBuffer(VulkanRHLShader* rhlShader, VulkanRHLUniformBuffer* rhlUniformBuffer, uint32_t bindingIndex);
 
 private:
-    VulkanGraphicsPipelineState m_pendingGFXState;
+    VulkanGraphicsPipelineState* m_pendingGFXState = nullptr;
 
     static vk::Rect2D RHLRectToVulkan(const VulkanRHLRect& rhlRect);
 };

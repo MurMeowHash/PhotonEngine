@@ -18,7 +18,7 @@ struct VulkanDescriptorPoolCreateInfo {
 };
 
 struct VulkanDescriptorSetAllocationRequest {
-    VulkanDescriptorSetLayout* m_descriptorSetLayout;
+    const VulkanDescriptorSetLayout* m_descriptorSetLayout;
     uint32_t m_setsCount;
 };
 

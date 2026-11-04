@@ -3,6 +3,10 @@
 #include "Device/VulkanDevice.h"
 #include <algorithm>
 
+#define FOR_EACH(Layouts, Action)                                                                   \
+    for (uint32_t shaderStage = 0; shaderStage < Layouts.size(); shaderStage++)                     \
+        Action(static_cast<VulkanRHLShaderStage>(shaderStage), Layouts[shaderStage]);
+
 size_t VulkanDescriptorSetLayoutDescriptor::GetIdentifier() const {
     return m_descHash;
 }
@@ -56,10 +60,14 @@ VulkanDescriptorSetLayout* VulkanDescriptorSetLayout::Create(const VulkanDescrip
     InOutCreateParams<Photon::Result> *inOutCreateParams) {
     std::vector<vk::DescriptorSetLayoutBinding> bindings{};
     bindings.reserve(createInfo.m_descriptor->GetResourceInterfaces().size());
+    uint32_t bufferBindingsCount{};
 
     for (const VulkanShaderResourceInterface& resourceInterface : createInfo.m_descriptor->GetResourceInterfaces()) {
         bindings.emplace_back(resourceInterface.m_bindingIndex, resourceInterface.m_resourceType,
             resourceInterface.m_bindingsCount, Photon::Vulkan::RHLToVulkanShaderStage(createInfo.m_descriptor->GetShaderStage()));
+
+        if (Photon::Vulkan::IsDescriptorBuffer(resourceInterface.m_resourceType))
+            ++bufferBindingsCount;
     }
 
     vk::DescriptorSetLayoutCreateInfo vulkanCreateInfo{};
@@ -77,6 +85,8 @@ VulkanDescriptorSetLayout* VulkanDescriptorSetLayout::Create(const VulkanDescrip
     VulkanDescriptorSetLayout* instance = Photon::AllocateObject<VulkanDescriptorSetLayout>(inOutCreateParams);
     instance->m_handle = std::move(descriptorSetLayoutWrapper.value);
     instance->m_bindingTypesHandle = VulkanDescriptorBindingTypesHandle(createInfo.m_descriptor->GetResourceInterfaces());
+    instance->m_bindingsCount = bindings.size();
+    instance->m_bufferBindingsCount = bufferBindingsCount;
     Photon::PushResult(Photon::Result::Success, inOutCreateParams);
     return instance;
 }
@@ -87,6 +97,14 @@ vk::DescriptorSetLayout VulkanDescriptorSetLayout::GetHandle() const {
 
 const VulkanDescriptorBindingTypesHandle& VulkanDescriptorSetLayout::GetBindingTypesHandle() const {
     return m_bindingTypesHandle;
+}
+
+uint32_t VulkanDescriptorSetLayout::GetBindingsCount() const {
+    return m_bindingsCount;
+}
+
+uint32_t VulkanDescriptorSetLayout::GetBufferBindingsCount() const {
+    return m_bufferBindingsCount;
 }
 
 VulkanDescriptorSetLayout* VulkanDescriptorSetLayoutCache::CreateBlueprint(const VulkanDescriptorSetLayoutDescriptor &desc, void *allocatedMemory) {
@@ -104,4 +122,37 @@ VulkanDescriptorSetLayoutCache* VulkanDescriptorSetLayoutCache::Create(const Vul
     instance->m_vulkanDevice = createInfo.m_vulkanDevice;
     Photon::PushResult(Photon::Result::Success, inOutCreateParams);
     return instance;
+}
+
+void VulkanDescriptorSetLayoutList::SetShaderStageCount(uint32_t shaderStageCount) {
+    m_layouts.resize(shaderStageCount, nullptr);
+}
+
+void VulkanDescriptorSetLayoutList::SetDescriptorSet(VulkanRHLShaderStage shaderStage, VulkanDescriptorSetLayout *descriptorSetLayout) {
+    assert(shaderStage < m_layouts.size());
+    m_layouts[shaderStage] = descriptorSetLayout;
+}
+
+void VulkanDescriptorSetLayoutList::MarkEmptySlot(VulkanRHLShaderStage shaderStage) {
+    m_emptySlotMask |= 1 << shaderStage;
+}
+
+bool VulkanDescriptorSetLayoutList::IsSlotEmpty(VulkanRHLShaderStage shaderStage) const {
+    return m_emptySlotMask & 1 << shaderStage;
+}
+
+void VulkanDescriptorSetLayoutList::ForEach(const StaticDelegate<VulkanRHLShaderStage, VulkanDescriptorSetLayout *&>&action) {
+    FOR_EACH(m_layouts, action)
+}
+
+void VulkanDescriptorSetLayoutList::ForEach(const StaticDelegate<VulkanRHLShaderStage, const VulkanDescriptorSetLayout *> &action) const {
+    FOR_EACH(m_layouts, action)
+}
+
+uint32_t VulkanDescriptorSetLayoutList::GetSize() const {
+    return m_layouts.size();
+}
+
+bool VulkanDescriptorSetLayoutList::operator==(const VulkanDescriptorSetLayoutList &other) const {
+    return m_layouts == other.m_layouts;
 }

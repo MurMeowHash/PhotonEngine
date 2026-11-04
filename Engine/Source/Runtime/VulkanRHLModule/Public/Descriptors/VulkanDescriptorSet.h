@@ -8,6 +8,7 @@
 #include "Blueprints/BlueprintProvider.h"
 #include "Shaders/VulkanShaderDefinitions.h"
 #include "VulkanDescriptorBindingType.h"
+#include "StaticDelegate.h"
 
 class VulkanDevice;
 
@@ -43,10 +44,14 @@ public:
 
     [[nodiscard]] vk::DescriptorSetLayout GetHandle() const;
     [[nodiscard]] const VulkanDescriptorBindingTypesHandle& GetBindingTypesHandle() const;
+    [[nodiscard]] uint32_t GetBindingsCount() const;
+    [[nodiscard]] uint32_t GetBufferBindingsCount() const;
 
 private:
     vk::raii::DescriptorSetLayout m_handle = nullptr;
     VulkanDescriptorBindingTypesHandle m_bindingTypesHandle{};
+    uint32_t m_bindingsCount{};
+    uint32_t m_bufferBindingsCount{};
 };
 
 struct VulkanDescriptorSetLayoutCacheCreateInfo {
@@ -62,4 +67,20 @@ public:
         InOutCreateParams<Photon::Result>* inOutCreateParams = nullptr);
 private:
     VulkanDevice* m_vulkanDevice = nullptr;
+};
+
+class VulkanDescriptorSetLayoutList {
+public:
+    void SetShaderStageCount(uint32_t shaderStageCount);
+    void SetDescriptorSet(VulkanRHLShaderStage shaderStage, VulkanDescriptorSetLayout* descriptorSetLayout);
+    void MarkEmptySlot(VulkanRHLShaderStage shaderStage);
+    [[nodiscard]] bool IsSlotEmpty(VulkanRHLShaderStage shaderStage) const;
+    void ForEach(const StaticDelegate<VulkanRHLShaderStage, VulkanDescriptorSetLayout*&>& action);
+    void ForEach(const StaticDelegate<VulkanRHLShaderStage, const VulkanDescriptorSetLayout*>& action) const;
+    [[nodiscard]] uint32_t GetSize() const;
+
+    bool operator==(const VulkanDescriptorSetLayoutList& other) const;
+private:
+    std::vector<VulkanDescriptorSetLayout*> m_layouts{};
+    uint32_t m_emptySlotMask{};
 };

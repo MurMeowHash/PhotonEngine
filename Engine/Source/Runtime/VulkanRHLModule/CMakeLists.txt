@@ -88,6 +88,7 @@ target_sources(VulkanRHLModule
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/PipelineState/GFX/VulkanScissorPipelineStateProperty.h
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/PipelineState/GFX/VulkanVertexStreamPipelineStateProperty.h
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/PipelineState/GFX/VulkanGraphicsPipelineStateProperty.h
+            ${CMAKE_CURRENT_SOURCE_DIR}/Public/PipelineState/GFX/VulkanGraphicsDescriptorsPipelineStateProperty.h
 
         ## Synchronization
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/Synchronization/VulkanBinarySemaphore.h
@@ -147,6 +148,7 @@ target_sources(VulkanRHLModule
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/Descriptors/VulkanDescriptorSetAllocator.h
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/Descriptors/VulkanDescriptorPool.h
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/Descriptors/VulkanDescriptorSet.h
+            ${CMAKE_CURRENT_SOURCE_DIR}/Public/Descriptors/VulkanDescriptorSetWriter.h
 
         PRIVATE
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/Memory/VulkanMemoryCommon.cpp
@@ -206,6 +208,7 @@ target_sources(VulkanRHLModule
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/PipelineState/GFX/VulkanScissorPipelineStateProperty.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/PipelineState/GFX/VulkanVertexStreamPipelineStateProperty.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/PipelineState/GFX/VulkanGraphicsPipelineStateProperty.cpp
+            ${CMAKE_CURRENT_SOURCE_DIR}/Private/PipelineState/GFX/VulkanGraphicsDescriptorsPipelineStateProperty.cpp
 
         ## Synchronization
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/Synchronization/VulkanBinarySemaphore.cpp
@@ -259,6 +262,7 @@ target_sources(VulkanRHLModule
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/Descriptors/VulkanDescriptorSetAllocator.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/Descriptors/VulkanDescriptorPool.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/Descriptors/VulkanDescriptorSet.cpp
+            ${CMAKE_CURRENT_SOURCE_DIR}/Private/Descriptors/VulkanDescriptorSetWriter.cpp
 
 )
 

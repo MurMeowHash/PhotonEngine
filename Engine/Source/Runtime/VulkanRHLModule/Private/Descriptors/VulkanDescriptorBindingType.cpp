@@ -1,5 +1,6 @@
 #include "../../Public/Descriptors/VulkanDescriptorBindingType.h"
 #include <map>
+#include "VulkanUtils.h"
 
 VulkanDescriptorBindingTypesHandle::VulkanDescriptorBindingTypesHandle(const std::vector<VulkanShaderResourceInterface>& shaderResourceInterfaces) {
     m_descriptorPoolSizes.reserve(shaderResourceInterfaces.size());

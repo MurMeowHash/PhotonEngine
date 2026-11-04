@@ -76,6 +76,11 @@ void VulkanRHLCommandBuffer::WriteUniformBuffer(VulkanRHLUniformBuffer *rhlUnifo
     rhlUniformBuffer->Write(m_rhlGraphicsWorkContext, data);
 }
 
+void VulkanRHLCommandBuffer::SetUniformBuffer(VulkanRHLShader *rhlShader, VulkanRHLUniformBuffer *rhlUniformBuffer,
+    uint32_t bindingIndex) {
+    m_rhlGraphicsWorkContext->SetUniformBuffer(rhlShader, rhlUniformBuffer, bindingIndex);
+}
+
 void VulkanRHLCommandBuffer::AddCommandWorkContext(VulkanRHLCommandWorkContext *workContext) {
     m_commandWorkContexts[workContext->GetRHLPipeline()] = workContext;
 }

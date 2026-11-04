@@ -1,16 +1,17 @@
 #include "../../Public/Shaders/VulkanShaderPipeline.h"
 #include "Device/VulkanDevice.h"
 
-#define ADD_SHADER_STAGE_INFO_SAFE(shaderStageCreateInfo, rhlShader)                        \
-    if(rhlShader != nullptr)                                                                \
-        shaderStageCreateInfo.emplace_back(GetShaderTagetPipelineInfo(rhlShader));
+#define ADD_PIPELINE_SHADER(shaderStageCreateInfo, descriptorSetLayoutList, rhlShader)                                  \
+    if(rhlShader != nullptr) {                                                                                          \
+        shaderStageCreateInfo.emplace_back(GetShaderTagetPipelineInfo(rhlShader));                                      \
+        descriptorSetLayoutList.SetDescriptorSet(rhlShader->GetShaderStage(), rhlShader->GetDescriptorSetLayout());     \
+    }
 
 VulkanShaderPipeline::VulkanShaderPipeline(const VulkanShaderPipelineCreateInfo &createInfo)
 : m_vulkanDevice(createInfo.m_vulkanDevice), m_vertexShader(createInfo.m_vertexShader),
 m_fragmentShader(createInfo.m_fragmentShader) {
-    GatherShaderStageData();
+    GatherPipelineShadersData();
     GatherVertexAttributeData();
-    GatherDescriptorSetLayouts();
 }
 
 const std::vector<vk::PipelineShaderStageCreateInfo>& VulkanShaderPipeline::GetShaderStageCreateInfo() const {
@@ -21,8 +22,8 @@ const std::unordered_map<VulkanRHLShaderSemantic, VulkanShaderVertexAttribute>& 
     return m_filteredVertexAttributes;
 }
 
-const std::vector<VulkanDescriptorSetLayout *> & VulkanShaderPipeline::GetDescriptorSetLayouts() const {
-    return m_descriptorSetLayouts;
+const VulkanDescriptorSetLayoutList& VulkanShaderPipeline::GetDescriptorSetLayoutList() const {
+    return m_descriptorSetLayoutList;
 }
 
 bool VulkanShaderPipeline::ValidateVertexAttribute(VulkanRHLShaderSemantic semantic, VulkanRHLFormat vertexInputFormat) const {
@@ -41,12 +42,22 @@ uint32_t VulkanShaderPipeline::GetVertexAttributeLocation(VulkanRHLShaderSemanti
     return vertexAttributeIterator->second.m_location;
 }
 
-void VulkanShaderPipeline::GatherShaderStageData() {
+void VulkanShaderPipeline::GatherPipelineShadersData() {
     m_shaderStageCreateInfo.clear();
-    m_shaderStageCreateInfo.reserve(ShadersCount);
+    m_shaderStageCreateInfo.reserve(VulkanRHLShaderStage::GFXStagesCount);
+    m_descriptorSetLayoutList.SetShaderStageCount(VulkanRHLShaderStage::GFXStagesCount);
 
-    ADD_SHADER_STAGE_INFO_SAFE(m_shaderStageCreateInfo, m_vertexShader)
-    ADD_SHADER_STAGE_INFO_SAFE(m_shaderStageCreateInfo, m_fragmentShader)
+    ADD_PIPELINE_SHADER(m_shaderStageCreateInfo, m_descriptorSetLayoutList, m_vertexShader)
+    ADD_PIPELINE_SHADER(m_shaderStageCreateInfo, m_descriptorSetLayoutList, m_fragmentShader)
+
+    m_descriptorSetLayoutList.ForEach(
+        StaticDelegate<VulkanRHLShaderStage, VulkanDescriptorSetLayout*&>(
+            [this, vulkanDevice = m_vulkanDevice](VulkanRHLShaderStage shaderStage, VulkanDescriptorSetLayout*& layout) {
+            if (layout == nullptr) {
+                layout = vulkanDevice->GetDescriptorSetLayout({shaderStage, {}});
+                m_descriptorSetLayoutList.MarkEmptySlot(shaderStage);
+            }
+        }));
 }
 
 void VulkanShaderPipeline::GatherVertexAttributeData() {
@@ -59,16 +70,6 @@ void VulkanShaderPipeline::GatherVertexAttributeData() {
 
         m_filteredVertexAttributes.emplace(vertexAttribute.m_semantic, vertexAttribute);
     }
-}
-
-void VulkanShaderPipeline::GatherDescriptorSetLayouts() {
-    m_descriptorSetLayouts.reserve(ShadersCount);
-
-    assert(m_vertexShader != nullptr);
-    m_descriptorSetLayouts.emplace_back(m_vertexShader->GetDescriptorSetLayout());
-
-    if (m_fragmentShader != nullptr)
-        m_descriptorSetLayouts.emplace_back(m_fragmentShader->GetDescriptorSetLayout());
 }
 
 vk::PipelineShaderStageCreateInfo VulkanShaderPipeline::GetShaderTagetPipelineInfo(VulkanRHLShader *rhlShader) {

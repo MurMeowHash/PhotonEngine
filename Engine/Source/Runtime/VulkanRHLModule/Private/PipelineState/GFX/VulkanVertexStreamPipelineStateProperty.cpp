@@ -1,4 +1,5 @@
 #include "../../../Public/PipelineState/GFX/VulkanVertexStreamPipelineStateProperty.h"
+#include "VulkanRHLCommandWorkContext.h"
 #include "CommandBuffers/VulkanCommandBuffer.h"
 #include "Pipelines/VulkanGraphicsPipeline.h"
 #include "PipelineState/GFX/VulkanGraphicsPipelineStateProperty.h"
@@ -38,7 +39,7 @@ void VulkanVertexStreamPipelineStateProperty::Record(VulkanPipelineStateRecordCo
         && std::equal(bufferOffsets.begin(), bufferOffsets.begin() + bindingsCount, m_activeBufferOffsets.begin(), m_activeBufferOffsets.begin() + m_bindingsCount))
         return;
 
-    recordContext.m_commandBuffer->GetHandle().bindVertexBuffers(0, bindingsCount, bufferHandles.data(), bufferOffsets.data());
+    recordContext.m_workContext->GetCommandBuffer()->GetHandle().bindVertexBuffers(0, bindingsCount, bufferHandles.data(), bufferOffsets.data());
 
     m_activeBufferHandles = bufferHandles;
     m_activeBufferOffsets = bufferOffsets;

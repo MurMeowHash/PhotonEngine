@@ -5,21 +5,20 @@
 #include "Blueprints/BlueprintProvider.h"
 #include "FactoryGlobals.h"
 #include "CoreGlobals.h"
-
-class VulkanDescriptorSetLayout;
+#include "Descriptors/VulkanDescriptorSet.h"
 
 class VulkanPipelineLayoutDescriptor : public BlueprintDescriptor {
 public:
     [[nodiscard]] size_t GetIdentifier() const override;
 
 public:
-    explicit VulkanPipelineLayoutDescriptor(const std::vector<VulkanDescriptorSetLayout*>& descriptorSetLayouts);
+    explicit VulkanPipelineLayoutDescriptor(const VulkanDescriptorSetLayoutList& descriptorSetLayoutList);
 
-    const std::vector<VulkanDescriptorSetLayout*>& GetDescriptorSetLayouts() const;
+    const VulkanDescriptorSetLayoutList& GetDescriptorSetLayoutList() const;
 
     bool operator==(const VulkanPipelineLayoutDescriptor& other) const;
 private:
-    std::vector<VulkanDescriptorSetLayout*> m_descriptorSetLayouts;
+    VulkanDescriptorSetLayoutList m_descriptorSetLayoutList;
     size_t m_descHash;
 
     void GenerateDescHash();
@@ -38,8 +37,10 @@ public:
         InOutCreateParams<Photon::Result>* inOutCreateParams = nullptr);
 
     [[nodiscard]] vk::PipelineLayout GetHandle() const;
+    [[nodiscard]] const VulkanDescriptorSetLayoutList& GetDescriptorSetLayoutList() const;
 private:
     vk::raii::PipelineLayout m_handle = nullptr;
+    VulkanDescriptorSetLayoutList m_descriptorSetLayoutList;
 };
 
 struct VulkanPipelineLayoutCacheCreateInfo {

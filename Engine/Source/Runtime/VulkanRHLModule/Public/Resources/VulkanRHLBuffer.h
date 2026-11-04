@@ -73,6 +73,7 @@ public:
 
     void Write(VulkanRHLCommandWorkContext* workContext, const void* data);
     void Clear();
+    [[nodiscard]] VulkanBufferSlice GetBackingHandle() const;
 
 private:
     VulkanDevice* m_vulkanDevice = nullptr;

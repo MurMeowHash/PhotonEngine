@@ -152,6 +152,10 @@ void VulkanRHLUniformBuffer::Clear() {
     m_activeBufferAllocation.Invalidate();
 }
 
+VulkanBufferSlice VulkanRHLUniformBuffer::GetBackingHandle() const {
+    return m_activeBufferAllocation.m_bufferSlice;
+}
+
 void VulkanRHLUniformBuffer::ResolveBufferFlagsFromUpdateFrequency(VulkanRHLBufferUpdateFrequency updateFrequency) {
     switch (updateFrequency) {
         case VulkanRHLBufferUpdateFrequency::Static:

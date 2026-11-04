@@ -4,14 +4,18 @@
 #include "Resources/VulkanRHLBuffer.h"
 #include "VulkanUtils.h"
 
+VulkanRHLGraphicsWorkContext::~VulkanRHLGraphicsWorkContext() {
+    delete m_pendingGFXState;
+}
+
 void VulkanRHLGraphicsWorkContext::Reset() {
     VulkanRHLComputeWorkContext::Reset();
-    m_pendingGFXState.Reset();
+    m_pendingGFXState->Reset();
 }
 
 Photon::Result VulkanRHLGraphicsWorkContext::Execute() {
     Photon::Result execResult = VulkanRHLComputeWorkContext::Execute();
-    m_pendingGFXState.Invalidate();
+    m_pendingGFXState->Invalidate();
     return execResult;
 }
 
@@ -19,35 +23,41 @@ VulkanRHLGraphicsWorkContext* VulkanRHLGraphicsWorkContext::Create([[maybe_unuse
                                                                    InOutCreateParams<Photon::Result> *inOutCreateParams) {
     VulkanRHLGraphicsWorkContext* instance = Photon::AllocateObject<VulkanRHLGraphicsWorkContext>(inOutCreateParams);
     Photon::Result initializeResult = instance->InitializeContext(RHLPipeline::Graphics);
+    if (initializeResult != Photon::Result::Success) {
+        Photon::PushResult(Photon::Result::UnknownFailure, inOutCreateParams);
+        return instance;
+    }
+
+    instance->m_pendingGFXState = new VulkanGraphicsPipelineState(instance->m_vulkanDevice);
     Photon::PushResult(initializeResult, inOutCreateParams);
     return instance;
 }
 
 void VulkanRHLGraphicsWorkContext::SetViewport(const VulkanRHLViewportRect &viewportRect) {
-    m_pendingGFXState.SetViewport(vk::Viewport(viewportRect.m_minX, viewportRect.m_minY, viewportRect.m_maxX,
+    m_pendingGFXState->SetViewport(vk::Viewport(viewportRect.m_minX, viewportRect.m_minY, viewportRect.m_maxX,
         viewportRect.m_maxY, viewportRect.m_minZ, viewportRect.m_maxZ));
 }
 
 void VulkanRHLGraphicsWorkContext::SetScissor(const VulkanRHLRect &scissorRect) {
-    m_pendingGFXState.SetScissor(RHLRectToVulkan(scissorRect));
+    m_pendingGFXState->SetScissor(RHLRectToVulkan(scissorRect));
 }
 
 void VulkanRHLGraphicsWorkContext::BindPipeline(const VulkanRHLGraphicsPipelineDescriptor &pipelineDesc) {
-    m_pendingGFXState.SetGraphicsPipeline(m_vulkanDevice->GetGFXPipeline(pipelineDesc));
+    m_pendingGFXState->SetGraphicsPipeline(m_vulkanDevice->GetGFXPipeline(pipelineDesc));
 }
 
 void VulkanRHLGraphicsWorkContext::BindVertexInput(VulkanRHLVertexInput* vertexInput) {
     for (const VulkanRHLVertexStream& vertexStream : vertexInput->GetStreams())
-        m_pendingGFXState.SetVertexStream(vertexStream.m_streamSource, vertexStream.m_streamBuffer);
+        m_pendingGFXState->SetVertexStream(vertexStream.m_streamSource, vertexStream.m_streamBuffer);
 }
 
 void VulkanRHLGraphicsWorkContext::DrawPrimitive(uint32_t vertexCount) {
-    m_pendingGFXState.Commit(this);
+    m_pendingGFXState->Commit(this);
     GetCommandBuffer()->GetHandle().draw(vertexCount, 1, 0, 0);
 }
 
 void VulkanRHLGraphicsWorkContext::DrawMeshIndexed(VulkanRHLBuffer* indexBuffer, uint32_t indexCount) {
-    m_pendingGFXState.Commit(this);
+    m_pendingGFXState->Commit(this);
     VulkanBufferSlice indexBackingHandle = indexBuffer->GetBackingHandle();
     vk::CommandBuffer cmdBuffer = GetCommandBuffer()->GetHandle();
     cmdBuffer.bindIndexBuffer(
@@ -84,6 +94,11 @@ void VulkanRHLGraphicsWorkContext::BeginRenderPass(const VulkanRHLRenderPassBegi
 
 void VulkanRHLGraphicsWorkContext::EndRenderPass() {
     GetCommandBuffer()->GetHandle().endRendering();
+}
+
+void VulkanRHLGraphicsWorkContext::SetUniformBuffer(VulkanRHLShader *rhlShader,
+    VulkanRHLUniformBuffer *rhlUniformBuffer, uint32_t bindingIndex) {
+    m_pendingGFXState->SetUniformBuffer(rhlShader->GetShaderStage(), rhlUniformBuffer, bindingIndex);
 }
 
 vk::Rect2D VulkanRHLGraphicsWorkContext::RHLRectToVulkan(const VulkanRHLRect &rhlRect) {
