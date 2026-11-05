@@ -20,6 +20,11 @@ struct VulkanRHLShaderCreateInfo {
     const char* m_shaderEntryName;
 };
 
+struct VulkanShaderGlobalSlotEntry {
+    uint32_t m_slot;
+    uint32_t m_binding;
+};
+
 struct VulkanReflectionResult {
     VulkanSpirVView m_spirVView;
     VulkanShaderMetaData m_shaderMetaData;
@@ -44,6 +49,15 @@ public:
     [[nodiscard]] const char* GetEntryName() const;
     [[nodiscard]] VulkanDescriptorSetLayout* GetDescriptorSetLayout() const;
     [[nodiscard]] uint32_t ResolveBindingIndex(std::string_view bindingName) const;
+    [[nodiscard]] uint32_t GetGlobalSlotsCount() const {
+        return m_globalSlots.size();
+    }
+
+    [[nodiscard]] VulkanShaderGlobalSlotEntry GetGlobalSlotEntry(uint32_t index) const {
+        assert(index < m_globalSlots.size());
+        return m_globalSlots[index];
+    }
+
 private:
     vk::raii::ShaderModule m_handle = nullptr;
     VulkanRHLShaderStage m_shaderStage{};
@@ -51,6 +65,7 @@ private:
     VulkanShaderMetaData m_metaData{};
     const char* m_entryName{};
     VulkanDescriptorSetLayout* m_descriptorSetLayout = nullptr;
+    std::vector<VulkanShaderGlobalSlotEntry> m_globalSlots{};
 
     [[nodiscard]] Photon::Result CreateInternal(const VulkanRHLShaderCreateInfo& createInfo);
     [[nodiscard]] static Photon::Result ProcessReflection(const VulkanSpirVView& srcSpirVView, VulkanRHLShaderStage shaderStage,

@@ -23,16 +23,16 @@ public:
     [[nodiscard]] uint32_t GetVertexAttributeLocation(VulkanRHLShaderSemantic semantic) const;
     [[nodiscard]] const std::unordered_map<VulkanRHLShaderSemantic, VulkanShaderVertexAttribute>& GetVertexAttributes() const;
     [[nodiscard]] const VulkanDescriptorSetLayoutList& GetDescriptorSetLayoutList() const;
+    [[nodiscard]] bool TryGetShader(VulkanRHLShaderStage shaderStage, VulkanRHLShader*& outShader) const;
 private:
     VulkanDevice* m_vulkanDevice = nullptr;
-    VulkanRHLVertexShader* m_vertexShader = nullptr;
-    VulkanRHLFragmentShader* m_fragmentShader = nullptr;
+    std::vector<VulkanRHLShader*> m_shaders{};
 
     std::vector<vk::PipelineShaderStageCreateInfo> m_shaderStageCreateInfo{};
     std::unordered_map<VulkanRHLShaderSemantic, VulkanShaderVertexAttribute> m_filteredVertexAttributes{};
     VulkanDescriptorSetLayoutList m_descriptorSetLayoutList{};
 
-    void GatherPipelineShadersData();
+    void GatherPipelineShadersData(VulkanRHLVertexShader* vertexShader, VulkanRHLFragmentShader* fragmentShader);
     void GatherVertexAttributeData();
 
     static vk::PipelineShaderStageCreateInfo GetShaderTagetPipelineInfo(VulkanRHLShader* rhlShader);

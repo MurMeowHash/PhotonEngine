@@ -57,5 +57,7 @@ public:
 private:
     VulkanGraphicsPipelineState* m_pendingGFXState = nullptr;
 
+    void ApplyGlobalUniformBuffers(VulkanRHLShaderStage shaderStage, VulkanGraphicsPipeline* gfxPipeline);
+
     static vk::Rect2D RHLRectToVulkan(const VulkanRHLRect& rhlRect);
 };

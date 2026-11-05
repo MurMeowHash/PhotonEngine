@@ -81,6 +81,10 @@ void VulkanRHLCommandBuffer::SetUniformBuffer(VulkanRHLShader *rhlShader, Vulkan
     m_rhlGraphicsWorkContext->SetUniformBuffer(rhlShader, rhlUniformBuffer, bindingIndex);
 }
 
+void VulkanRHLCommandBuffer::SetGlobalUniformBuffer(VulkanRHLUniformBuffer *rhlUniformBuffer) {
+    m_rhlGraphicsWorkContext->SetGlobalUniformBuffer(rhlUniformBuffer);
+}
+
 void VulkanRHLCommandBuffer::AddCommandWorkContext(VulkanRHLCommandWorkContext *workContext) {
     m_commandWorkContexts[workContext->GetRHLPipeline()] = workContext;
 }

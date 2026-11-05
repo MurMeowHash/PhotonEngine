@@ -156,6 +156,10 @@ VulkanBufferSlice VulkanRHLUniformBuffer::GetBackingHandle() const {
     return m_activeBufferAllocation.m_bufferSlice;
 }
 
+const VulkanRHLUniformBufferLayout * VulkanRHLUniformBuffer::GetBufferLayout() const {
+    return m_bufferLayout;
+}
+
 void VulkanRHLUniformBuffer::ResolveBufferFlagsFromUpdateFrequency(VulkanRHLBufferUpdateFrequency updateFrequency) {
     switch (updateFrequency) {
         case VulkanRHLBufferUpdateFrequency::Static:

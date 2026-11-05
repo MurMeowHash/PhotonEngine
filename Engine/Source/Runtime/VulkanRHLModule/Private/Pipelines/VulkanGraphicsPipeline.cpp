@@ -81,10 +81,15 @@ VulkanGraphicsPipeline* VulkanGraphicsPipeline::Create(const VulkanGraphicsPipel
     instance->m_handle = std::move(graphicsPipelineWrapper.value);
     instance->m_pipelineLayout = pipelineLayout;
     instance->m_vertexInputState = vertexInputState;
+    instance->m_shaderPipeline = std::move(createInfo.m_shaderPipeline);
     Photon::PushResult(Photon::Result::Success, inOutCreateParams);
     return instance;
 }
 
 VulkanPipelineVertexInputState* VulkanGraphicsPipeline::GetVertexInputState() const {
     return m_vertexInputState;
+}
+
+const VulkanShaderPipeline& VulkanGraphicsPipeline::GetShaderPipeline() const {
+    return m_shaderPipeline;
 }

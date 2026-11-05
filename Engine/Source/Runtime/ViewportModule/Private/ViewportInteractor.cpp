@@ -10,7 +10,14 @@
 
 using Photon::Module::g_activeModuleSequence;
 
+BEGIN_SHADER_UNIFORM_STRUCT(FrameUniformData)
+    SHADER_UNIFORM_MEMBER(float, Time)
+END_SHADER_UNIFORM_STRUCT()
+
+IMPLEMENT_GLOBAL_UNIFORM_STRUCT(FrameUniformData, "FrameUniformData")
+
 ViewportInteractor::~ViewportInteractor() {
+    delete m_frameDataUniformBuffer;
     delete m_dummyObjectVertexBuffer;
     delete m_dummyObjectColorsVertexBuffer;
     delete m_dummyObjectIndexBuffer;
@@ -30,8 +37,12 @@ void ViewportInteractor::RenderViewport(VulkanRHLCommandBufferImmediate* rhlComm
     if (!canRender)
         return;
 
+    PerDrawData perDrawData{glm::vec3(1.0f, 0.0f, 0.0f)};
+
     const float elapsedTime = std::chrono::duration<float>(std::chrono::steady_clock::now() - m_startTime).count();
-    PerDrawData perDrawData{glm::vec3(1.0f, 0.0f, 0.0f), elapsedTime};
+    FrameUniformData frameUniformData{elapsedTime};
+    rhlCommandBuffer->WriteUniformBuffer(m_frameDataUniformBuffer, &frameUniformData);
+    rhlCommandBuffer->SetGlobalUniformBuffer(m_frameDataUniformBuffer);
 
     std::unique_ptr<IRenderer> renderer = Photon::RendererFactory::CreateRenderer(RendererType::Forward);
     RenderSceneInput renderSceneInput{};
@@ -133,4 +144,7 @@ void ViewportInteractor::CreateDummyRenderObject(VulkanRHLCommandBufferImmediate
     };
     m_dummyObjectVertexInput = rhlModule->GetVulkanDynamicRHL()->CreateVertexInput({layoutDescriptor, vertexStreams});
     m_dummyObjectIndexCount = dummyIndices.size();
+
+    RHLUniformBufferCreateInfo uniformCreateInfo{VulkanRHLBufferUpdateFrequency::Volatile};
+    m_frameDataUniformBuffer = vulkanDynamicRHL->CreateRHLUniformBuffer<FrameUniformData>(uniformCreateInfo);
 }

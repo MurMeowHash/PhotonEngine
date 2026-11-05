@@ -74,6 +74,7 @@ public:
     void Write(VulkanRHLCommandWorkContext* workContext, const void* data);
     void Clear();
     [[nodiscard]] VulkanBufferSlice GetBackingHandle() const;
+    [[nodiscard]] const VulkanRHLUniformBufferLayout* GetBufferLayout() const;
 
 private:
     VulkanDevice* m_vulkanDevice = nullptr;

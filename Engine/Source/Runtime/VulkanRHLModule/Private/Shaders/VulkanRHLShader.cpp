@@ -3,6 +3,7 @@
 #include "Device/VulkanDevice.h"
 #include "Shaders/VulkanShaderReflectModule.h"
 #include "CoreUtils.h"
+#include "Resources/ShaderUniformStruct.h"
 
 vk::ShaderModule VulkanRHLShader::GetHandle() const {
     return *m_handle;
@@ -38,6 +39,13 @@ uint32_t VulkanRHLShader::ResolveBindingIndex(std::string_view bindingName) cons
 Photon::Result VulkanRHLShader::CreateInternal(const VulkanRHLShaderCreateInfo &createInfo) {
     VulkanReflectionResult reflectionResult{};
     VALIDATE_PHOTON_RESULT(ProcessReflection(createInfo.m_spirVCode.GetDefaultView(), createInfo.m_shaderStage, reflectionResult))
+
+    m_globalSlots.reserve(reflectionResult.m_shaderMetaData.m_resources.m_resourceInterfaces.size());
+    for (const VulkanShaderResourceInterface& resourceInterface : reflectionResult.m_shaderMetaData.m_resources.m_resourceInterfaces) {
+        uint32_t globalSlot = FIND_GLOBAL_UNIFORM_SLOT(resourceInterface.m_resourceName);
+        if (globalSlot != UINT32_MAX)
+            m_globalSlots.emplace_back(globalSlot, resourceInterface.m_bindingIndex);
+    }
 
     vk::ShaderModuleCreateInfo shaderModuleCreateInfo;
     shaderModuleCreateInfo.codeSize = reflectionResult.m_spirVView.GetCodeSize();

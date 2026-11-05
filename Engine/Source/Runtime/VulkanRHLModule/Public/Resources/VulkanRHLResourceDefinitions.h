@@ -2,6 +2,8 @@
 
 #include <cstdint>
 
+#define VULKAN_RHL_MAX_GLOBAL_UNIFORM_BINDINGS 255
+
 enum class VulkanRHLBufferUpdateFrequency {
     None = 0,
     Static = 1,
@@ -19,4 +21,5 @@ enum class VulkanRHLBufferUsage : uint32_t {
 
 struct VulkanRHLUniformBufferLayout {
     uint32_t m_constantBufferSize;
+    uint32_t m_globalSlot;
 };

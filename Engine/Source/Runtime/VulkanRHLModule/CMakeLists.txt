@@ -45,6 +45,7 @@ target_sources(VulkanRHLModule
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/Configurations/VulkanInstanceConfiguration.h
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/Configurations/VulkanFrameConfiguration.h
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/Configurations/VulkanResourceConfiguration.h
+            ${CMAKE_CURRENT_SOURCE_DIR}/Public/Configurations/VulkanLimitsConfiguration.h
 
         ## Command Buffers
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/CommandBuffers/VulkanCommandBuffer.h
@@ -241,11 +242,11 @@ target_sources(VulkanRHLModule
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/Resources/VulkanResourceTransition.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/Resources/VulkanRHLBuffer.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/Resources/VulkanBuffer.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/Private/Resources/VulkanBufferAllocator.cpp
+            ${CMAKE_CURRENT_SOURCE_DIR}/Private/Resources/VulkanBufferAllocator.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/Resources/VulkanBufferPage.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/Resources/VulkanStagingBufferAllocator.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/Private/Resources/BufferUpdateStrategy/VulkanRHLBufferStagedUpdateStrategy.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/Private/Resources/BufferUpdateStrategy/VulkanRHLBufferBumpUpdateStrategy.cpp
+            ${CMAKE_CURRENT_SOURCE_DIR}/Private/Resources/BufferUpdateStrategy/VulkanRHLBufferStagedUpdateStrategy.cpp
+            ${CMAKE_CURRENT_SOURCE_DIR}/Private/Resources/BufferUpdateStrategy/VulkanRHLBufferBumpUpdateStrategy.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/Resources/VulkanBufferChunk.cpp
 
         ## Viewport

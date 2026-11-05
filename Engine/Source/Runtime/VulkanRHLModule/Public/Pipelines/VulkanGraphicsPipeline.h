@@ -8,6 +8,7 @@
 #include "VertexFactory/VulkanRHLVertexLayout.h"
 
 class VulkanDevice;
+class VulkanRHLShader;
 
 struct VulkanGraphicsPipelineCreateInfo {
     VulkanDevice* m_vulkanDevice;
@@ -23,7 +24,9 @@ public:
     static VulkanGraphicsPipeline* Create(const VulkanGraphicsPipelineCreateInfo& createInfo, InOutCreateParams<Photon::Result>* inOutCreateParams = nullptr);
 
     [[nodiscard]] VulkanPipelineVertexInputState* GetVertexInputState() const;
+    [[nodiscard]] const VulkanShaderPipeline& GetShaderPipeline() const;
 
 private:
     VulkanPipelineVertexInputState* m_vertexInputState = nullptr;
+    VulkanShaderPipeline m_shaderPipeline{};
 };

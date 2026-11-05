@@ -43,7 +43,10 @@ void VulkanRHLGraphicsWorkContext::SetScissor(const VulkanRHLRect &scissorRect) 
 }
 
 void VulkanRHLGraphicsWorkContext::BindPipeline(const VulkanRHLGraphicsPipelineDescriptor &pipelineDesc) {
-    m_pendingGFXState->SetGraphicsPipeline(m_vulkanDevice->GetGFXPipeline(pipelineDesc));
+    VulkanGraphicsPipeline* gfxPipeline = m_vulkanDevice->GetGFXPipeline(pipelineDesc);
+    m_pendingGFXState->SetGraphicsPipeline(gfxPipeline);
+    for (uint32_t shaderStage = 0; shaderStage < VulkanRHLShaderStage::GFXStagesCount; shaderStage++)
+        ApplyGlobalUniformBuffers(static_cast<VulkanRHLShaderStage>(shaderStage), gfxPipeline);
 }
 
 void VulkanRHLGraphicsWorkContext::BindVertexInput(VulkanRHLVertexInput* vertexInput) {
@@ -99,6 +102,17 @@ void VulkanRHLGraphicsWorkContext::EndRenderPass() {
 void VulkanRHLGraphicsWorkContext::SetUniformBuffer(VulkanRHLShader *rhlShader,
     VulkanRHLUniformBuffer *rhlUniformBuffer, uint32_t bindingIndex) {
     m_pendingGFXState->SetUniformBuffer(rhlShader->GetShaderStage(), rhlUniformBuffer, bindingIndex);
+}
+
+void VulkanRHLGraphicsWorkContext::ApplyGlobalUniformBuffers(VulkanRHLShaderStage shaderStage, VulkanGraphicsPipeline *gfxPipeline) {
+    VulkanRHLShader* rhlShader;
+    if (!gfxPipeline->GetShaderPipeline().TryGetShader(shaderStage, rhlShader))
+        return;
+
+    for (uint32_t slotIndex = 0; slotIndex < rhlShader->GetGlobalSlotsCount(); slotIndex++) {
+        VulkanShaderGlobalSlotEntry slotEntry = rhlShader->GetGlobalSlotEntry(slotIndex);
+        SetUniformBuffer(rhlShader, GetGlobalUniformBuffer(slotEntry.m_slot), slotEntry.m_binding);
+    }
 }
 
 vk::Rect2D VulkanRHLGraphicsWorkContext::RHLRectToVulkan(const VulkanRHLRect &rhlRect) {

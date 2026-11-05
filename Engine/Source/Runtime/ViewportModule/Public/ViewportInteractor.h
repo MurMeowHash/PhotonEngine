@@ -25,6 +25,7 @@ private:
     VulkanRHLVertexInput* m_dummyObjectVertexInput{};
     uint32_t m_dummyObjectIndexCount{};
     std::chrono::steady_clock::time_point m_startTime = std::chrono::steady_clock::now();
+    VulkanRHLUniformBuffer* m_frameDataUniformBuffer = nullptr;
 
     void CreateDummyRenderObject(VulkanRHLCommandBufferImmediate* rhlCommandBuffer);
 };

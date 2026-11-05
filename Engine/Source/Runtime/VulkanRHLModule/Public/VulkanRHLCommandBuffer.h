@@ -63,6 +63,7 @@ public:
     void WriteUniformBuffer(VulkanRHLUniformBuffer* rhlUniformBuffer, const void* data);
 
     void SetUniformBuffer(VulkanRHLShader* rhlShader, VulkanRHLUniformBuffer* rhlUniformBuffer, uint32_t bindingIndex);
+    void SetGlobalUniformBuffer(VulkanRHLUniformBuffer* rhlUniformBuffer);
 protected:
     VulkanRHLGraphicsWorkContext* m_rhlGraphicsWorkContext = nullptr;
     std::unordered_map<RHLPipeline, VulkanRHLCommandWorkContext*> m_commandWorkContexts;

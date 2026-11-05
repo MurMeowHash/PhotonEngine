@@ -16,6 +16,10 @@ Photon::Result VulkanRHLCommandWorkContext::InitializeContext(RHLPipeline pipeli
     return Photon::Result::Success;
 }
 
+void VulkanRHLCommandWorkContext::ResetGlobalUniformBuffers() {
+    m_globalUniformBuffers.fill(nullptr);
+}
+
 RHLPipeline VulkanRHLCommandWorkContext::GetRHLPipeline() const {
     return m_contextPipeline;
 }
@@ -66,6 +70,12 @@ VulkanTemporaryDescriptorSetAllocator* VulkanRHLCommandWorkContext::GetDescripto
     }
 
     return m_descriptorSetAllocator;
+}
+
+void VulkanRHLCommandWorkContext::SetGlobalUniformBuffer(VulkanRHLUniformBuffer *rhlUniformBuffer) {
+    uint32_t globalSlot = rhlUniformBuffer->GetBufferLayout()->m_globalSlot;
+    assert(globalSlot != UINT32_MAX && globalSlot < m_globalUniformBuffers.size());
+    m_globalUniformBuffers[globalSlot] = rhlUniformBuffer;
 }
 
 VulkanPipelineImageTransitionScope VulkanRHLCommandWorkContext::CreatePipelineImageTransitionScope(const VulkanImageTransitionScope &scope,
