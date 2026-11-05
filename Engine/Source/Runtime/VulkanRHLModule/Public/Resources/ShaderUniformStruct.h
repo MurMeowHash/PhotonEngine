@@ -3,6 +3,7 @@
 #include <unordered_map>
 #include <cstdint>
 #include <string_view>
+#include "Resources/VulkanRHLResourceDefinitions.h"
 
 #define SHADER_UNIFORM_MEMBER_ALIGNED(Type, Name, Alignment)                                \
     alignas(Alignment) Type Name;

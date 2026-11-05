@@ -6,18 +6,14 @@
 #include "VulkanRHLModule.h"
 #include "Shaders/DummyTriangleShader.h"
 #include "Shaders/Shader.h"
+#define GLM_FORCE_DEPTH_ZERO_TO_ONE
 #include <glm/glm.hpp>
+#include <glm/gtc/matrix_transform.hpp>
 
 using Photon::Module::g_activeModuleSequence;
 
-BEGIN_SHADER_UNIFORM_STRUCT(FrameUniformData)
-    SHADER_UNIFORM_MEMBER(float, Time)
-END_SHADER_UNIFORM_STRUCT()
-
-IMPLEMENT_GLOBAL_UNIFORM_STRUCT(FrameUniformData, "FrameUniformData")
-
 ViewportInteractor::~ViewportInteractor() {
-    delete m_frameDataUniformBuffer;
+    delete m_renderer;
     delete m_dummyObjectVertexBuffer;
     delete m_dummyObjectColorsVertexBuffer;
     delete m_dummyObjectIndexBuffer;
@@ -37,27 +33,32 @@ void ViewportInteractor::RenderViewport(VulkanRHLCommandBufferImmediate* rhlComm
     if (!canRender)
         return;
 
-    PerDrawData perDrawData{glm::vec3(1.0f, 0.0f, 0.0f)};
-
     const float elapsedTime = std::chrono::duration<float>(std::chrono::steady_clock::now() - m_startTime).count();
-    FrameUniformData frameUniformData{elapsedTime};
-    rhlCommandBuffer->WriteUniformBuffer(m_frameDataUniformBuffer, &frameUniformData);
-    rhlCommandBuffer->SetGlobalUniformBuffer(m_frameDataUniformBuffer);
+    const float cameraOrbitAngle = elapsedTime * 0.5f;
+    const float cameraOrbitRadius = 3.6f;
+    glm::vec3 cameraPosition(cameraOrbitRadius * glm::sin(cameraOrbitAngle), 2.0f, cameraOrbitRadius * glm::cos(cameraOrbitAngle));
+    glm::vec3 target(0.0f, 0.0f, 0.0f);
+    glm::vec3 up(0.0f, 1.0f, 0.0f);
 
-    std::unique_ptr<IRenderer> renderer = Photon::RendererFactory::CreateRenderer(RendererType::Forward);
+    glm::mat4 worldToViewMatrix = glm::lookAt(cameraPosition, target, up);
+    glm::mat4 viewToClipMatrix = glm::perspective(glm::radians(60.0f),
+        static_cast<float>(m_viewport->GetWidth()) / m_viewport->GetHeight(), 0.1f, 100.0f);
+    viewToClipMatrix[1][1] *= -1.0f;
     RenderSceneInput renderSceneInput{};
     renderSceneInput.m_renderTarget = m_viewport;
     renderSceneInput.m_renderViewCollection.m_renderView = RenderView(RenderRect(0, static_cast<float>(m_viewport->GetWidth()),
-        0, static_cast<float>(m_viewport->GetHeight())));
+        0, static_cast<float>(m_viewport->GetHeight())), worldToViewMatrix, viewToClipMatrix, elapsedTime);
+    glm::mat4 localToWorldMatrix = glm::mat4(1.0f);
+    localToWorldMatrix = glm::translate(localToWorldMatrix, glm::vec3(0.0f, 0.0f, 0.0f));
     renderSceneInput.m_renderScene.m_renderObject = RenderObject(
         m_dummyObjectVertexInput,
         m_dummyObjectIndexBuffer,
         m_dummyObjectIndexCount,
         GET_GLOBAL_SHADER(DummyTriangleVS),
         GET_GLOBAL_SHADER(DummyTriangleFS),
-        Photon::Vulkan::RHLPrimitiveType::Triangle,
-        &perDrawData);
-    renderer->Render(renderSceneInput, rhlCommandBuffer);
+        localToWorldMatrix,
+        Photon::Vulkan::RHLPrimitiveType::Triangle);
+    m_renderer->Render(renderSceneInput, rhlCommandBuffer);
     m_viewport->EndRendering(rhlCommandBuffer);
 }
 
@@ -72,25 +73,38 @@ void ViewportInteractor::CreateDummyRenderObject(VulkanRHLCommandBufferImmediate
 
     VulkanDynamicRHL* vulkanDynamicRHL = rhlModule->GetVulkanDynamicRHL();
 
-    std::array<glm::vec2, 4> dummyVertices = {
-        glm::vec2(-0.5f, 0.5f),
-        glm::vec2(-0.5f, -0.5f),
-        glm::vec2(0.5f, -0.5f),
-        glm::vec2(0.5, 0.5f)
+    std::array<glm::vec3, 8> dummyVertices = {
+        glm::vec3(-0.5f, -0.5f, 0.5f),
+        glm::vec3(0.5f, -0.5f, 0.5f),
+        glm::vec3(0.5f, 0.5f, 0.5f),
+        glm::vec3(-0.5f, 0.5f, 0.5f),
+        glm::vec3(-0.5f, -0.5f, -0.5f),
+        glm::vec3(0.5f, -0.5f, -0.5f),
+        glm::vec3(0.5f, 0.5f, -0.5f),
+        glm::vec3(-0.5f, 0.5f, -0.5f)
     };
 
-    std::array<glm::vec3, 4> dummyColors = {
-        glm::vec3(1.0f, 0.0f, 0.0f),
-        glm::vec3(0.0f, 1.0f, 0.0f),
-        glm::vec3(0.0f, 0.0f, 1.0f),
-        glm::vec3(1.0f, 1.0f, 0.0f)
+    std::array<glm::vec3, 8> dummyColors = {
+        glm::vec3(0.3f, 0.3f, 0.3f),
+        glm::vec3(0.3f, 0.3f, 0.3f),
+        glm::vec3(0.3f, 0.3f, 0.3f),
+        glm::vec3(0.3f, 0.3f, 0.3f),
+        glm::vec3(0.3f, 0.3f, 0.3f),
+        glm::vec3(0.3f, 0.3f, 0.3f),
+        glm::vec3(0.3f, 0.3f, 0.3f),
+        glm::vec3(0.3f, 0.3f, 0.3f)
     };
 
-    std::array<uint16_t, 6> dummyIndices = {
-        0, 1, 3, 1, 2, 3
+    std::array<uint16_t, 36> dummyIndices = {
+        3, 2, 1, 3, 1, 0,
+        6, 7, 4, 6, 4, 5,
+        7, 3, 0, 7, 0, 4,
+        2, 6, 5, 2, 5, 1,
+        7, 6, 2, 7, 2, 3,
+        0, 1, 5, 0, 5, 4
     };
 
-    const uint32_t dummyVertexDataStride = sizeof(glm::vec2);
+    const uint32_t dummyVertexDataStride = sizeof(glm::vec3);
     const uint64_t dummyVerticesDataSize = dummyVertexDataStride * dummyVertices.size();
     RHLBufferCreateInfo vertexBufferCreateInfo{dummyVerticesDataSize, dummyVertexDataStride,
         VulkanRHLBufferUpdateFrequency::Static, VulkanRHLBufferUsage::VertexBuffer};
@@ -134,7 +148,7 @@ void ViewportInteractor::CreateDummyRenderObject(VulkanRHLCommandBufferImmediate
     layoutDescriptor.AddStreamDescription({0, dummyVertexDataStride, VulkanRHLVertexInputRate::PerVertex});
     layoutDescriptor.AddStreamDescription({1, dummyColorsDataStride, VulkanRHLVertexInputRate::PerVertex});
     layoutDescriptor.AddVertexDescription({VulkanRHLShaderSemantic(VulkanRHLShaderSemanticType::Position, 0),
-        VulkanRHLFormat::R32G32_Float, 0, 0});
+        VulkanRHLFormat::R32G32B32_Float, 0, 0});
     layoutDescriptor.AddVertexDescription({VulkanRHLShaderSemantic(VulkanRHLShaderSemanticType::Color, 0),
         VulkanRHLFormat::R32G32B32_Float, 1, 0});
 
@@ -145,6 +159,5 @@ void ViewportInteractor::CreateDummyRenderObject(VulkanRHLCommandBufferImmediate
     m_dummyObjectVertexInput = rhlModule->GetVulkanDynamicRHL()->CreateVertexInput({layoutDescriptor, vertexStreams});
     m_dummyObjectIndexCount = dummyIndices.size();
 
-    RHLUniformBufferCreateInfo uniformCreateInfo{VulkanRHLBufferUpdateFrequency::Volatile};
-    m_frameDataUniformBuffer = vulkanDynamicRHL->CreateRHLUniformBuffer<FrameUniformData>(uniformCreateInfo);
+    m_renderer = Photon::RendererFactory::CreateRenderer(RendererType::Forward);
 }

@@ -5,12 +5,15 @@
 #include "VulkanGlobals.h"
 #include "ModuleGlobals.h"
 #include "VulkanRHLModule.h"
-#include "PerDrawData.h"
 
 using Photon::Module::g_activeModuleSequence;
 
+IMPLEMENT_GLOBAL_UNIFORM_STRUCT(ViewUniformData, "View")
+IMPLEMENT_SHADER_UNIFORM_STRUCT(ObjectUniformData)
+
 ForwardRenderer::~ForwardRenderer() {
-    delete m_perDrawUniformBuffer;
+    delete m_viewUniformBuffer;
+    delete m_objectUniformBuffer;
 }
 
 ForwardRenderer::ForwardRenderer() {
@@ -19,12 +22,22 @@ ForwardRenderer::ForwardRenderer() {
         return;
 
     RHLUniformBufferCreateInfo uniformBufferCreateInfo{VulkanRHLBufferUpdateFrequency::Volatile};
-    m_perDrawUniformBuffer = vulkanRHLModule->GetVulkanDynamicRHL()->CreateRHLUniformBuffer<PerDrawData>(uniformBufferCreateInfo);
+    m_viewUniformBuffer = vulkanRHLModule->GetVulkanDynamicRHL()->CreateRHLUniformBuffer<ViewUniformData>(uniformBufferCreateInfo);
+    m_objectUniformBuffer = vulkanRHLModule->GetVulkanDynamicRHL()->CreateRHLUniformBuffer<ObjectUniformData>(uniformBufferCreateInfo);
 }
 
 void ForwardRenderer::Render(const RenderSceneInput& renderSceneInput, VulkanRHLCommandBuffer* rhlCommandBuffer) {
     if (renderSceneInput.m_renderTarget == nullptr)
         return;
+
+    const RenderView& renderView = renderSceneInput.m_renderViewCollection.m_renderView;
+    ViewUniformData viewUniformData{};
+    viewUniformData.WorldToView = renderView.m_worldToViewMatrix;
+    viewUniformData.ViewToClip = renderView.m_viewToClipMatrix;
+    viewUniformData.WorldToClip = renderView.m_viewToClipMatrix * renderView.m_worldToViewMatrix;
+    viewUniformData.Time = renderView.m_time;
+    rhlCommandBuffer->WriteUniformBuffer(m_viewUniformBuffer, &viewUniformData);
+    rhlCommandBuffer->SetGlobalUniformBuffer(m_viewUniformBuffer);
 
     VulkanRHLTexture* rhlTextureTarget = renderSceneInput.m_renderTarget->GetVulkanRHLTexture();
     rhlCommandBuffer->Transition({rhlTextureTarget, RHLPipeline::Graphics, RHLPipelineUsage::DontCare,
@@ -55,8 +68,10 @@ void ForwardRenderer::Render(const RenderSceneInput& renderSceneInput, VulkanRHL
 
     rhlCommandBuffer->BindPipeline(desc);
     rhlCommandBuffer->BindVertexInput(renderObject.m_vertexInput);
-    rhlCommandBuffer->WriteUniformBuffer(m_perDrawUniformBuffer, renderObject.m_perDrawData);
-    rhlCommandBuffer->SetUniformBuffer(renderObject.m_fragmentShader, m_perDrawUniformBuffer, renderObject.m_fragmentShader->ResolveBindingIndex("PerDraw"));
+
+    ObjectUniformData objectUniformData{renderObject.m_localToWorldMatrix};
+    rhlCommandBuffer->WriteUniformBuffer(m_objectUniformBuffer, &objectUniformData);
+    rhlCommandBuffer->SetUniformBuffer(renderObject.m_vertexShader, m_objectUniformBuffer, renderObject.m_vertexShader->ResolveBindingIndex("Object"));
     rhlCommandBuffer->DrawMeshIndexed(renderObject.m_indexBuffer, renderObject.m_indexCount);
 
     rhlCommandBuffer->EndRenderPass();

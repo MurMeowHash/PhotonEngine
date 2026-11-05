@@ -4,5 +4,5 @@
 #include <memory>
 
 namespace Photon::RendererFactory {
-    std::unique_ptr<IRenderer> CreateRenderer(RendererType rendererType);
+    IRenderer* CreateRenderer(RendererType rendererType);
 };

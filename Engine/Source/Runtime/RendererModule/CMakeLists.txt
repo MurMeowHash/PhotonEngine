@@ -9,12 +9,10 @@ target_sources(RendererModule
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/RenderData/RenderTarget.h
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/RenderData/RenderSceneInput.h
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/Configurations/RenderConfiguration.h
-            ${CMAKE_CURRENT_SOURCE_DIR}/Public/PerDrawData.h
         PRIVATE
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/ForwardRenderer.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/RendererFactory.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/RenderData/RenderTarget.cpp
-            ${CMAKE_CURRENT_SOURCE_DIR}/Private/PerDrawData.cpp
 )
 
 target_include_directories(RendererModule

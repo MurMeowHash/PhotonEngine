@@ -2,7 +2,7 @@
 
 #include "RenderTarget.h"
 #include <cstdint>
-#include "PerDrawData.h"
+#include <glm/glm.hpp>
 
 class VulkanRHLVertexShader;
 class VulkanRHLFragmentShader;
@@ -22,6 +22,9 @@ struct RenderRect {
 
 struct RenderView {
     RenderRect m_renderRect;
+    glm::mat4 m_worldToViewMatrix;
+    glm::mat4 m_viewToClipMatrix;
+    float m_time;
 };
 
 struct RenderViewCollection {
@@ -34,8 +37,8 @@ struct RenderObject {
     uint32_t m_indexCount;
     VulkanRHLVertexShader* m_vertexShader;
     VulkanRHLFragmentShader* m_fragmentShader;
+    glm::mat4 m_localToWorldMatrix;
     Photon::Vulkan::RHLPrimitiveType m_primitiveType;
-    PerDrawData* m_perDrawData;
 };
 
 struct RenderScene {
