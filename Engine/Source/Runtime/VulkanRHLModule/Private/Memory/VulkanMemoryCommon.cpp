@@ -54,9 +54,9 @@ namespace Photon::VulkanMemoryCommon {
         return AllocateDeviceMemory(vulkanDevice, bufferMemoryRequirements.size, memoryTypeIndex, &dedicatedMemoryAllocateInfo);
     }
 
-    vk::Result BindImageMemory(const vk::raii::Device &device, const VulkanDeviceMemory &memory, const vk::raii::Image &image) {
+    vk::Result BindImageMemory(vk::Device device, const VulkanDeviceMemory& memory, vk::Image image) {
         vk::BindImageMemoryInfo bindImageMemoryInfo;
-        bindImageMemoryInfo.image = *image;
+        bindImageMemoryInfo.image = image;
         bindImageMemoryInfo.memory = memory.GetHandle();
         bindImageMemoryInfo.memoryOffset = memory.GetOffset();
         return device.bindImageMemory2(bindImageMemoryInfo);

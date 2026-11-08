@@ -4,8 +4,10 @@
 #include "Resources/ShaderUniformStruct.h"
 #include <glm/glm.hpp>
 
-class VulkanRHLRect;
+struct VulkanRHLRect;
 class VulkanRHLUniformBuffer;
+class VulkanRHLTexture;
+class VulkanDynamicRHL;
 
 BEGIN_SHADER_UNIFORM_STRUCT(ViewUniformData)
     SHADER_UNIFORM_MEMBER(glm::mat4, WorldToView)
@@ -27,5 +29,13 @@ public:
 private:
     VulkanRHLUniformBuffer* m_viewUniformBuffer = nullptr;
     VulkanRHLUniformBuffer* m_objectUniformBuffer = nullptr;
+    VulkanDynamicRHL* m_vulkanDynamicRHL = nullptr;
+
+    VulkanRHLTexture* m_depthTexture = nullptr;
+
+    uint32_t m_prevRenderWidth{};
+    uint32_t m_prevRenderHeight{};
+
     static VulkanRHLRect RenderRectToRHL(const RenderRect& renderRect);
+    void CreateDepthTexture(uint32_t width, uint32_t height);
 };

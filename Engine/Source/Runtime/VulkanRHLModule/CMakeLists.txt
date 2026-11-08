@@ -12,7 +12,6 @@ target_sources(VulkanRHLModule
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/Memory/DefaultVulkanSeparateDeviceAllocator.h
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/Memory/IVulkanDeviceMemoryProvider.h
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/Memory/VulkanDeviceMemoryProvider.h
-            ${CMAKE_CURRENT_SOURCE_DIR}/Public/Memory/VulkanResourceTilingType.h
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/Memory/VulkanDeviceAllocatorBundle.h
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/Memory/VulkanMemoryProviderType.h
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/Memory/IVulkanDeviceMemoryProviderFactory.h
@@ -68,6 +67,7 @@ target_sources(VulkanRHLModule
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/Shaders/VulkanShaderDefinitions.h
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/Shaders/VulkanSpirV.h
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/Shaders/VulkanShaderPipeline.h
+            ${CMAKE_CURRENT_SOURCE_DIR}/Public/Shaders/VulkanRHLShaderFormat.h
 
         ## Pipelines
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/Pipelines/VulkanPipeline.h
@@ -134,6 +134,7 @@ target_sources(VulkanRHLModule
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/Resources/BufferUpdateStrategy/VulkanRHLBufferBumpUpdateStrategy.h
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/Resources/VulkanBufferChunk.h
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/Resources/ShaderUniformStruct.h
+            ${CMAKE_CURRENT_SOURCE_DIR}/Public/Resources/VulkanRHLFormat.h
 
         ## Viewport
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/Viewport/VulkanSwapChain.h
@@ -191,9 +192,10 @@ target_sources(VulkanRHLModule
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/Shaders/VulkanRHLShader.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/Shaders/VulkanRHLShaderCompiler.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/Shaders/Shader.cpp
-        ${CMAKE_CURRENT_SOURCE_DIR}/Private/Shaders/VulkanShaderReflectModule.cpp
+            ${CMAKE_CURRENT_SOURCE_DIR}/Private/Shaders/VulkanShaderReflectModule.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/Shaders/VulkanSpirV.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/Shaders/VulkanShaderPipeline.cpp
+            ${CMAKE_CURRENT_SOURCE_DIR}/Private/Shaders/VulkanRHLShaderFormat.cpp
 
         ## Pipelines
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/Pipelines/VulkanPipeline.cpp
@@ -248,6 +250,7 @@ target_sources(VulkanRHLModule
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/Resources/BufferUpdateStrategy/VulkanRHLBufferStagedUpdateStrategy.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/Resources/BufferUpdateStrategy/VulkanRHLBufferBumpUpdateStrategy.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/Resources/VulkanBufferChunk.cpp
+            ${CMAKE_CURRENT_SOURCE_DIR}/Private/Resources/VulkanRHLFormat.cpp
 
         ## Viewport
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/Viewport/VulkanSwapChain.cpp

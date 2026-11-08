@@ -84,6 +84,10 @@ void VulkanRHLPendingTransition::FillBasicResourceTransitionScope(RHLPipelineUsa
             transitionScope.m_stage = vk::PipelineStageFlagBits2::eNone;
             transitionScope.m_access = vk::AccessFlagBits2::eNone;
             break;
+        case RHLPipelineUsage::DepthTarget:
+            transitionScope.m_stage = vk::PipelineStageFlagBits2::eEarlyFragmentTests | vk::PipelineStageFlagBits2::eLateFragmentTests;
+            transitionScope.m_access = vk::AccessFlagBits2::eDepthStencilAttachmentWrite;
+            break;
         default:
             assert(false);
     }
@@ -116,6 +120,9 @@ void VulkanRHLPendingTransition::GetTransitionImageLayout(RHLPipelineUsage usage
             break;
         case RHLPipelineUsage::Present:
             layout = vk::ImageLayout::ePresentSrcKHR;
+            break;
+        case RHLPipelineUsage::DepthTarget:
+            layout = vk::ImageLayout::eDepthStencilAttachmentOptimal;
             break;
         default:
             assert(false);

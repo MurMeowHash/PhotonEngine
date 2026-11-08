@@ -58,7 +58,7 @@ Photon::Result VulkanShaderReflectModule::ReflectInputVariables(std::vector<Vulk
             continue;
 
         outShaderInputVariables.emplace_back(TranslateSemanticToRHL(inputVariable->semantic),
-            inputVariable->location, TranslateReflectFormatToRHL(inputVariable->format));
+            inputVariable->location, Vulkan::TranslateSPVReflectFormatToRHL(inputVariable->format));
     }
 
     return Photon::Result::Success;
@@ -100,15 +100,4 @@ VulkanRHLShaderSemantic VulkanShaderReflectModule::TranslateSemanticToRHL(const 
         rhlSemantic.m_semanticType = VulkanRHLShaderSemanticType::Color;
 
     return rhlSemantic;
-}
-
-VulkanRHLShaderFormat VulkanShaderReflectModule::TranslateReflectFormatToRHL(SpvReflectFormat spvFormat) {
-    switch (spvFormat) {
-        case SPV_REFLECT_FORMAT_R32G32_SFLOAT:
-            return VulkanRHLShaderFormat::R32G32_Float;
-        case SPV_REFLECT_FORMAT_R32G32B32_SFLOAT:
-            return VulkanRHLShaderFormat::R32G32B32_Float;
-        default:
-            return VulkanRHLShaderFormat::Undefined;
-    }
 }

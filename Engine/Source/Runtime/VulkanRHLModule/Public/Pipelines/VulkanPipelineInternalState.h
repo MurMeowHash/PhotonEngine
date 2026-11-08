@@ -6,7 +6,10 @@
 #include "VertexFactory/VulkanRHLVertexLayout.h"
 #include <unordered_map>
 
+class VulkanDevice;
+
 struct VulkanPipelineVertexInputStateCreateInfo {
+    VulkanDevice* m_vulkanDevice;
     const VulkanShaderPipeline& m_shaderPipeline;
     VulkanRHLVertexLayout* m_vertexLayout;
 };

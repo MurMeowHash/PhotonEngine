@@ -5,6 +5,7 @@
 #include "VulkanRHLShader.h"
 #include "VulkanDefinitions.h"
 #include "Descriptors/VulkanDescriptorSet.h"
+#include <Resources/VulkanRHLFormat.h>
 
 class VulkanDevice;
 
@@ -36,5 +37,4 @@ private:
     void GatherVertexAttributeData();
 
     static vk::PipelineShaderStageCreateInfo GetShaderTagetPipelineInfo(VulkanRHLShader* rhlShader);
-    static bool IsRHLFormatCompatibleWithShader(VulkanRHLFormat rhlFormat, VulkanRHLShaderFormat shaderFormat);
 };

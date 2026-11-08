@@ -34,24 +34,12 @@ namespace Photon::Vulkan {
         DedicatedTransfer = 1u << 2,
     };
 
-    enum class ImageType {
-        None = 0,
-        p1D = 1,
-        p2D = 2,
-        p3D = 3,
-        pCubeMap = 4,
-    };
-
     enum class RHLPipelineUsage {
         DontCare = 0,
         Unknown = 1,
         RenderTarget = 2,
         Present = 3,
-    };
-
-    enum class RHLResourceType {
-        Texture = 0,
-        Buffer = 1,
+        DepthTarget = 4,
     };
 
     enum class RHLPrimitiveType {

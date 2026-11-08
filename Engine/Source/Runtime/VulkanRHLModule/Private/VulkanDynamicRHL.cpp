@@ -34,6 +34,12 @@ VulkanRHLBuffer * VulkanDynamicRHL::CreateRHLBuffer(const RHLBufferCreateInfo &c
     return VulkanRHLBuffer::Create(vulkanCreateInfo, inOutCreateParams);
 }
 
+VulkanRHLTexture* VulkanDynamicRHL::CreateRHLTexture(const RHLTextureCreateInfo &createInfo,
+    InOutCreateParams<Photon::Result> *inOutCreateParams) const {
+    VulkanRHLTextureCreateInfo vulkanCreateInfo{m_vulkanDevice, createInfo};
+    return VulkanRHLTexture::Create(vulkanCreateInfo, inOutCreateParams);
+}
+
 void VulkanDynamicRHL::Tick() const {
     for (const std::unique_ptr<IVulkanRHLSystem>& rhlSystem : m_rhlSystems)
         rhlSystem->Tick();

@@ -2,8 +2,8 @@
 
 #include "Blueprints/BlueprintDescriptor.h"
 #include "Shaders/VulkanRHLShader.h"
-#include "VulkanDefinitions.h"
 #include "VertexFactory/VulkanRHLVertexLayout.h"
+#include <Resources/VulkanRHLFormat.h>
 
 class VulkanGraphicsPipelineProvider;
 
@@ -48,6 +48,7 @@ struct VulkanRHLFragmentShadingStage {
 
 struct VulkanRHLPresentationStage {
     std::vector<VulkanRHLFormat> m_colorAttachments;
+    VulkanRHLFormat m_depthAttachment;
 
     bool operator==(const VulkanRHLPresentationStage&) const = default;
 
@@ -55,8 +56,14 @@ struct VulkanRHLPresentationStage {
         m_colorAttachments.push_back(colorAttachment);
         return *this;
     }
+
+    VulkanRHLPresentationStage& SetDepthAttachment(VulkanRHLFormat depthAttachment) {
+        m_depthAttachment = depthAttachment;
+        return *this;
+    }
 };
 
+//TODO: generate static hash instead of lazy
 class VulkanRHLGraphicsPipelineDescriptor : public BlueprintDescriptor {
     friend class VulkanGraphicsPipelineProvider;
 public:
@@ -83,6 +90,8 @@ public:
             m_presentationStage.m_colorAttachments.size()));
         for (VulkanRHLFormat colorAttachment : m_presentationStage.m_colorAttachments)
             hashCombine(std::hash<VulkanRHLFormat>{}(colorAttachment));
+
+        hashCombine(std::hash<VulkanRHLFormat>{}(m_presentationStage.m_depthAttachment));
 
         return seed;
     }

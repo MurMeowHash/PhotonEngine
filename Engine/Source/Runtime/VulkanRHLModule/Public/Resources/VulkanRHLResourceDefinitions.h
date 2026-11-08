@@ -1,6 +1,8 @@
 #pragma once
 
 #include <cstdint>
+#include <vulkan/vulkan.hpp>
+#include "VulkanRHLFormat.h"
 
 #define VULKAN_RHL_MAX_GLOBAL_UNIFORM_BINDINGS 255
 
@@ -22,4 +24,20 @@ enum class VulkanRHLBufferUsage : uint32_t {
 struct VulkanRHLUniformBufferLayout {
     uint32_t m_constantBufferSize;
     uint32_t m_globalSlot;
+};
+
+enum class VulkanRHLTextureType {
+    None = 0,
+    e2D = 1,
+};
+
+enum class VulkanRHLTextureUsage : uint32_t {
+    None = 0,
+    RenderTarget = 1 << 0,
+    DepthStencilTarget = 1 << 1,
+};
+
+enum class VulkanResourceTilingType : uint32_t {
+    Linear = static_cast<uint32_t>(vk::ImageTiling::eLinear),
+    Optimal = static_cast<uint32_t>(vk::ImageTiling::eOptimal),
 };

@@ -5,6 +5,7 @@
 #include "Memory/Configurations/VulkanAllocationConfiguration.h"
 #include "Configurations/VulkanResourceConfiguration.h"
 #include "Synchronization/VulkanTimelineSemaphore.h"
+#include "VulkanUtils.h"
 
 #define QUERY_FEATURE_SUPPORT_SAFE(featureType, featureName, deviceFeatureInfo, deviceApiVersion, featuresApiVersion)   \
     deviceApiVersion < featuresApiVersion ? vk::False : deviceFeatureInfo.get<featureType>().featureName
@@ -13,6 +14,12 @@
     if(deviceApiVersion >= featuresApiVersion) {                                                                        \
         *featureChainEnd = &features;                                                                                   \
         featureChainEnd = &features.pNext;                                                                              \
+    }
+
+#define APPEND_FORMAT_FEATURE_IF_SUPPORTED_AND_NOT_COMPLETED(formatProperties, providerType, rhlFeature, vulkanFeature, formatInfo) \
+    if(!formatInfo[VulkanFormatFeatureProviderType::providerType].m_supported) {                                                    \
+        if((formatProperties.providerType & vulkanFeature) == vulkanFeature)                                                        \
+            ADD_FLAG(formatInfo[VulkanFormatFeatureProviderType::providerType].m_features, rhlFeature);                             \
     }
 
 VulkanDevice::~VulkanDevice() {
@@ -72,6 +79,7 @@ VulkanDevice* VulkanDevice::Create(const VulkanDeviceCreateInfo &createInfo, InO
 
     instance->m_features = featuresAssembleData.m_queryResult;
     instance->m_handle = std::move(deviceWrapper.value);
+    instance->AssembleFormatsInfo();
     instance->InitializeWorkAllocatorPool();
     instance->InitializeBinarySemaphorePool();
     Photon::Result queueObtainResult = instance->ObtainQueues(std::move(queueInitializationInfo.m_queueFamilyRequestProperties),
@@ -163,6 +171,14 @@ VulkanPipelineLayout* VulkanDevice::GetPipelineLayout(const VulkanPipelineLayout
 
 void VulkanDevice::WaitIdle() const {
     vk::Result waitResult = m_handle.waitIdle();
+}
+
+const VulkanRHLFormatInfo& VulkanDevice::QueryBufferFormatInfo(VulkanRHLFormat rhlFormat) const {
+    return m_formatsInfo[rhlFormat][VulkanFormatFeatureProviderType::bufferFeatures];
+}
+
+const VulkanRHLFormatInfo& VulkanDevice::QueryTextureFormatInfo(VulkanRHLFormat rhlFormat, VulkanRHLTextureUsage rhlUsage) const {
+    return m_formatsInfo[rhlFormat][GetFormatProviderTypeFromTiling(Vulkan::DeduceImageTilingFromRHLUsage(rhlUsage))];
 }
 
 bool VulkanDevice::IsQueueFamilySuitable(RHLPipeline pipeline, vk::QueueFlags queueFamilyFlags) {
@@ -380,4 +396,56 @@ void VulkanDevice::InitializeCacheProviders() {
 
 void VulkanDevice::InitializeDescriptorAllocators() {
     m_temporaryDescriptorSetAllocatorPool = VulkanTemporaryDescriptorSetAllocatorPool::Create({this});
+}
+
+void VulkanDevice::QueryFormatFeaturesInfo(VulkanRHLFormat rhlFormat) {
+    const std::vector<vk::Format>& vulkanFormatsPriorityList = Vulkan::g_vulkanFormatMapPriorityList[rhlFormat];
+
+    std::array<VulkanRHLFormatInfo, VulkanFormatFeatureProviderType::ProviderCount> vulkanFormatInfo{};
+    for (vk::Format vulkanFormat : vulkanFormatsPriorityList) {
+        vk::StructureChain<vk::FormatProperties2, vk::FormatProperties3> formatPropertiesChain =
+            m_physicalDevice.getFormatProperties2<vk::FormatProperties2, vk::FormatProperties3>(vulkanFormat);
+
+        vk::FormatProperties3 formatProperties = formatPropertiesChain.get<vk::FormatProperties3>();
+
+        for (uint32_t i = 0 ; i < VULKAN_RHL_FORMAT_FEATURES_COUNT; i++) {
+            VulkanRHLFormatFeatures formatFeature = static_cast<VulkanRHLFormatFeatures>(1u << i);
+            vk::FormatFeatureFlagBits2 vulkanFormatFeature = Vulkan::RHLFormatFeatureToVulkan(formatFeature);
+
+            APPEND_FORMAT_FEATURE_IF_SUPPORTED_AND_NOT_COMPLETED(formatProperties, optimalTilingFeatures, formatFeature, vulkanFormatFeature, vulkanFormatInfo)
+            APPEND_FORMAT_FEATURE_IF_SUPPORTED_AND_NOT_COMPLETED(formatProperties, linearTilingFeatures, formatFeature, vulkanFormatFeature, vulkanFormatInfo)
+            APPEND_FORMAT_FEATURE_IF_SUPPORTED_AND_NOT_COMPLETED(formatProperties, bufferFeatures, formatFeature, vulkanFormatFeature, vulkanFormatInfo)
+        }
+
+        for (uint32_t featureProvider = 0; featureProvider < VulkanFormatFeatureProviderType::ProviderCount; featureProvider++) {
+            if (vulkanFormatInfo[featureProvider].m_supported)
+                continue;
+
+            vulkanFormatInfo[featureProvider].m_staticInfo = &VulkanRHL::g_rhlStaticFormatInfo[rhlFormat];
+            vulkanFormatInfo[featureProvider].m_nativeFormat = vulkanFormat;
+
+            if (HAS_ALL_FLAGS(vulkanFormatInfo[featureProvider].m_features, VulkanRHL::g_rhlStaticFormatInfo[rhlFormat].m_requiredFeatures))
+                vulkanFormatInfo[featureProvider].m_supported = true;
+            else
+                vulkanFormatInfo[featureProvider].m_features = VulkanRHLFormatFeatures::None;
+        }
+    }
+
+    m_formatsInfo[rhlFormat] = std::move(vulkanFormatInfo);
+}
+
+void VulkanDevice::AssembleFormatsInfo() {
+    for (uint32_t format = 0; format < VulkanRHLFormat::F_Count; format++)
+        QueryFormatFeaturesInfo(static_cast<VulkanRHLFormat>(format));
+}
+
+VulkanDevice::VulkanFormatFeatureProviderType VulkanDevice::GetFormatProviderTypeFromTiling(VulkanResourceTilingType tiling) {
+    switch (tiling) {
+        case VulkanResourceTilingType::Optimal:
+            return VulkanFormatFeatureProviderType::optimalTilingFeatures;
+        case VulkanResourceTilingType::Linear:
+            return VulkanFormatFeatureProviderType::linearTilingFeatures;
+        default:
+            throw std::runtime_error("");
+    }
 }

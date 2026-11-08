@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <unordered_set>
 #include <utility>
+#include "Device/VulkanDevice.h"
 
 VulkanPipelineVertexInputState* VulkanPipelineVertexInputState::Create(const VulkanPipelineVertexInputStateCreateInfo &createInfo,
                                                                        InOutCreateParams<Photon::Result> *inOutCreateParams) {
@@ -58,7 +59,7 @@ VulkanPipelineVertexInputState* VulkanPipelineVertexInputState::Create(const Vul
         vulkanVertexAttributeDescriptions.emplace_back(
             shaderVertexAttribute->m_location,
             bindingIterator->second,
-            Photon::Vulkan::RHLFormatToVulkan(vertexDescription->m_format),
+            createInfo.m_vulkanDevice->QueryBufferFormatInfo(vertexDescription->m_format).m_nativeFormat,
             vertexDescription->m_streamOffset
             );
     }

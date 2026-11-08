@@ -18,13 +18,10 @@ VulkanGraphicsPipeline* VulkanGraphicsPipelineProvider::CreateBlueprint(const Vu
             desc.m_fragmentShadingStage.m_rhlFragmentShader
         }),
         desc.m_vertexShadingStage.m_vertexLayout,
-        Photon::Vulkan::RHLPrimitiveToVulkanTopology(desc.m_primitiveAssemblyStage.m_primitiveType)
+        Photon::Vulkan::RHLPrimitiveToVulkanTopology(desc.m_primitiveAssemblyStage.m_primitiveType),
+        &desc.m_presentationStage.m_colorAttachments,
+        desc.m_presentationStage.m_depthAttachment
     );
-
-
-    createInfo.m_colorAttachments.reserve(desc.m_presentationStage.m_colorAttachments.size());
-    for (VulkanRHLFormat rhlFormat : desc.m_presentationStage.m_colorAttachments)
-        createInfo.m_colorAttachments.emplace_back(Photon::Vulkan::RHLFormatToVulkan(rhlFormat));
 
     InOutCreateParams<Photon::Result> inOut{};
     inOut.m_preAllocatedMemory = allocatedMemory;

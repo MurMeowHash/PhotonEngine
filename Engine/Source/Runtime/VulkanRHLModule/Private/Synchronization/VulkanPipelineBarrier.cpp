@@ -3,7 +3,7 @@
 #include "Resources/VulkanRHLTexture.h"
 
 void VulkanPipelineBarrier::TransitionImage(VulkanRHLTexture *vulkanImage, const VulkanPipelineImageTransitionScope &srcScope,
-    const VulkanPipelineImageTransitionScope &destScope, vk::ImageSubresourceRange subresourceRange) {
+    const VulkanPipelineImageTransitionScope &destScope, const vk::ImageSubresourceRange& subresourceRange) {
     vk::ImageMemoryBarrier2 imageMemoryBarrier{};
     imageMemoryBarrier.srcStageMask = srcScope.m_stage;
     imageMemoryBarrier.srcAccessMask = srcScope.m_access;

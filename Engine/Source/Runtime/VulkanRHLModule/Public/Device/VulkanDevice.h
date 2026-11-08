@@ -19,6 +19,8 @@
 #include "Descriptors/VulkanDescriptorSet.h"
 #include "Descriptors/VulkanDescriptorSetAllocator.h"
 #include "Pipelines/VulkanPipelineLayout.h"
+#include "Resources/VulkanRHLFormat.h"
+#include "Resources/VulkanRHLResourceDefinitions.h"
 
 using Photon::Vulkan::RHLPipeline;
 
@@ -105,7 +107,18 @@ public:
     [[nodiscard]] VulkanPipelineLayout* GetPipelineLayout(const VulkanPipelineLayoutDescriptor& desc) const;
 
     void WaitIdle() const;
+
+    [[nodiscard]] const VulkanRHLFormatInfo& QueryBufferFormatInfo(VulkanRHLFormat rhlFormat) const;
+    [[nodiscard]] const VulkanRHLFormatInfo& QueryTextureFormatInfo(VulkanRHLFormat rhlFormat, VulkanRHLTextureUsage rhlUsage) const;
 private:
+    enum VulkanFormatFeatureProviderType : uint32_t {
+        optimalTilingFeatures = 0u,
+        linearTilingFeatures = 1u,
+        bufferFeatures = 2u,
+
+        ProviderCount = 3u
+    };
+
     vk::raii::PhysicalDevice m_physicalDevice = nullptr;
     vk::raii::Device m_handle = nullptr;
 
@@ -127,6 +140,8 @@ private:
     VulkanPipelineLayoutCache* m_pipelineLayoutCache = nullptr;
     VulkanTemporaryDescriptorSetAllocatorPool* m_temporaryDescriptorSetAllocatorPool = nullptr;
 
+    std::array<std::array<VulkanRHLFormatInfo, VulkanFormatFeatureProviderType::ProviderCount>, VulkanRHLFormat::F_Count> m_formatsInfo{};
+
     [[nodiscard]] static bool IsQueueFamilySuitable(RHLPipeline pipeline, vk::QueueFlags queueFamilyFlags);
     QueueInitializeInfo InitializeDeviceQueues(RHLPipeline requestedPipelines);
     [[nodiscard]] Photon::Result ObtainQueues(std::unordered_map<uint32_t, uint32_t>&& queueFamilyRequestProperties,
@@ -145,4 +160,9 @@ private:
     void InitializeBufferAllocators();
     void InitializeCacheProviders();
     void InitializeDescriptorAllocators();
+
+    void QueryFormatFeaturesInfo(VulkanRHLFormat rhlFormat);
+    void AssembleFormatsInfo();
+
+    [[nodiscard]] static VulkanFormatFeatureProviderType GetFormatProviderTypeFromTiling(VulkanResourceTilingType tiling);
 };

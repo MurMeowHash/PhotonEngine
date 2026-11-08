@@ -8,7 +8,7 @@ VulkanGraphicsPipeline::~VulkanGraphicsPipeline() {
 VulkanGraphicsPipeline* VulkanGraphicsPipeline::Create(const VulkanGraphicsPipelineCreateInfo &createInfo, InOutCreateParams<Photon::Result> *inOutCreateParams) {
     const std::vector<vk::PipelineShaderStageCreateInfo>& shaderModulesInfo = createInfo.m_shaderPipeline.GetShaderStageCreateInfo();
 
-    VulkanPipelineVertexInputStateCreateInfo inputStateCreateInfo(createInfo.m_shaderPipeline, createInfo.m_vertexLayout);
+    VulkanPipelineVertexInputStateCreateInfo inputStateCreateInfo(createInfo.m_vulkanDevice, createInfo.m_shaderPipeline, createInfo.m_vertexLayout);
     InOutCreateParams<Photon::Result> inputStateInOut{};
     VulkanPipelineVertexInputState* vertexInputState = VulkanPipelineVertexInputState::Create(inputStateCreateInfo, &inputStateInOut);
     if (inputStateInOut.m_result != Photon::Result::Success) {
@@ -28,10 +28,16 @@ VulkanGraphicsPipeline* VulkanGraphicsPipeline::Create(const VulkanGraphicsPipel
     vk::PipelineViewportStateCreateInfo viewportInfo{};
     vk::PipelineRasterizationStateCreateInfo rasterizationInfo{};
     rasterizationInfo.polygonMode = vk::PolygonMode::eFill;
-    rasterizationInfo.cullMode = vk::CullModeFlagBits::eBack;
+    rasterizationInfo.cullMode = vk::CullModeFlagBits::eNone;
     rasterizationInfo.lineWidth = 1.0f;
     rasterizationInfo.frontFace = vk::FrontFace::eClockwise;
     vk::PipelineMultisampleStateCreateInfo multisampleInfo{};
+
+    vk::PipelineDepthStencilStateCreateInfo depthStencilCreateInfo{};
+    depthStencilCreateInfo.depthTestEnable = vk::True;
+    depthStencilCreateInfo.depthWriteEnable = vk::True;
+    depthStencilCreateInfo.depthCompareOp = vk::CompareOp::eLess;
+
     vk::PipelineColorBlendAttachmentState colorBlendAttachment{};
     colorBlendAttachment.colorWriteMask = vk::ColorComponentFlagBits::eR | vk::ColorComponentFlagBits::eG | vk::ColorComponentFlagBits::eB | vk::ColorComponentFlagBits::eA;
     vk::PipelineColorBlendStateCreateInfo colorBlendInfo{};
@@ -47,11 +53,11 @@ VulkanGraphicsPipeline* VulkanGraphicsPipeline::Create(const VulkanGraphicsPipel
     VulkanPipelineLayout* pipelineLayout =
         createInfo.m_vulkanDevice->GetPipelineLayout(VulkanPipelineLayoutDescriptor(createInfo.m_shaderPipeline.GetDescriptorSetLayoutList()));
 
-    vk::PipelineRenderingCreateInfo renderingInfo(
-        {},
-        createInfo.m_colorAttachments.size(),
-        createInfo.m_colorAttachments.data()
-        );
+    VulkanDynamicRenderingInfo dynamicRenderingInfo{};
+    if (!TryGatherDynamicRenderingInfo(createInfo.m_vulkanDevice, *createInfo.m_colorAttachments, createInfo.m_depthAttachment, dynamicRenderingInfo)) {
+        Photon::PushResult(Photon::Result::UnknownFailure, inOutCreateParams);
+        return nullptr;
+    }
 
     vk::GraphicsPipelineCreateInfo graphicsPipelineCreateInfo;
     graphicsPipelineCreateInfo.stageCount = shaderModulesInfo.size();
@@ -61,12 +67,13 @@ VulkanGraphicsPipeline* VulkanGraphicsPipeline::Create(const VulkanGraphicsPipel
     graphicsPipelineCreateInfo.pViewportState = &viewportInfo;
     graphicsPipelineCreateInfo.pRasterizationState = &rasterizationInfo;
     graphicsPipelineCreateInfo.pMultisampleState = &multisampleInfo;
+    graphicsPipelineCreateInfo.pDepthStencilState = &depthStencilCreateInfo;
     graphicsPipelineCreateInfo.pColorBlendState = &colorBlendInfo;
     graphicsPipelineCreateInfo.pDynamicState = &dynamicStateInfo;
     graphicsPipelineCreateInfo.layout = pipelineLayout->GetHandle();
 
     vk::StructureChain<vk::GraphicsPipelineCreateInfo, vk::PipelineRenderingCreateInfo> pipelineCreateInfo = {
-        graphicsPipelineCreateInfo, renderingInfo
+        graphicsPipelineCreateInfo, dynamicRenderingInfo.m_vulkanCreateInfo
     };
 
     vk::ResultValue<vk::raii::Pipeline> graphicsPipelineWrapper = createInfo.m_vulkanDevice->GetHandle().createGraphicsPipeline(
@@ -92,4 +99,29 @@ VulkanPipelineVertexInputState* VulkanGraphicsPipeline::GetVertexInputState() co
 
 const VulkanShaderPipeline& VulkanGraphicsPipeline::GetShaderPipeline() const {
     return m_shaderPipeline;
+}
+
+bool VulkanGraphicsPipeline::TryGatherDynamicRenderingInfo(VulkanDevice *vulkanDevice, const std::vector<VulkanRHLFormat> &colorAttachments,
+    VulkanRHLFormat depthAttachment, VulkanDynamicRenderingInfo& outInfo) {
+
+    outInfo.m_colorFormats.reserve(colorAttachments.size());
+
+    for (VulkanRHLFormat colorAttachmentFormat : colorAttachments) {
+        const VulkanRHLFormatInfo& colorAttachmentFormatInfo =
+            vulkanDevice->QueryTextureFormatInfo(colorAttachmentFormat, VulkanRHLTextureUsage::RenderTarget);
+
+        if (!colorAttachmentFormatInfo.CheckCompatible(VulkanRHLFormatFeatures::RenderTarget))
+            return false;
+
+        outInfo.m_colorFormats.emplace_back(colorAttachmentFormatInfo.m_nativeFormat);
+    }
+
+    const VulkanRHLFormatInfo& depthAttachmentFormatInfo = vulkanDevice->QueryTextureFormatInfo(depthAttachment, VulkanRHLTextureUsage::DepthStencilTarget);
+    if (!depthAttachmentFormatInfo.CheckCompatible(VulkanRHLFormatFeatures::DepthStencilTarget))
+        return false;
+
+    outInfo.m_vulkanCreateInfo.colorAttachmentCount = outInfo.m_colorFormats.size();
+    outInfo.m_vulkanCreateInfo.pColorAttachmentFormats = outInfo.m_colorFormats.data();
+    outInfo.m_vulkanCreateInfo.depthAttachmentFormat = depthAttachmentFormatInfo.m_nativeFormat;
+    return true;
 }

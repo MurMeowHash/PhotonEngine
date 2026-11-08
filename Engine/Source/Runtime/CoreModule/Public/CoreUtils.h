@@ -52,3 +52,9 @@ namespace Photon::Core::Flags {
 
 #define IS_FLAG_SET(value, flag)                                  \
     Photon::Core::Flags::IsFlagSet(value, flag)
+
+#define ADD_FLAG(value, flag)\
+    Photon::Core::Flags::operator|=(value, flag)
+
+#define HAS_ALL_FLAGS(value, flags)\
+    Photon::Core::Flags::operator&(value, flags) == flags

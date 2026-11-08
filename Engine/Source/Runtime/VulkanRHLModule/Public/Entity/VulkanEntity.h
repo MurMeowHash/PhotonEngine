@@ -8,7 +8,7 @@
 #include <vulkan/vulkan_raii.hpp>
 #include <unordered_set>
 
-enum VulkanExtensionQueryFilter : uint32_t {
+enum class VulkanExtensionQueryFilter : uint32_t {
     None = 0,
     Supported = 1 << 0,
     Required = 1 << 1,

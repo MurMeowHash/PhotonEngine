@@ -1,4 +1,5 @@
 #pragma once
+
 #include "CoreGlobals.h"
 #include "FactoryGlobals.h"
 #include "VulkanPipeline.h"
@@ -6,6 +7,7 @@
 #include "Shaders/VulkanShaderPipeline.h"
 #include "VulkanPipelineInternalState.h"
 #include "VertexFactory/VulkanRHLVertexLayout.h"
+#include "Resources/VulkanRHLFormat.h"
 
 class VulkanDevice;
 class VulkanRHLShader;
@@ -15,7 +17,8 @@ struct VulkanGraphicsPipelineCreateInfo {
     VulkanShaderPipeline m_shaderPipeline;
     VulkanRHLVertexLayout* m_vertexLayout;
     vk::PrimitiveTopology m_primitiveTopology;
-    std::vector<vk::Format> m_colorAttachments;
+    const std::vector<VulkanRHLFormat>* m_colorAttachments;
+    VulkanRHLFormat m_depthAttachment;
 };
 
 class VulkanGraphicsPipeline : public VulkanPipeline {
@@ -27,6 +30,14 @@ public:
     [[nodiscard]] const VulkanShaderPipeline& GetShaderPipeline() const;
 
 private:
+    struct VulkanDynamicRenderingInfo {
+        std::vector<vk::Format> m_colorFormats;
+        vk::PipelineRenderingCreateInfo m_vulkanCreateInfo;
+    };
+
     VulkanPipelineVertexInputState* m_vertexInputState = nullptr;
     VulkanShaderPipeline m_shaderPipeline{};
+
+    [[nodiscard]] static bool TryGatherDynamicRenderingInfo(VulkanDevice* vulkanDevice, const std::vector<VulkanRHLFormat>& colorAttachments,
+        VulkanRHLFormat depthAttachment, VulkanDynamicRenderingInfo& outInfo);
 };

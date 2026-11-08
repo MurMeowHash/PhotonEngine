@@ -3,7 +3,7 @@
 #define VULKAN_HPP_NO_EXCEPTIONS
 #include <vulkan/vulkan_raii.hpp>
 #include "VulkanDeviceMemory.h"
-#include "VulkanResourceTilingType.h"
+#include "Resources/VulkanRHLResourceDefinitions.h"
 
 enum class DedicatedMemoryRequirementsFlags : uint32_t {
     None = 0,
@@ -19,7 +19,7 @@ enum class VulkanDeviceMemoryAllocatorType {
 
 struct VulkanDeviceMemoryAllocation {
     VulkanDeviceMemory m_memory{};
-    VulkanResourceTilingType m_tiling = VulkanResourceTilingType::None;
+    VulkanResourceTilingType m_tiling{};
     VulkanDeviceMemoryAllocatorType m_allocatorType = VulkanDeviceMemoryAllocatorType::None;
 
     [[nodiscard]] bool IsValid() const {

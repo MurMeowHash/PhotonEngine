@@ -23,8 +23,14 @@ struct VulkanRHLRenderPassColorAttachmentInput {
     glm::vec4 m_clearColor;
 };
 
+struct VulkanRHLRenderPassDepthAttachmentInput {
+    VulkanRHLTexture* m_depthTexture = nullptr;
+    float m_clearValue{};
+};
+
 struct VulkanRHLRenderPassBeginInfo {
     std::vector<VulkanRHLRenderPassColorAttachmentInput> m_colorAttachments;
+    VulkanRHLRenderPassDepthAttachmentInput m_depthAttachment;
     VulkanRHLRect m_renderAffectedRect;
 };
 

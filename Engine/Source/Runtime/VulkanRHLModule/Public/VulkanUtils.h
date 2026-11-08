@@ -47,19 +47,6 @@ namespace Photon::Vulkan {
         }
     }
 
-    inline vk::Format RHLFormatToVulkan(VulkanRHLFormat rhlFormat) {
-        switch (rhlFormat) {
-            case VulkanRHLFormat::B8G8R8A8_Srgb:
-                return vk::Format::eB8G8R8A8Srgb;
-            case VulkanRHLFormat::R32G32_Float:
-                return vk::Format::eR32G32Sfloat;
-            case VulkanRHLFormat::R32G32B32_Float:
-                return vk::Format::eR32G32B32Sfloat;
-            default:
-                throw std::runtime_error("");
-        }
-    }
-
     inline vk::BufferUsageFlags RHLBufferUsageToVulkan(VulkanRHLBufferUsage bufferUsage) {
         vk::BufferUsageFlags bufferUsageFlags{};
 
@@ -97,5 +84,60 @@ namespace Photon::Vulkan {
 
     inline bool IsDescriptorBuffer(vk::DescriptorType descriptorType) {
         return descriptorType == vk::DescriptorType::eUniformBuffer;
+    }
+}
+
+namespace VulkanRHL {
+    [[nodiscard]] inline bool IsFormatCompatibleWithShader(VulkanRHLFormat format, VulkanRHLShaderFormat shaderFormat) {
+        return g_rhlStaticFormatInfo[format].m_channelsCount >= g_rhlStaticShaderFormatInfo[shaderFormat].m_channelsCount
+            && g_rhlStaticFormatInfo[format].m_channelsType == g_rhlStaticShaderFormatInfo[shaderFormat].m_channelsType;
+    }
+}
+
+namespace Vulkan {
+    inline VulkanResourceTilingType DeduceImageTilingFromRHLUsage(VulkanRHLTextureUsage usage) {
+        return VulkanResourceTilingType::Optimal; // TODO: If I ever want a readback specify linear from usage
+    }
+
+    inline vk::ImageType RHLImageTypeToVulkan(VulkanRHLTextureType textureType) {
+        switch (textureType) {
+            case VulkanRHLTextureType::e2D:
+                return vk::ImageType::e2D;
+            default:
+                throw std::runtime_error("");
+        }
+    }
+
+    inline vk::ImageUsageFlags RHLImageUsageToVulkan(VulkanRHLTextureUsage usage) {
+        vk::ImageUsageFlags vulkanImageUsage{};
+
+        if (IS_FLAG_SET(usage, VulkanRHLTextureUsage::RenderTarget))
+            vulkanImageUsage |= vk::ImageUsageFlagBits::eColorAttachment;
+
+        if (IS_FLAG_SET(usage, VulkanRHLTextureUsage::DepthStencilTarget))
+            vulkanImageUsage |= vk::ImageUsageFlagBits::eDepthStencilAttachment;
+
+        return vulkanImageUsage;
+    }
+
+    inline vk::ImageAspectFlags GetFullAspectFlagsFromFormat(vk::Format format) {
+        switch (format){
+            case vk::Format::eD16UnormS8Uint:
+            case vk::Format::eD24UnormS8Uint:
+            case vk::Format::eD32SfloatS8Uint:
+                return vk::ImageAspectFlagBits::eDepth |
+                       vk::ImageAspectFlagBits::eStencil;
+
+            case vk::Format::eD16Unorm:
+            case vk::Format::eX8D24UnormPack32:
+            case vk::Format::eD32Sfloat:
+                return vk::ImageAspectFlagBits::eDepth;
+
+            case vk::Format::eS8Uint:
+                return vk::ImageAspectFlagBits::eStencil;
+
+            default:
+                return vk::ImageAspectFlagBits::eColor;
+        }
     }
 }

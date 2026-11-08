@@ -1,0 +1,68 @@
+#pragma once
+
+#include <cstdint>
+#include <array>
+#include <vulkan/vulkan.hpp>
+#include <vector>
+#include "CoreUtils.h"
+#include "VulkanDefinitions.h"
+
+#define VULKAN_RHL_FORMAT_FEATURES_COUNT 3
+
+enum VulkanRHLFormat : uint32_t {
+    F_None = 0,
+
+    // Explicit formats, up to client to check compatability
+    FE_B8G8R8A8_Srgb = 1,
+    FE_R32G32B32_Float = 2,
+
+    // Implicit formats, API chooses the best format device gives
+    FI_DepthOnly = 3,
+
+    F_Count = 4,
+};
+
+enum class VulkanRHLFormatFeatures : uint32_t {
+    None = 0,
+    RenderTarget = 1u << 0,
+    DepthStencilTarget = 1u << 1,
+    VertexInput = 1u << 2,
+};
+
+struct VulkanRHLStaticFormatInfo {
+    uint8_t m_channelsCount;
+    VulkanRHLNumericType m_channelsType;
+    VulkanRHLFormatFeatures m_requiredFeatures;
+};
+
+struct VulkanRHLFormatInfo {
+    const VulkanRHLStaticFormatInfo* m_staticInfo = nullptr;
+    vk::Format m_nativeFormat = vk::Format::eUndefined;
+    VulkanRHLFormatFeatures m_features = VulkanRHLFormatFeatures::None;
+    bool m_supported = false;
+
+    [[nodiscard]] bool CheckCompatible(VulkanRHLFormatFeatures requestedFeatures) const {
+        return HAS_ALL_FLAGS(m_features, requestedFeatures);
+    }
+};
+
+namespace VulkanRHL {
+    extern std::array<VulkanRHLStaticFormatInfo, VulkanRHLFormat::F_Count> g_rhlStaticFormatInfo;
+}
+
+namespace Vulkan {
+    extern std::array<std::vector<vk::Format>, VulkanRHLFormat::F_Count> g_vulkanFormatMapPriorityList;
+
+    [[nodiscard]] inline vk::FormatFeatureFlagBits2 RHLFormatFeatureToVulkan(VulkanRHLFormatFeatures formatFeature) {
+        switch (formatFeature) {
+            case VulkanRHLFormatFeatures::RenderTarget:
+                return vk::FormatFeatureFlagBits2::eColorAttachment;
+            case VulkanRHLFormatFeatures::DepthStencilTarget:
+                return vk::FormatFeatureFlagBits2::eDepthStencilAttachment;
+            case VulkanRHLFormatFeatures::VertexInput:
+                return vk::FormatFeatureFlagBits2::eVertexBuffer;
+            default:
+                throw std::runtime_error("");
+        }
+    }
+}

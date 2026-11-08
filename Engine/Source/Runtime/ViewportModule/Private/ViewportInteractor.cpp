@@ -85,14 +85,14 @@ void ViewportInteractor::CreateDummyRenderObject(VulkanRHLCommandBufferImmediate
     };
 
     std::array<glm::vec3, 8> dummyColors = {
+        glm::vec3(0.7f, 0.3f, 0.3f),
+        glm::vec3(0.3f, 0.3f, 0.3f),
+        glm::vec3(0.3f, 0.3f, 0.8f),
         glm::vec3(0.3f, 0.3f, 0.3f),
         glm::vec3(0.3f, 0.3f, 0.3f),
+        glm::vec3(0.3f, 0.5f, 0.3f),
         glm::vec3(0.3f, 0.3f, 0.3f),
-        glm::vec3(0.3f, 0.3f, 0.3f),
-        glm::vec3(0.3f, 0.3f, 0.3f),
-        glm::vec3(0.3f, 0.3f, 0.3f),
-        glm::vec3(0.3f, 0.3f, 0.3f),
-        glm::vec3(0.3f, 0.3f, 0.3f)
+        glm::vec3(0.1f, 0.3f, 0.3f)
     };
 
     std::array<uint16_t, 36> dummyIndices = {
@@ -148,9 +148,9 @@ void ViewportInteractor::CreateDummyRenderObject(VulkanRHLCommandBufferImmediate
     layoutDescriptor.AddStreamDescription({0, dummyVertexDataStride, VulkanRHLVertexInputRate::PerVertex});
     layoutDescriptor.AddStreamDescription({1, dummyColorsDataStride, VulkanRHLVertexInputRate::PerVertex});
     layoutDescriptor.AddVertexDescription({VulkanRHLShaderSemantic(VulkanRHLShaderSemanticType::Position, 0),
-        VulkanRHLFormat::R32G32B32_Float, 0, 0});
+        VulkanRHLFormat::FE_R32G32B32_Float, 0, 0});
     layoutDescriptor.AddVertexDescription({VulkanRHLShaderSemantic(VulkanRHLShaderSemanticType::Color, 0),
-        VulkanRHLFormat::R32G32B32_Float, 1, 0});
+        VulkanRHLFormat::FE_R32G32B32_Float, 1, 0});
 
     std::vector<VulkanRHLVertexStream> vertexStreams = {
         {0, m_dummyObjectVertexBuffer},

@@ -36,12 +36,10 @@ VulkanSwapChain* VulkanSwapChain::Create(const VulkanSwapChainCreateInfo &create
         return nullptr;
     }
 
-    const uint32_t chainArrayLayers = 1;
-
     swapChainCreateInfo.imageFormat = surfaceFormat.format;
     swapChainCreateInfo.imageColorSpace = surfaceFormat.colorSpace;
     swapChainCreateInfo.imageExtent = GetClampedExtents(createInfo.m_width, createInfo.m_height, surfaceProperties.value);
-    swapChainCreateInfo.imageArrayLayers = chainArrayLayers;
+    swapChainCreateInfo.imageArrayLayers = 1;
     swapChainCreateInfo.imageUsage = vk::ImageUsageFlagBits::eColorAttachment;
     swapChainCreateInfo.imageSharingMode = vk::SharingMode::eExclusive;
     swapChainCreateInfo.preTransform = surfaceProperties->currentTransform;
@@ -70,7 +68,7 @@ VulkanSwapChain* VulkanSwapChain::Create(const VulkanSwapChainCreateInfo &create
     instance->m_format = createInfo.m_format;
     instance->m_vulkanDevice = createInfo.m_vulkanDevice;
     instance->m_presentQueue = presentQueue;
-    Photon::Result imageRetrieveResult = instance->RetrieveImages(chainArrayLayers);
+    Photon::Result imageRetrieveResult = instance->RetrieveImages(createInfo.m_width, createInfo.m_height);
     Photon::PushResult(imageRetrieveResult, inOutCreateParams);
     return instance;
 }
@@ -126,18 +124,21 @@ VulkanSwapChainState VulkanSwapChain::Present(uint32_t imageIndex, const std::sh
     return ResolveSwapChainStateByVulkanResult(presentResult);
 }
 
-Photon::Result VulkanSwapChain::RetrieveImages(uint32_t arrayLayers) {
-    vk::ResultValue<std::vector<vk::Image>> imageRetrieveResult = (*m_vulkanDevice->GetHandle()).getSwapchainImagesKHR(m_handle);
+Photon::Result VulkanSwapChain::RetrieveImages(uint32_t swapWidth, uint32_t swapHeight) {
+    vk::ResultValue<std::vector<vk::Image>> imageRetrieveResult = m_vulkanDevice->GetRawHandle().getSwapchainImagesKHR(m_handle);
     if (imageRetrieveResult.result != vk::Result::eSuccess)
         return Photon::Result::UnknownFailure;
 
     m_images.reserve(imageRetrieveResult.value.size());
-    VulkanImageCreateInfo createInfo;
+    VulkanExternalImageCreateInfo createInfo;
     createInfo.m_vulkanDevice = m_vulkanDevice;
-    createInfo.m_imageFormat = m_format;
-    createInfo.m_imageType = Photon::Vulkan::ImageType::p2D;
-    createInfo.m_arrayLayers = arrayLayers;
-    createInfo.m_mipLevels = 1;
+    createInfo.m_format = m_format;
+    createInfo.m_type = VulkanRHLTextureType::e2D;
+    createInfo.m_usage = VulkanRHLTextureUsage::RenderTarget;
+    createInfo.m_width = swapWidth;
+    createInfo.m_height = swapHeight;
+    createInfo.m_depth = 1;
+
     for (vk::Image rawImage: imageRetrieveResult.value) {
         createInfo.m_imageHandle = rawImage;
         m_images.emplace_back(VulkanRHLTexture::Create(createInfo));
@@ -153,17 +154,20 @@ uint32_t VulkanSwapChain::GetSwapChainMinImageCount(const vk::SurfaceCapabilitie
     : desiredImageCount;
 }
 
-bool VulkanSwapChain::TryGetSurfaceFormat(VulkanDevice *vulkanDevice, VulkanSurface* vulkanSurface, VulkanRHLFormat requestedFormat,
-    vk::SurfaceFormatKHR &surfaceFormat) {
+bool VulkanSwapChain::TryGetSurfaceFormat(VulkanDevice *vulkanDevice, VulkanSurface* vulkanSurface,
+    VulkanRHLFormat requestedFormat, vk::SurfaceFormatKHR &surfaceFormat) {
     vk::ResultValue<std::vector<vk::SurfaceFormatKHR>> surfaceFormats =
         vulkanDevice->GetPhysicalHandle().getSurfaceFormatsKHR(*vulkanSurface->GetHandle());
 
     if (surfaceFormats.result != vk::Result::eSuccess)
         return false;
 
-    const vk::Format requestedVulkanFormat = Photon::Vulkan::RHLFormatToVulkan(requestedFormat);
+    const VulkanRHLFormatInfo& formatInfo = vulkanDevice->QueryTextureFormatInfo(requestedFormat, VulkanRHLTextureUsage::RenderTarget);
+    if (!formatInfo.m_supported)
+        return false;
+
     for (const vk::SurfaceFormatKHR& format: surfaceFormats.value) {
-        if (format.format == requestedVulkanFormat && format.colorSpace == vk::ColorSpaceKHR::eSrgbNonlinear) {
+        if (format.format == formatInfo.m_nativeFormat && format.colorSpace == vk::ColorSpaceKHR::eSrgbNonlinear) {
             surfaceFormat = format;
             return true;
         }

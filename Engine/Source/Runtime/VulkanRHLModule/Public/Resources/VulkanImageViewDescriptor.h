@@ -4,12 +4,33 @@
 
 class VulkanImageViewDescriptor : public BlueprintDescriptor {
 public:
+    VulkanImageViewDescriptor() = default;
+    VulkanImageViewDescriptor(vk::ImageViewType viewType, vk::Format format,
+        vk::ComponentMapping components, vk::ImageSubresourceRange subresourceRange)
+    : m_viewType(viewType), m_format(format), m_components(components), m_subresourceRange(subresourceRange) {
+        GenerateHash();
+    }
+
     vk::ImageViewType m_viewType;
     vk::Format m_format;
     vk::ComponentMapping m_components;
     vk::ImageSubresourceRange m_subresourceRange;
 
     [[nodiscard]] size_t GetIdentifier() const override {
+        return m_imageViewHash;
+    }
+
+    bool operator==(const VulkanImageViewDescriptor& other) const {
+        return m_viewType == other.m_viewType
+            && m_format == other.m_format
+            && m_components == other.m_components
+            && m_subresourceRange == other.m_subresourceRange;
+    }
+
+private:
+    size_t m_imageViewHash{};
+
+    void GenerateHash() {
         size_t seed = 0;
 
         auto hashCombine = [&seed](size_t value) {
@@ -42,13 +63,6 @@ public:
         hashCombine(std::hash<uint32_t>{}(
             m_subresourceRange.layerCount));
 
-        return seed;
-    }
-
-    bool operator==(const VulkanImageViewDescriptor& other) const {
-        return m_viewType == other.m_viewType
-            && m_format == other.m_format
-            && m_components == other.m_components
-            && m_subresourceRange == other.m_subresourceRange;
+        m_imageViewHash = seed;
     }
 };

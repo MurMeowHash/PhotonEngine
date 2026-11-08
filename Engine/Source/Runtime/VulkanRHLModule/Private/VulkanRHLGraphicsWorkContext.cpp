@@ -87,11 +87,21 @@ void VulkanRHLGraphicsWorkContext::BeginRenderPass(const VulkanRHLRenderPassBegi
         vulkanColorAttachments.emplace_back(attachmentInfo);
     }
 
+    const VulkanRHLRenderPassDepthAttachmentInput& depthAttachment = passBeginInfo.m_depthAttachment;
+    vk::RenderingAttachmentInfo depthAttachmentInfo{};
+    depthAttachmentInfo.imageView = depthAttachment.m_depthTexture->GetDefaultImageView()->GetHandle();
+    depthAttachmentInfo.imageLayout = vk::ImageLayout::eDepthStencilAttachmentOptimal;
+    depthAttachmentInfo.loadOp = vk::AttachmentLoadOp::eClear;
+    depthAttachmentInfo.storeOp = vk::AttachmentStoreOp::eDontCare;
+    depthAttachmentInfo.clearValue = vk::ClearValue(vk::ClearDepthStencilValue(depthAttachment.m_clearValue));
+
     vk::RenderingInfo renderingInfo{};
     renderingInfo.renderArea = RHLRectToVulkan(passBeginInfo.m_renderAffectedRect);
     renderingInfo.layerCount = 1;
     renderingInfo.colorAttachmentCount = vulkanColorAttachments.size();
     renderingInfo.pColorAttachments = vulkanColorAttachments.data();
+    renderingInfo.pDepthAttachment = &depthAttachmentInfo;
+
     GetCommandBuffer()->GetHandle().beginRendering(&renderingInfo);
 }
 

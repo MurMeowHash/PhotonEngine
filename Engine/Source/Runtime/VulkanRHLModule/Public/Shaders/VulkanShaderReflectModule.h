@@ -34,5 +34,4 @@ private:
     SpvReflectShaderModule m_handle{};
 
     static VulkanRHLShaderSemantic TranslateSemanticToRHL(const char* semantic);
-    static VulkanRHLShaderFormat TranslateReflectFormatToRHL(SpvReflectFormat spvFormat);
 };

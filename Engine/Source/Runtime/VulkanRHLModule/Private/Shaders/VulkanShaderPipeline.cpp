@@ -1,5 +1,6 @@
 #include "../../Public/Shaders/VulkanShaderPipeline.h"
 #include "Device/VulkanDevice.h"
+#include "VulkanUtils.h"
 
 #define ADD_PIPELINE_SHADER(shaderStageCreateInfo, descriptorSetLayoutList, shaders, rhlShader)                         \
     if(rhlShader != nullptr) {                                                                                          \
@@ -35,11 +36,15 @@ bool VulkanShaderPipeline::TryGetShader(VulkanRHLShaderStage shaderStage, Vulkan
 }
 
 bool VulkanShaderPipeline::ValidateVertexAttribute(VulkanRHLShaderSemantic semantic, VulkanRHLFormat vertexInputFormat) const {
+    const VulkanRHLFormatInfo& bufferFormatInfo = m_vulkanDevice->QueryBufferFormatInfo(vertexInputFormat);
+    if (!bufferFormatInfo.CheckCompatible(VulkanRHLFormatFeatures::VertexInput))
+        return false;
+
     auto vertexAttributeIterator = m_filteredVertexAttributes.find(semantic);
     if (vertexAttributeIterator == m_filteredVertexAttributes.end())
         return false;
 
-    return IsRHLFormatCompatibleWithShader(vertexInputFormat, vertexAttributeIterator->second.m_format);
+    return VulkanRHL::IsFormatCompatibleWithShader(vertexInputFormat, vertexAttributeIterator->second.m_format);
 }
 
 uint32_t VulkanShaderPipeline::GetVertexAttributeLocation(VulkanRHLShaderSemantic semantic) const {
@@ -84,15 +89,4 @@ void VulkanShaderPipeline::GatherVertexAttributeData() {
 
 vk::PipelineShaderStageCreateInfo VulkanShaderPipeline::GetShaderTagetPipelineInfo(VulkanRHLShader *rhlShader) {
     return vk::PipelineShaderStageCreateInfo({}, rhlShader->GetVulkanShaderStage(), rhlShader->GetHandle(), rhlShader->GetEntryName());
-}
-
-bool VulkanShaderPipeline::IsRHLFormatCompatibleWithShader(VulkanRHLFormat rhlFormat, VulkanRHLShaderFormat shaderFormat) {
-    switch (shaderFormat) {
-        case VulkanRHLShaderFormat::R32G32_Float:
-            return rhlFormat == VulkanRHLFormat::R32G32_Float;
-        case VulkanRHLShaderFormat::R32G32B32_Float:
-            return rhlFormat == VulkanRHLFormat::R32G32B32_Float;
-        default:
-            return false;
-    }
 }

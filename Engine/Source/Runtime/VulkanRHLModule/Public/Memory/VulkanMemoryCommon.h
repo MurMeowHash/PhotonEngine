@@ -12,6 +12,6 @@ namespace Photon::VulkanMemoryCommon {
     void FreeDeviceMemory(vk::Device device, VulkanDeviceMemory& memory);
     VulkanDeviceMemory AllocateDedicatedImageMemory(VulkanDevice* vulkanDevice, const vk::raii::Image& image, uint32_t memoryTypeIndex);
     VulkanDeviceMemory AllocateDedicatedBufferMemory(VulkanDevice* vulkanDevice, vk::Buffer buffer, uint32_t memoryTypeIndex);
-    vk::Result BindImageMemory(const vk::raii::Device& device, const VulkanDeviceMemory& memory, const vk::raii::Image& image);
+    vk::Result BindImageMemory(vk::Device device, const VulkanDeviceMemory& memory, vk::Image image);
     vk::Result BindBufferMemory(vk::Device device, const VulkanDeviceMemory& memory, vk::Buffer buffer);
 };

@@ -15,7 +15,7 @@ struct VulkanTransitionInfo {
 class VulkanPipelineBarrier {
 public:
     void TransitionImage(VulkanRHLTexture* vulkanImage, const VulkanPipelineImageTransitionScope& srcScope,
-        const VulkanPipelineImageTransitionScope& destScope, vk::ImageSubresourceRange subresourceRange);
+        const VulkanPipelineImageTransitionScope& destScope, const vk::ImageSubresourceRange& subresourceRange);
     void TransitionBuffer(VulkanBuffer* vulkanBuffer, const VulkanPipelineBufferTransitionScope& srcScope,
         const VulkanPipelineBufferTransitionScope& destScope, vk::DeviceSize offset, vk::DeviceSize size);
 

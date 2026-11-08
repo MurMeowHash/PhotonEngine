@@ -102,7 +102,7 @@ bool VulkanDeviceMemoryProvider::TryFindMemoryTypeIndex(uint32_t memoryTypeRequi
 }
 
 void VulkanDeviceMemoryProvider::FreeMemory(VulkanDeviceMemoryAllocation &allocation) {
-    if (!allocation.IsValid() || allocation.m_tiling == VulkanResourceTilingType::None)
+    if (!allocation.IsValid())
         return;
 
     VulkanDeviceAllocatorBundle& allocatorBundle = GetAllocatorBundle(allocation.m_tiling, allocation.m_memory.GetMemoryTypeIndex());

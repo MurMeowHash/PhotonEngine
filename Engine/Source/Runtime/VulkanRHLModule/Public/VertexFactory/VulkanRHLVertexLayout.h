@@ -7,6 +7,7 @@
 #include "FactoryGlobals.h"
 #include "Blueprints/BlueprintDescriptor.h"
 #include "Blueprints/BlueprintProvider.h"
+#include <Resources/VulkanRHLFormat.h>
 
 struct VulkanRHLVertexDescription {
     VulkanRHLShaderSemantic m_semantic;

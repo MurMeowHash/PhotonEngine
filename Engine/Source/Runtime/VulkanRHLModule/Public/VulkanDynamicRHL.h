@@ -12,6 +12,7 @@
 #include "VertexFactory/VulkanRHLVertexLayout.h"
 #include "VertexFactory/VulkanRHLVertexInput.h"
 #include "Resources/VulkanRHLBuffer.h"
+#include "Resources/VulkanRHLTexture.h"
 
 struct VulkanDynamicRHLCreateInfo {
 
@@ -35,9 +36,11 @@ public:
     ~VulkanDynamicRHL();
     [[nodiscard]] VulkanRHLViewport* CreateRHLViewport(const RHLViewportCreateInfo& createInfo,
         InOutCreateParams<Photon::Result>* inOutCreateParams = nullptr) const;
+
     [[nodiscard]] VulkanRHLBuffer* CreateRHLBuffer(const RHLBufferCreateInfo& createInfo,
         InOutCreateParams<Photon::Result>* inOutCreateParams = nullptr) const;
     template<LayoutableUniformStruct TUniformStruct>
+
     [[nodiscard]] VulkanRHLUniformBuffer* CreateRHLUniformBuffer(const RHLUniformBufferCreateInfo& createInfo,
         InOutCreateParams<Photon::Result>* inOutCreateParams = nullptr) const {
         VulkanRHLUniformBufferCreateInfo vulkanCreateInfo{};
@@ -46,6 +49,9 @@ public:
         vulkanCreateInfo.m_bufferLayout = &TUniformStruct::GetBufferLayout();
         return VulkanRHLUniformBuffer::Create(vulkanCreateInfo, inOutCreateParams);
     }
+
+    [[nodiscard]] VulkanRHLTexture* CreateRHLTexture(const RHLTextureCreateInfo& createInfo,
+        InOutCreateParams<Photon::Result>* inOutCreateParams = nullptr) const;
 
     void Tick() const;
     [[nodiscard]] VulkanDevice* GetVulkanDevice() const;
