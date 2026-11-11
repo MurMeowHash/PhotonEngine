@@ -3,7 +3,7 @@
 
 using Photon::Vulkan::g_vulkanDynamicRHL;
 
-Photon::Result VulkanRHLCommandWorkContext::InitializeContext(RHLPipeline pipeline) {
+Photon::Result VulkanRHLCommandWorkContext::InitializeContext(VulkanRHLPipeline pipeline) {
     if (g_vulkanDynamicRHL == nullptr)
         return Photon::Result::UnknownFailure;
 
@@ -20,7 +20,7 @@ void VulkanRHLCommandWorkContext::ResetGlobalUniformBuffers() {
     m_globalUniformBuffers.fill(nullptr);
 }
 
-RHLPipeline VulkanRHLCommandWorkContext::GetRHLPipeline() const {
+VulkanRHLPipeline VulkanRHLCommandWorkContext::GetRHLPipeline() const {
     return m_contextPipeline;
 }
 
@@ -78,25 +78,34 @@ void VulkanRHLCommandWorkContext::SetGlobalUniformBuffer(VulkanRHLUniformBuffer 
     m_globalUniformBuffers[globalSlot] = rhlUniformBuffer;
 }
 
-VulkanPipelineImageTransitionScope VulkanRHLCommandWorkContext::CreatePipelineImageTransitionScope(const VulkanImageTransitionScope &scope,
-                                                                                                   uint32_t queueFamily, bool ignoreStageAccess) {
-    VulkanPipelineImageTransitionScope pipelineScope{};
-    pipelineScope.m_stage = ignoreStageAccess ? vk::PipelineStageFlagBits2::eNone : scope.m_stage;
-    pipelineScope.m_access = ignoreStageAccess ? vk::AccessFlagBits2::eNone : scope.m_access;
-    pipelineScope.m_layout = scope.m_layout;
-    pipelineScope.m_queueFamily = queueFamily;
-    return pipelineScope;
+VulkanTransitionScope VulkanRHLCommandWorkContext::CreateResourcePipelineTransitionScope(const VulkanTransitionTranslateData &scopeData,
+    uint32_t queueFamily, bool ignoreStageAccess) {
+    VulkanTransitionScope transitionScope{};
+    transitionScope.m_pipelineStage = ignoreStageAccess ? vk::PipelineStageFlagBits2::eNone : scopeData.m_pipelineStage;
+    transitionScope.m_access = ignoreStageAccess ? vk::AccessFlagBits2::eNone : scopeData.m_access;
+    transitionScope.m_imageLayout = scopeData.m_imageLayout;
+    transitionScope.m_queueFamily = queueFamily;
+    return transitionScope;
 }
 
 void VulkanRHLCommandWorkContext::ProcessTransition(const VulkanRHLPendingTransition &pendingTransition, bool ignoreSrcStageAccess, bool ignoreDestStageAccess) {
-    VulkanPipelineBarrier barrier;
-    for (const VulkanImagePendingTransition& imagePendingTransition : pendingTransition.GetImagePendingTransitions()) {
-        VulkanPipelineImageTransitionScope srcPipelineScope = CreatePipelineImageTransitionScope(imagePendingTransition.m_srcScope,
-            pendingTransition.GetSrcQueueFamily(), ignoreSrcStageAccess);
-        VulkanPipelineImageTransitionScope destPipelineScope = CreatePipelineImageTransitionScope(imagePendingTransition.m_destScope,
-            pendingTransition.GetDestQueueFamily(), ignoreDestStageAccess);
+    VulkanPipelineBarrier barrier{};
 
-        barrier.TransitionImage(imagePendingTransition.m_rhlTexture, srcPipelineScope, destPipelineScope, imagePendingTransition.m_subresourceRange);
+    const uint32_t srcQueueFamily = pendingTransition.GetSrcQueueFamily();
+    const uint32_t dstQueueFamily = pendingTransition.GetDestQueueFamily();
+
+    for (const VulkanImagePendingTransition& imagePendingTransition : pendingTransition.GetImagePendingTransitions()) {
+        if (imagePendingTransition.m_rhlTexture->GetUniformPipelineUsage() == imagePendingTransition.m_dstScope.m_pipelineUsage)
+            continue;
+
+        VulkanTransitionScope srcPipelineScope = CreateResourcePipelineTransitionScope(imagePendingTransition.m_srcScope.m_vulkanScope,
+            srcQueueFamily, ignoreSrcStageAccess);
+
+        VulkanTransitionScope dstPipelineScope = CreateResourcePipelineTransitionScope(imagePendingTransition.m_dstScope.m_vulkanScope,
+            dstQueueFamily, ignoreDestStageAccess);
+
+        barrier.TransitionImage(imagePendingTransition.m_rhlTexture, srcPipelineScope, dstPipelineScope);
+        imagePendingTransition.m_rhlTexture->TrackUniformPipelineUsage(imagePendingTransition.m_dstScope.m_pipelineUsage);
     }
 
     VulkanCommandBuffer* cmdBuffer = GetCommandBuffer();

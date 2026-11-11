@@ -49,7 +49,7 @@ private:
     VulkanDevice* m_vulkanDevice = nullptr;
     VulkanQueue* m_presentQueue = nullptr;
 
-    [[nodiscard]] Photon::Result RetrieveImages(uint32_t swapWidth, uint32_t swapHeight);
+    [[nodiscard]] Photon::Result RetrieveImages(uint32_t swapWidth, uint32_t swapHeight, uint32_t layersCount);
 
     [[nodiscard]] static uint32_t GetSwapChainMinImageCount(const vk::SurfaceCapabilitiesKHR& surfaceProperties);
     [[nodiscard]] static bool TryGetSurfaceFormat(VulkanDevice* vulkanDevice, VulkanSurface* vulkanSurface, VulkanRHLFormat requestedFormat,

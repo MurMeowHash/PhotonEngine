@@ -12,7 +12,6 @@
 #include "Queue/VulkanWorkPools.h"
 #include "Synchronization/VulkanSemaphorePool.h"
 #include "Synchronization/VulkanTimelineSemaphore.h"
-#include "VulkanGlobals.h"
 #include "Queue/VulkanDeferredDeletionQueue.h"
 #include "Resources/VulkanBufferAllocator.h"
 #include "Resources/VulkanStagingBufferAllocator.h"
@@ -21,12 +20,11 @@
 #include "Pipelines/VulkanPipelineLayout.h"
 #include "Resources/VulkanRHLFormat.h"
 #include "Resources/VulkanRHLResourceDefinitions.h"
-
-using Photon::Vulkan::RHLPipeline;
+#include "VulkanDefinitions.h"
 
 struct VulkanDeviceCreateInfo {
     vk::raii::PhysicalDevice m_physicalDevice = nullptr;
-    RHLPipeline m_requestedPipelines = RHLPipeline::None;
+    VulkanRHLPipeline m_requestedPipelines = VulkanRHLPipeline::None;
     std::vector<VulkanExtension> m_requestedExtensions;
     std::vector<VulkanDeviceFeature> m_requestedFeatures;
     VulkanMemoryProviderType m_memoryProviderType;
@@ -53,7 +51,7 @@ struct QueueInitializeInfo {
     std::vector<vk::DeviceQueueCreateInfo> m_vulkanCreateInfo;
     IAllocator* m_prioritiesAllocator;
     std::unordered_map<uint32_t, uint32_t> m_queueFamilyRequestProperties;
-    std::unordered_map<RHLPipeline, uint32_t> m_queueFamilyRequestInfo;
+    std::unordered_map<VulkanRHLPipeline, uint32_t> m_queueFamilyRequestInfo;
 };
 
 class VulkanDevice : public VulkanEntity {
@@ -66,7 +64,7 @@ public:
     [[nodiscard]] vk::Device GetRawHandle() const;
     [[nodiscard]] const vk::raii::PhysicalDevice& GetPhysicalHandle() const;
     [[nodiscard]] const std::set<VulkanQueue*>& GetOperatingQueues() const;
-    [[nodiscard]] bool TryGetQueue(RHLPipeline pipeline, VulkanQueue*& vulkanQueue) const;
+    [[nodiscard]] bool TryGetQueue(VulkanRHLPipeline pipeline, VulkanQueue*& vulkanQueue) const;
     [[nodiscard]] IVulkanDeviceMemoryProvider* GetMemoryProvider() const;
     [[nodiscard]] VulkanWorkAllocatorPool* GetWorkAllocatorPool() const;
     [[nodiscard]] vk::PhysicalDeviceProperties GetProperties() const;
@@ -122,7 +120,7 @@ private:
     vk::raii::PhysicalDevice m_physicalDevice = nullptr;
     vk::raii::Device m_handle = nullptr;
 
-    std::unordered_map<RHLPipeline, VulkanQueue*> m_deviceQueues;
+    std::unordered_map<VulkanRHLPipeline, VulkanQueue*> m_deviceQueues;
     std::unordered_map<VulkanDeviceFeatureType, VulkanDeviceFeature> m_features;
 
     IVulkanDeviceMemoryProvider* m_memoryProvider = nullptr;
@@ -142,10 +140,10 @@ private:
 
     std::array<std::array<VulkanRHLFormatInfo, VulkanFormatFeatureProviderType::ProviderCount>, VulkanRHLFormat::F_Count> m_formatsInfo{};
 
-    [[nodiscard]] static bool IsQueueFamilySuitable(RHLPipeline pipeline, vk::QueueFlags queueFamilyFlags);
-    QueueInitializeInfo InitializeDeviceQueues(RHLPipeline requestedPipelines);
+    [[nodiscard]] static bool IsQueueFamilySuitable(VulkanRHLPipeline pipeline, vk::QueueFlags queueFamilyFlags);
+    QueueInitializeInfo InitializeDeviceQueues(VulkanRHLPipeline requestedPipelines);
     [[nodiscard]] Photon::Result ObtainQueues(std::unordered_map<uint32_t, uint32_t>&& queueFamilyRequestProperties,
-        std::unordered_map<RHLPipeline, uint32_t>&& queueFamilyRequestInfo);
+        std::unordered_map<VulkanRHLPipeline, uint32_t>&& queueFamilyRequestInfo);
 
     [[nodiscard]] VulkanDeviceFeaturesAssembleData AssembleDeviceFeatures(const std::vector<VulkanDeviceFeature>& requestedFeatures);
     VulkanFeatureNative ResolveFeature(VulkanDeviceFeatureType featureType,
@@ -161,7 +159,7 @@ private:
     void InitializeCacheProviders();
     void InitializeDescriptorAllocators();
 
-    void QueryFormatFeaturesInfo(VulkanRHLFormat rhlFormat);
+    void QueryFormatInfo(VulkanRHLFormat rhlFormat);
     void AssembleFormatsInfo();
 
     [[nodiscard]] static VulkanFormatFeatureProviderType GetFormatProviderTypeFromTiling(VulkanResourceTilingType tiling);

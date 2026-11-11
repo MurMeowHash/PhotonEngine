@@ -50,7 +50,7 @@ bool ForwardViewport::BeginRendering(VulkanRHLCommandBufferImmediate* rhlCommand
 }
 
 void ForwardViewport::EndRendering(VulkanRHLCommandBufferImmediate* rhlCommandBuffer) {
-    rhlCommandBuffer->Transition({m_vulkanRHLViewport->GetBackBuffer(), RHLPipeline::Graphics,
-        RHLPipelineUsage::Unknown, RHLPipeline::Graphics, RHLPipelineUsage::Present});
+    rhlCommandBuffer->Transition({m_vulkanRHLViewport->GetBackBuffer(), VulkanRHLPipeline::Graphics,
+        VulkanRHLPipelineUsage::AutoUniform, VulkanRHLPipeline::Graphics, VulkanRHLPipelineUsage::Present});
     rhlCommandBuffer->EndRenderingViewport(m_vulkanRHLViewport);
 }

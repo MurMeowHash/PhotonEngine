@@ -121,7 +121,7 @@ target_sources(VulkanRHLModule
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/Resources/VulkanImageView.h
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/Resources/VulkanImageViewDescriptor.h
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/Resources/VulkanImageViewCache.h
-            ${CMAKE_CURRENT_SOURCE_DIR}/Public/Resources/VulkanResource.h
+        ${CMAKE_CURRENT_SOURCE_DIR}/Public/Resources/VulkanRHLResource.h
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/Resources/VulkanResourceTransition.h
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/Resources/VulkanRHLBuffer.h
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/Resources/VulkanBuffer.h
@@ -135,6 +135,8 @@ target_sources(VulkanRHLModule
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/Resources/VulkanBufferChunk.h
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/Resources/ShaderUniformStruct.h
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/Resources/VulkanRHLFormat.h
+            ${CMAKE_CURRENT_SOURCE_DIR}/Public/Resources/VulkanRHLTextureWrite.h
+            ${CMAKE_CURRENT_SOURCE_DIR}/Public/Resources/VulkanResourceUtils.h
 
         ## Viewport
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/Viewport/VulkanSwapChain.h
@@ -240,7 +242,7 @@ target_sources(VulkanRHLModule
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/Resources/VulkanRHLTexture.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/Resources/VulkanImageView.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/Resources/VulkanImageViewCache.cpp
-            ${CMAKE_CURRENT_SOURCE_DIR}/Private/Resources/VulkanResource.cpp
+        ${CMAKE_CURRENT_SOURCE_DIR}/Private/Resources/VulkanRHLResource.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/Resources/VulkanResourceTransition.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/Resources/VulkanRHLBuffer.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/Resources/VulkanBuffer.cpp

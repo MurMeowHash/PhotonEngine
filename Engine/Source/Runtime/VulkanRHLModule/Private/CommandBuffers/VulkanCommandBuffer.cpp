@@ -1,6 +1,6 @@
 #include "../../Public/CommandBuffers/VulkanCommandBuffer.h"
 #include "Device/VulkanDevice.h"
-#include "Resources/VulkanResource.h"
+#include "Resources/VulkanRHLResource.h"
 
 VulkanCommandBuffer * VulkanCommandBuffer::Create(const VulkanCommandBufferCreateInfo &createInfo, InOutCreateParams<Photon::Result> *inOutCreateParams) {
     vk::CommandBufferAllocateInfo allocateInfo{};
@@ -57,9 +57,16 @@ void VulkanCommandBuffer::Reset() {
 
 void VulkanCommandBuffer::ExecutePipelineBarrier(VulkanPipelineBarrier&& pipelineBarrier) const {
     VulkanTransitionInfo transitionInfo = pipelineBarrier.PackTransitionInfo();
-    m_handle.pipelineBarrier2(transitionInfo.m_dependencyInfo);
-    for (VulkanResource* rhlResource : transitionInfo.m_pendingResources)
-        rhlResource->CommitPendingTransitionScope();
+
+    if (transitionInfo.m_bufferMemoryBarriers.empty() && transitionInfo.m_imageMemoryBarriers.empty())
+        return;
+
+    vk::DependencyInfo dependencyInfo{};
+    dependencyInfo.bufferMemoryBarrierCount = transitionInfo.m_bufferMemoryBarriers.size();
+    dependencyInfo.pBufferMemoryBarriers = transitionInfo.m_bufferMemoryBarriers.data();
+    dependencyInfo.imageMemoryBarrierCount = transitionInfo.m_imageMemoryBarriers.size();
+    dependencyInfo.pImageMemoryBarriers = transitionInfo.m_imageMemoryBarriers.data();
+    m_handle.pipelineBarrier2(dependencyInfo);
 }
 
 void VulkanCommandBuffer::CopyBuffer(const VulkanBufferSlice& srcBuffer, const VulkanBufferSlice& dstBuffer) const {

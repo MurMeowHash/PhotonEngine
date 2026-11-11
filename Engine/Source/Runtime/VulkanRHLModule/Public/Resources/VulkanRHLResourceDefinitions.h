@@ -3,6 +3,7 @@
 #include <cstdint>
 #include <vulkan/vulkan.hpp>
 #include "VulkanRHLFormat.h"
+#include "CoreUtils.h"
 
 #define VULKAN_RHL_MAX_GLOBAL_UNIFORM_BINDINGS 255
 
@@ -40,4 +41,26 @@ enum class VulkanRHLTextureUsage : uint32_t {
 enum class VulkanResourceTilingType : uint32_t {
     Linear = static_cast<uint32_t>(vk::ImageTiling::eLinear),
     Optimal = static_cast<uint32_t>(vk::ImageTiling::eOptimal),
+};
+
+struct VulkanTransitionTranslateData {
+    vk::PipelineStageFlags2 m_pipelineStage;
+    vk::AccessFlags2 m_access;
+    vk::ImageLayout m_imageLayout;
+};
+
+struct VulkanTransitionScope {
+    vk::PipelineStageFlags2 m_pipelineStage;
+    vk::AccessFlags2 m_access;
+    uint32_t m_queueFamily;
+    vk::ImageLayout m_imageLayout;
+
+    VulkanTransitionScope() = default;
+    VulkanTransitionScope(vk::PipelineStageFlags2 pipelineStage, vk::AccessFlags2 access, uint32_t queueFamily = vk::QueueFamilyIgnored,
+        vk::ImageLayout imageLayout = vk::ImageLayout::eUndefined) : m_pipelineStage(pipelineStage), m_access(access),
+    m_queueFamily(queueFamily), m_imageLayout(imageLayout) {}
+
+    explicit VulkanTransitionScope(const VulkanTransitionTranslateData& translateData, uint32_t queueFamily = vk::QueueFamilyIgnored)
+    : m_pipelineStage(translateData.m_pipelineStage), m_access(translateData.m_access), m_queueFamily(queueFamily),
+    m_imageLayout(translateData.m_imageLayout) { }
 };

@@ -1,65 +1,87 @@
 #include "../../Public/Synchronization/VulkanPipelineBarrier.h"
 #include "Resources/VulkanBuffer.h"
 #include "Resources/VulkanRHLTexture.h"
+#include "Resources/VulkanResourceUtils.h"
+#include "CoreUtils.h"
 
-void VulkanPipelineBarrier::TransitionImage(VulkanRHLTexture *vulkanImage, const VulkanPipelineImageTransitionScope &srcScope,
-    const VulkanPipelineImageTransitionScope &destScope, const vk::ImageSubresourceRange& subresourceRange) {
+void VulkanPipelineBarrier::TransitionImage(VulkanRHLTexture* vulkanImage, const VulkanTransitionScope& srcScope,
+        const VulkanTransitionScope& dstScope, const vk::ImageSubresourceRange* subresourceRange, VulkanPipelineImageBarrierFlags flags) {
     vk::ImageMemoryBarrier2 imageMemoryBarrier{};
-    imageMemoryBarrier.srcStageMask = srcScope.m_stage;
+    imageMemoryBarrier.srcStageMask = srcScope.m_pipelineStage;
     imageMemoryBarrier.srcAccessMask = srcScope.m_access;
-    imageMemoryBarrier.dstStageMask = destScope.m_stage;
-    imageMemoryBarrier.dstAccessMask = destScope.m_access;
-    imageMemoryBarrier.oldLayout = srcScope.m_layout;
-    imageMemoryBarrier.newLayout = destScope.m_layout;
+    imageMemoryBarrier.dstStageMask = dstScope.m_pipelineStage;
+    imageMemoryBarrier.dstAccessMask = dstScope.m_access;
+    imageMemoryBarrier.oldLayout = IS_FLAG_SET(flags, VulkanPipelineImageBarrierFlags::DiscardContent) ? vk::ImageLayout::eUndefined : srcScope.m_imageLayout;
+    imageMemoryBarrier.newLayout = dstScope.m_imageLayout;
     imageMemoryBarrier.srcQueueFamilyIndex = srcScope.m_queueFamily;
-    imageMemoryBarrier.dstQueueFamilyIndex = destScope.m_queueFamily;
+    imageMemoryBarrier.dstQueueFamilyIndex = dstScope.m_queueFamily;
     imageMemoryBarrier.image = vulkanImage->GetHandle();
-    imageMemoryBarrier.subresourceRange = subresourceRange;
+
+    if (subresourceRange != nullptr)
+        imageMemoryBarrier.subresourceRange = *subresourceRange;
+    else
+        imageMemoryBarrier.subresourceRange = vulkanImage->GetDefaultImageView()->GetSubresourceRange();
+
     m_imageMemoryBarriers.emplace_back(imageMemoryBarrier);
-    AddImageTransitionTracking(vulkanImage, destScope);
 }
 
-void VulkanPipelineBarrier::TransitionBuffer(VulkanBuffer *vulkanBuffer,const VulkanPipelineBufferTransitionScope &srcScope,
-    const VulkanPipelineBufferTransitionScope &destScope, vk::DeviceSize offset, vk::DeviceSize size) {
+void VulkanPipelineBarrier::TransitionImage(VulkanRHLTexture *vulkanImage, VulkanRHLPipelineUsage srcUsage,
+    vk::ImageLayout dstLayout, const vk::ImageSubresourceRange *subresourceRange, VulkanPipelineImageBarrierFlags flags) {
+    TransitionImage(
+        vulkanImage,
+        VulkanTransitionScope(Vulkan::TranslatePipelineUsageToTransitionScope(srcUsage, true)),
+        VulkanTransitionScope(Vulkan::DeduceTransitionDataFromLayout(dstLayout)),
+        subresourceRange,
+        flags
+        );
+}
+
+void VulkanPipelineBarrier::TransitionImage(VulkanRHLTexture *vulkanImage, vk::ImageLayout srcLayout,
+    VulkanRHLPipelineUsage dstUsage, const vk::ImageSubresourceRange *subresourceRange, VulkanPipelineImageBarrierFlags flags) {
+    TransitionImage(
+        vulkanImage,
+        VulkanTransitionScope(Vulkan::DeduceTransitionDataFromLayout(srcLayout)),
+        VulkanTransitionScope(Vulkan::TranslatePipelineUsageToTransitionScope(dstUsage, false)),
+        subresourceRange,
+        flags
+        );
+}
+
+void VulkanPipelineBarrier::TransitionBuffer(VulkanBuffer* vulkanBuffer, const VulkanTransitionScope& srcScope,
+                                             const VulkanTransitionScope& dstScope, vk::DeviceSize offset, vk::DeviceSize size) {
     vk::BufferMemoryBarrier2 bufferMemoryBarrier{};
-    bufferMemoryBarrier.srcStageMask = srcScope.m_stage;
+    bufferMemoryBarrier.srcStageMask = srcScope.m_pipelineStage;
     bufferMemoryBarrier.srcAccessMask = srcScope.m_access;
-    bufferMemoryBarrier.dstStageMask = destScope.m_stage;
-    bufferMemoryBarrier.dstAccessMask = destScope.m_access;
+    bufferMemoryBarrier.dstStageMask = dstScope.m_pipelineStage;
+    bufferMemoryBarrier.dstAccessMask = dstScope.m_access;
     bufferMemoryBarrier.srcQueueFamilyIndex = srcScope.m_queueFamily;
-    bufferMemoryBarrier.dstQueueFamilyIndex = destScope.m_queueFamily;
+    bufferMemoryBarrier.dstQueueFamilyIndex = dstScope.m_queueFamily;
     bufferMemoryBarrier.buffer = vulkanBuffer->GetHandle();
     bufferMemoryBarrier.offset = offset;
     bufferMemoryBarrier.size = size;
     m_bufferMemoryBarriers.emplace_back(bufferMemoryBarrier);
-    AddBufferTransitionTracking(vulkanBuffer, destScope);
+}
+
+void VulkanPipelineBarrier::TransitionBuffer(VulkanBuffer *vulkanBuffer, const VulkanTransitionScope &srcScope,
+    VulkanRHLBufferUsage dstUsage, vk::DeviceSize offset, vk::DeviceSize size) {
+    TransitionBuffer(
+        vulkanBuffer,
+        srcScope,
+        VulkanTransitionScope(Vulkan::DeduceTransitionDataFromBufferUsage(dstUsage)),
+        offset,
+        size
+        );
 }
 
 VulkanTransitionInfo VulkanPipelineBarrier::PackTransitionInfo() {
     VulkanTransitionInfo transitionInfo{};
     transitionInfo.m_imageMemoryBarriers = std::move(m_imageMemoryBarriers);
-    transitionInfo.m_pendingResources = std::move(m_pendingResources);
     transitionInfo.m_bufferMemoryBarriers = std::move(m_bufferMemoryBarriers);
-    transitionInfo.m_dependencyInfo.imageMemoryBarrierCount = transitionInfo.m_imageMemoryBarriers.size();
-    transitionInfo.m_dependencyInfo.pImageMemoryBarriers = transitionInfo.m_imageMemoryBarriers.data();
-    transitionInfo.m_dependencyInfo.bufferMemoryBarrierCount = transitionInfo.m_bufferMemoryBarriers.size();
-    transitionInfo.m_dependencyInfo.pBufferMemoryBarriers = transitionInfo.m_bufferMemoryBarriers.data();
-
     Reset();
     return transitionInfo;
 }
 
 void VulkanPipelineBarrier::Reset() {
     m_imageMemoryBarriers.clear();
-    m_pendingResources.clear();
-}
-
-void VulkanPipelineBarrier::AddImageTransitionTracking(VulkanRHLTexture *rhlTexture, const VulkanPipelineImageTransitionScope &destScope) {
-    m_pendingResources.emplace_back(rhlTexture);
-    rhlTexture->TrackLastTransitionScope(destScope);
-}
-
-void VulkanPipelineBarrier::AddBufferTransitionTracking(VulkanBuffer *buffer, const VulkanPipelineBufferTransitionScope &destScope) {
-    m_pendingResources.emplace_back(buffer);
-    buffer->TrackLastTransitionScope(destScope);
+    m_bufferMemoryBarriers.clear();
 }

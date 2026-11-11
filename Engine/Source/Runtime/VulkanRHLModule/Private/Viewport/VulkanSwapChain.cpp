@@ -3,6 +3,8 @@
 #include "Synchronization/VulkanBinarySemaphore.h"
 #include "Viewport/VulkanSurface.h"
 #include "VulkanUtils.h"
+#include "Resources/VulkanResourceUtils.h"
+#include "VulkanDefinitions.h"
 
 VulkanSwapChain::~VulkanSwapChain() {
     m_vulkanDevice->WaitIdle();
@@ -36,11 +38,19 @@ VulkanSwapChain* VulkanSwapChain::Create(const VulkanSwapChainCreateInfo &create
         return nullptr;
     }
 
+    vk::ImageUsageFlags imageRequiredUsage = Vulkan::GetRequiredImageUsage();
+    if ((surfaceProperties.value.supportedUsageFlags & imageRequiredUsage) != imageRequiredUsage) {
+        Photon::PushResult(Photon::Result::UnknownFailure, inOutCreateParams);
+        return nullptr;
+    }
+
+    const uint32_t layersCount = 1u;
+
     swapChainCreateInfo.imageFormat = surfaceFormat.format;
     swapChainCreateInfo.imageColorSpace = surfaceFormat.colorSpace;
     swapChainCreateInfo.imageExtent = GetClampedExtents(createInfo.m_width, createInfo.m_height, surfaceProperties.value);
-    swapChainCreateInfo.imageArrayLayers = 1;
-    swapChainCreateInfo.imageUsage = vk::ImageUsageFlagBits::eColorAttachment;
+    swapChainCreateInfo.imageArrayLayers = layersCount;
+    swapChainCreateInfo.imageUsage = imageRequiredUsage | vk::ImageUsageFlagBits::eColorAttachment;
     swapChainCreateInfo.imageSharingMode = vk::SharingMode::eExclusive;
     swapChainCreateInfo.preTransform = surfaceProperties->currentTransform;
     swapChainCreateInfo.compositeAlpha = vk::CompositeAlphaFlagBitsKHR::eOpaque;
@@ -68,7 +78,7 @@ VulkanSwapChain* VulkanSwapChain::Create(const VulkanSwapChainCreateInfo &create
     instance->m_format = createInfo.m_format;
     instance->m_vulkanDevice = createInfo.m_vulkanDevice;
     instance->m_presentQueue = presentQueue;
-    Photon::Result imageRetrieveResult = instance->RetrieveImages(createInfo.m_width, createInfo.m_height);
+    Photon::Result imageRetrieveResult = instance->RetrieveImages(createInfo.m_width, createInfo.m_height, layersCount);
     Photon::PushResult(imageRetrieveResult, inOutCreateParams);
     return instance;
 }
@@ -124,7 +134,7 @@ VulkanSwapChainState VulkanSwapChain::Present(uint32_t imageIndex, const std::sh
     return ResolveSwapChainStateByVulkanResult(presentResult);
 }
 
-Photon::Result VulkanSwapChain::RetrieveImages(uint32_t swapWidth, uint32_t swapHeight) {
+Photon::Result VulkanSwapChain::RetrieveImages(uint32_t swapWidth, uint32_t swapHeight, uint32_t layersCount) {
     vk::ResultValue<std::vector<vk::Image>> imageRetrieveResult = m_vulkanDevice->GetRawHandle().getSwapchainImagesKHR(m_handle);
     if (imageRetrieveResult.result != vk::Result::eSuccess)
         return Photon::Result::UnknownFailure;
@@ -135,9 +145,10 @@ Photon::Result VulkanSwapChain::RetrieveImages(uint32_t swapWidth, uint32_t swap
     createInfo.m_format = m_format;
     createInfo.m_type = VulkanRHLTextureType::e2D;
     createInfo.m_usage = VulkanRHLTextureUsage::RenderTarget;
-    createInfo.m_width = swapWidth;
-    createInfo.m_height = swapHeight;
-    createInfo.m_depth = 1;
+    createInfo.m_extent = glm::u32vec3(swapWidth, swapHeight, 1);
+    createInfo.m_mipCount = 1;
+    createInfo.m_layersCount = layersCount;
+    createInfo.m_initialPipelineUsage = VulkanRHLPipelineUsage::RenderTarget;
 
     for (vk::Image rawImage: imageRetrieveResult.value) {
         createInfo.m_imageHandle = rawImage;
@@ -217,7 +228,7 @@ Photon::Result VulkanSwapChain::TryRetrievePresentQueue(VulkanDevice *device, Vu
     // Graphics queue does not guarantee present support
     // Works for now but in the future present queue should be initialized in device and have separate context with commands
     VulkanQueue* gfxQueue;
-    if (!device->TryGetQueue(RHLPipeline::Graphics, gfxQueue))
+    if (!device->TryGetQueue(VulkanRHLPipeline::Graphics, gfxQueue))
         return Photon::Result::UnknownFailure;
 
     vk::ResultValue<vk::Bool32> presentSupport = device->GetPhysicalHandle().getSurfaceSupportKHR(gfxQueue->GetQueueFamilyIndex(), *surface->GetHandle());

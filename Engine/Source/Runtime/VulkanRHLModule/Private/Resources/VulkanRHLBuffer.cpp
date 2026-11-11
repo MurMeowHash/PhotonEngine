@@ -30,7 +30,8 @@ void* VulkanRHLBuffer::BeginWrite(VulkanRHLCommandWorkContext *workContext, uint
         m_vulkanDevice,
         &m_activeBufferAllocation,
         workContext,
-        m_bufferSliceAllocationFunc
+        m_bufferSliceAllocationFunc,
+        m_usage
     };
 
     return m_bufferUpdateStrategy->BeginWrite(updateContext, writeOffset, writeSize);
@@ -41,7 +42,8 @@ void VulkanRHLBuffer::EndWrite(VulkanRHLCommandWorkContext *workContext) {
         m_vulkanDevice,
         &m_activeBufferAllocation,
         workContext,
-        m_bufferSliceAllocationFunc
+        m_bufferSliceAllocationFunc,
+        m_usage
     };
 
     m_bufferUpdateStrategy->EndWrite(updateContext);

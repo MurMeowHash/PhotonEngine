@@ -5,13 +5,17 @@
 #include "CoreGlobals.h"
 #include "FactoryGlobals.h"
 #include "Resources/VulkanImageViewCache.h"
-#include "VulkanResource.h"
-#include "Resources/VulkanResourceTransition.h"
 #include "VulkanRHLResourceDefinitions.h"
 #include "VulkanRHLFormat.h"
 #include "Memory/IVulkanDeviceMemoryProvider.h"
+#include <glm/glm.hpp>
+#include <numeric>
+#include "VulkanRHLTextureWrite.h"
+#include "VulkanRHLResource.h"
 
 class VulkanDevice;
+class VulkanRHLCommandWorkContext;
+class VulkanCommandBuffer;
 
 struct VulkanExternalImageCreateInfo {
     VulkanDevice* m_vulkanDevice;
@@ -19,18 +23,20 @@ struct VulkanExternalImageCreateInfo {
     VulkanRHLFormat m_format;
     VulkanRHLTextureType m_type;
     VulkanRHLTextureUsage m_usage;
-    uint32_t m_width;
-    uint32_t m_height;
-    uint32_t m_depth;
+    glm::u32vec3 m_extent;
+    uint32_t m_mipCount;
+    uint32_t m_layersCount;
+    VulkanRHLPipelineUsage m_initialPipelineUsage;
 };
 
 struct RHLTextureCreateInfo {
     VulkanRHLTextureType m_type;
     VulkanRHLFormat m_format;
     VulkanRHLTextureUsage m_usage;
-    uint32_t m_width;
-    uint32_t m_height;
-    uint32_t m_depth;
+    glm::u32vec3 m_extent;
+    uint32_t m_mipCount;
+    uint32_t m_layersCount;
+    VulkanRHLPipelineUsage m_initialPipelineUsage;
 };
 
 struct VulkanRHLTextureCreateInfo {
@@ -38,10 +44,9 @@ struct VulkanRHLTextureCreateInfo {
     RHLTextureCreateInfo m_rhlInfo;
 };
 
-class VulkanRHLTexture : public VulkanResource {
+class VulkanRHLTexture : public VulkanRHLResource {
 public:
-    [[nodiscard]] bool IsDedicated() const override;
-    void CommitPendingTransitionScope() override;
+    void TrackUniformPipelineUsage(VulkanRHLPipelineUsage uniformPipelineUsage) final override;
 
 public:
     ~VulkanRHLTexture() override;
@@ -52,11 +57,10 @@ public:
     [[nodiscard]] vk::Image GetHandle() const;
     [[nodiscard]] VulkanImageView* GetDefaultImageView() const;
     [[nodiscard]] VulkanRHLFormat GetFormat() const;
-    [[nodiscard]] uint32_t GetWidth() const;
-    [[nodiscard]] uint32_t GetHeight() const;
-    [[nodiscard]] uint32_t GetDepth() const;
-    void TrackLastTransitionScope(const VulkanPipelineImageTransitionScope& transitionScope);
-    [[nodiscard]] vk::ImageLayout GetLastLayout() const;
+    [[nodiscard]] glm::u32vec3 GetExtent() const;
+
+    VulkanRHLTextureWrite BeginWrite(VulkanRHLCommandWorkContext* workContext, const VulkanRHLTextureWriteInfo& writeInfo);
+    void EndWrite(VulkanRHLCommandWorkContext* workContext, const VulkanRHLTextureWriteInfo& writeInfo);
 private:
     VulkanDevice* m_vulkanDevice = nullptr;
 
@@ -65,20 +69,28 @@ private:
     VulkanRHLFormat m_format{};
     VulkanRHLTextureType m_type{};
     VulkanResourceTilingType m_tilingType{};
-    uint32_t m_width{};
-    uint32_t m_height{};
-    uint32_t m_depth{};
+    glm::u32vec3 m_extent;
+    uint32_t m_mipCount{};
+    uint32_t m_layersCount{};
+    VulkanRHLPipelineUsage m_initialPipelineUsage{};
 
     VulkanDeviceMemoryAllocation m_activeAllocation{};
     VulkanImageViewCache* m_imageViewCache = nullptr;
     VulkanImageView* m_defaultImageView = nullptr;
+    VulkanRHLFormatInfo m_formatInfo{};
 
-    vk::ImageLayout m_lastTransitionLayout{};
-    VulkanPipelineImageTransitionScope m_pendingTransitionScope{};
+    VulkanRHLTexturePendingWrite m_pendingWrite{};
 
     void CreateImageViewCache();
     void PoolDefaultImageView(vk::Format vulkanFormat);
     [[nodiscard]] vk::ImageViewType GetDefaultImageViewType() const;
 
     [[nodiscard]] bool AllocateImageMemory();
+
+    [[nodiscard]] uint64_t GetMipAlignment() const {
+        return std::lcm(4, m_formatInfo.m_blockSize);
+    }
+
+    [[nodiscard]] bool CheckMipWriteInBounds(uint32_t baseMip, uint32_t mipCount) const;
+    [[nodiscard]] bool CheckLayerWriteInBounds(uint32_t baseLayer, uint32_t layersCount) const;
 };

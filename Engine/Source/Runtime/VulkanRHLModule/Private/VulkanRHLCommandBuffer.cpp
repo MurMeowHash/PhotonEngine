@@ -89,7 +89,7 @@ void VulkanRHLCommandBuffer::AddCommandWorkContext(VulkanRHLCommandWorkContext *
     m_commandWorkContexts[workContext->GetRHLPipeline()] = workContext;
 }
 
-VulkanRHLCommandWorkContext* VulkanRHLCommandBuffer::GetCommandWorkContext(RHLPipeline pipeline) const {
+VulkanRHLCommandWorkContext* VulkanRHLCommandBuffer::GetCommandWorkContext(VulkanRHLPipeline pipeline) const {
     auto workContextIterator = m_commandWorkContexts.find(pipeline);
     if (workContextIterator == m_commandWorkContexts.end())
         return nullptr;

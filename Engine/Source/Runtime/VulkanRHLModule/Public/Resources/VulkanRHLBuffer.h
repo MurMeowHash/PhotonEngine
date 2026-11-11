@@ -7,6 +7,7 @@
 #include "VulkanBuffer.h"
 #include "VulkanBufferAllocator.h"
 #include "BufferUpdateStrategy/IVulkanRHLBufferUpdateStrategy.h"
+#include "VulkanRHLResource.h"
 
 class VulkanDevice;
 class VulkanRHLCommandWorkContext;
@@ -23,9 +24,9 @@ struct VulkanRHLBufferCreateInfo {
     RHLBufferCreateInfo m_rhlInfo;
 };
 
-class VulkanRHLBuffer {
+class VulkanRHLBuffer : public VulkanRHLResource {
 public:
-    ~VulkanRHLBuffer();
+    ~VulkanRHLBuffer() override;
     static VulkanRHLBuffer* Create(const VulkanRHLBufferCreateInfo& createInfo,
         InOutCreateParams<Photon::Result>* inOutCreateParams = nullptr);
     void* BeginWrite(VulkanRHLCommandWorkContext* workContext, uint64_t writeOffset, uint64_t writeSize);

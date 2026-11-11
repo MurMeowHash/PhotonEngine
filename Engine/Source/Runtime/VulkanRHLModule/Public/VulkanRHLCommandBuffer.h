@@ -4,6 +4,7 @@
 #include "CoreGlobals.h"
 #include "FactoryGlobals.h"
 #include <unordered_map>
+#include "VulkanDefinitions.h"
 
 class VulkanRHLViewport;
 class VulkanRHLTexture;
@@ -16,10 +17,10 @@ struct VulkanRHLCommandBufferCreateInfo {
 
 struct VulkanRHLTextureTransition {
     VulkanRHLTexture* m_rhlTexture;
-    RHLPipeline m_srcPipeline;
-    RHLPipelineUsage m_srcPipelineUsage;
-    RHLPipeline m_destPipeline;
-    RHLPipelineUsage m_destPipelineUsage;
+    VulkanRHLPipeline m_srcPipeline;
+    VulkanRHLPipelineUsage m_srcPipelineUsage;
+    VulkanRHLPipeline m_destPipeline;
+    VulkanRHLPipelineUsage m_destPipelineUsage;
 };
 
 class VulkanRHLCommandBuffer {
@@ -66,9 +67,9 @@ public:
     void SetGlobalUniformBuffer(VulkanRHLUniformBuffer* rhlUniformBuffer);
 protected:
     VulkanRHLGraphicsWorkContext* m_rhlGraphicsWorkContext = nullptr;
-    std::unordered_map<RHLPipeline, VulkanRHLCommandWorkContext*> m_commandWorkContexts;
+    std::unordered_map<VulkanRHLPipeline, VulkanRHLCommandWorkContext*> m_commandWorkContexts;
 
 private:
     void AddCommandWorkContext(VulkanRHLCommandWorkContext* workContext);
-    [[nodiscard]] VulkanRHLCommandWorkContext* GetCommandWorkContext(RHLPipeline pipeline) const;
+    [[nodiscard]] VulkanRHLCommandWorkContext* GetCommandWorkContext(VulkanRHLPipeline pipeline) const;
 };

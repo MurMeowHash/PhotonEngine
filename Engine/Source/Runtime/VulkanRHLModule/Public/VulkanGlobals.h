@@ -27,21 +27,6 @@ namespace Photon::Vulkan {
         RenderingOnly = 1u << 1,
     };
 
-    enum class RHLPipeline : uint32_t {
-        None = 0,
-        Graphics = 1u << 0,
-        DedicatedCompute = 1u << 1,
-        DedicatedTransfer = 1u << 2,
-    };
-
-    enum class RHLPipelineUsage {
-        DontCare = 0,
-        Unknown = 1,
-        RenderTarget = 2,
-        Present = 3,
-        DepthTarget = 4,
-    };
-
     enum class RHLPrimitiveType {
         None = 0,
         Triangle = 1,

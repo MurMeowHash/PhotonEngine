@@ -2,6 +2,7 @@
 
 #include "IFunc.h"
 #include <cstdint>
+#include "Resources/VulkanRHLResourceDefinitions.h"
 
 class VulkanRHLCommandWorkContext;
 class VulkanDevice;
@@ -12,6 +13,7 @@ struct VulkanRHLBufferUpdateContext {
     VulkanBufferSliceAllocation* m_bufferAllocation;
     VulkanRHLCommandWorkContext* m_workContext;
     const IFunc<VulkanBufferSliceAllocation>& m_allocateFunc;
+    VulkanRHLBufferUsage m_bufferUsage;
 };
 
 class IVulkanRHLBufferUpdateStrategy {

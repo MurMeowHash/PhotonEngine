@@ -2,14 +2,6 @@
 #include "Device/VulkanDevice.h"
 #include "Memory/VulkanMemoryCommon.h"
 
-bool VulkanBuffer::IsDedicated() const {
-    return m_allocation.m_memory.IsDedicated();
-}
-
-void VulkanBuffer::CommitPendingTransitionScope() {
-    CommitResourceTransitionScope(m_pendingTransitionScope);
-}
-
 VulkanBuffer::~VulkanBuffer() {
     m_vulkanDevice->GetMemoryProvider()->FreeMemory(m_allocation);
 }
@@ -36,10 +28,6 @@ VulkanBuffer* VulkanBuffer::Create(const VulkanBufferCreateInfo &createInfo, InO
 
 vk::Buffer VulkanBuffer::GetHandle() const {
     return *m_handle;
-}
-
-void VulkanBuffer::TrackLastTransitionScope(const VulkanPipelineBufferTransitionScope &transitionScope) {
-    m_pendingTransitionScope = transitionScope;
 }
 
 Photon::Result VulkanBuffer::WriteData(void *data, vk::DeviceSize dataSize) {

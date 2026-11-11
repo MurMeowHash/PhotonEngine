@@ -5,7 +5,6 @@
 #include "Memory.h"
 #include "CoreGlobals.h"
 #include "FactoryGlobals.h"
-#include "VulkanResource.h"
 #include "Memory/IVulkanDeviceMemoryProvider.h"
 #include "VulkanResourceTransition.h"
 
@@ -21,25 +20,18 @@ struct VulkanBufferCreateInfo {
     DedicatedMemoryRequirementsFlags m_dedicatedRequirements;
 };
 
-class VulkanBuffer : public VulkanResource {
+class VulkanBuffer {
 public:
-    [[nodiscard]] bool IsDedicated() const override;
-    void CommitPendingTransitionScope() override;
-
-public:
-    ~VulkanBuffer() override;
+    ~VulkanBuffer();
     static VulkanBuffer* Create(const VulkanBufferCreateInfo& createInfo, InOutCreateParams<Photon::Result>* inOutCreateParams = nullptr);
 
     [[nodiscard]] vk::Buffer GetHandle() const;
-    void TrackLastTransitionScope(const VulkanPipelineBufferTransitionScope& transitionScope);
     Photon::Result WriteData(void* data, vk::DeviceSize dataSize);
     [[nodiscard]] void* GetDataWriteDest() const;
 private:
     vk::raii::Buffer m_handle = nullptr;
     VulkanDevice* m_vulkanDevice = nullptr;
     VulkanDeviceMemoryAllocation m_allocation;
-
-    VulkanPipelineBufferTransitionScope m_pendingTransitionScope{};
 
     [[nodiscard]] Photon::Result AllocateBufferMemory(vk::MemoryPropertyFlags memoryPropertyFlags, DedicatedMemoryRequirementsFlags dedicatedRequirements);
 };

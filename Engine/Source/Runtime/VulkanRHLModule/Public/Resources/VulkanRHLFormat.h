@@ -38,6 +38,7 @@ struct VulkanRHLStaticFormatInfo {
 struct VulkanRHLFormatInfo {
     const VulkanRHLStaticFormatInfo* m_staticInfo = nullptr;
     vk::Format m_nativeFormat = vk::Format::eUndefined;
+    uint32_t m_blockSize{};
     VulkanRHLFormatFeatures m_features = VulkanRHLFormatFeatures::None;
     bool m_supported = false;
 

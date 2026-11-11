@@ -1,29 +1,29 @@
 #include "../Public/Resources/VulkanResourceTransition.h"
-
 #include "Device/VulkanDevice.h"
 #include "Resources/VulkanRHLTexture.h"
 #include "Synchronization/VulkanBinarySemaphore.h"
+#include "Resources/VulkanResourceUtils.h"
 
-VulkanRHLResourceTransitionRequestBatch::VulkanRHLResourceTransitionRequestBatch(RHLPipeline srcPipeline, RHLPipeline destPipeline)
+VulkanRHLResourceTransitionRequestBatch::VulkanRHLResourceTransitionRequestBatch(VulkanRHLPipeline srcPipeline, VulkanRHLPipeline destPipeline)
 : m_srcPipeline(srcPipeline), m_destPipeline(destPipeline) { }
 
 void VulkanRHLResourceTransitionRequestBatch::AddTextureTransitionRequest(VulkanRHLTextureTransitionRequest &&textureRequest) {
-    m_textureTransitionRequests.emplace_back(std::move(textureRequest));
+    m_textureTransitionRequests.emplace_back(textureRequest);
 }
 
 const std::vector<VulkanRHLTextureTransitionRequest> & VulkanRHLResourceTransitionRequestBatch::GetTextureTransitionRequests() const {
     return m_textureTransitionRequests;
 }
 
-RHLPipeline VulkanRHLResourceTransitionRequestBatch::GetSrcPipeline() const {
+VulkanRHLPipeline VulkanRHLResourceTransitionRequestBatch::GetSrcPipeline() const {
     return m_srcPipeline;
 }
 
-RHLPipeline VulkanRHLResourceTransitionRequestBatch::GetDestPipeline() const {
+VulkanRHLPipeline VulkanRHLResourceTransitionRequestBatch::GetDestPipeline() const {
     return m_destPipeline;
 }
 
-VulkanRHLPendingTransition::VulkanRHLPendingTransition(VulkanDevice *vulkanDevice, RHLPipeline srcPipeline, RHLPipeline destPipeline)
+VulkanRHLPendingTransition::VulkanRHLPendingTransition(VulkanDevice *vulkanDevice, VulkanRHLPipeline srcPipeline, VulkanRHLPipeline destPipeline)
 : m_vulkanDevice(vulkanDevice), m_srcPipeline(srcPipeline), m_destPipeline(destPipeline) {
     m_srcVulkanQueue = GetVulkanQueueByRHLPipeline(srcPipeline);
     m_destVulkanQueue = GetVulkanQueueByRHLPipeline(destPipeline);
@@ -35,9 +35,8 @@ VulkanRHLPendingTransition::VulkanRHLPendingTransition(VulkanDevice *vulkanDevic
 void VulkanRHLPendingTransition::CreateTexturePendingTransition(const VulkanRHLTextureTransitionRequest &textureRequest) {
     VulkanImagePendingTransition pendingTransition{};
     pendingTransition.m_rhlTexture = textureRequest.m_rhlTexture;
-    pendingTransition.m_srcScope = CreateSrcImageTransitionScope(textureRequest.m_rhlTexture, textureRequest.m_srcUsage);
-    pendingTransition.m_destScope = CreateDestImageTransitionScope(textureRequest.m_destUsage);
-    pendingTransition.m_subresourceRange = textureRequest.m_rhlTexture->GetDefaultImageView()->GetSubresourceRange();
+    pendingTransition.m_srcScope = CreateResourceTransitionScope(textureRequest.m_rhlTexture, textureRequest.m_srcUsage, true);
+    pendingTransition.m_dstScope = CreateResourceTransitionScope(textureRequest.m_rhlTexture, textureRequest.m_dstUsage, false);
     m_imagePendingTransitions.emplace_back(pendingTransition);
 }
 
@@ -45,11 +44,11 @@ const std::vector<VulkanImagePendingTransition> & VulkanRHLPendingTransition::Ge
     return m_imagePendingTransitions;
 }
 
-RHLPipeline VulkanRHLPendingTransition::GetSrcPipeline() const {
+VulkanRHLPipeline VulkanRHLPendingTransition::GetSrcPipeline() const {
     return m_srcPipeline;
 }
 
-RHLPipeline VulkanRHLPendingTransition::GetDestPipeline() const {
+VulkanRHLPipeline VulkanRHLPendingTransition::GetDestPipeline() const {
     return m_destPipeline;
 }
 
@@ -69,96 +68,18 @@ std::shared_ptr<VulkanBinarySemaphore> VulkanRHLPendingTransition::GetTransition
     return m_transitionSemaphore;
 }
 
-void VulkanRHLPendingTransition::FillBasicResourceTransitionScope(RHLPipelineUsage usage, VulkanResourceTransitionScope &transitionScope) {
-    switch (usage) {
-        case RHLPipelineUsage::DontCare:
-        case RHLPipelineUsage::Unknown:
-            transitionScope.m_stage = vk::PipelineStageFlagBits2::eAllCommands;
-            transitionScope.m_access = vk::AccessFlagBits2::eMemoryRead | vk::AccessFlagBits2::eMemoryWrite;
-            break;
-        case RHLPipelineUsage::RenderTarget:
-            transitionScope.m_stage = vk::PipelineStageFlagBits2::eColorAttachmentOutput;
-            transitionScope.m_access = vk::AccessFlagBits2::eColorAttachmentWrite;
-            break;
-        case RHLPipelineUsage::Present:
-            transitionScope.m_stage = vk::PipelineStageFlagBits2::eNone;
-            transitionScope.m_access = vk::AccessFlagBits2::eNone;
-            break;
-        case RHLPipelineUsage::DepthTarget:
-            transitionScope.m_stage = vk::PipelineStageFlagBits2::eEarlyFragmentTests | vk::PipelineStageFlagBits2::eLateFragmentTests;
-            transitionScope.m_access = vk::AccessFlagBits2::eDepthStencilAttachmentWrite;
-            break;
-        default:
-            assert(false);
-    }
+VulkanResourceTransitionScope VulkanRHLPendingTransition::CreateResourceTransitionScope(VulkanRHLResource *rhlResource,
+    VulkanRHLPipelineUsage usage, bool isSrcScope) {
+    if (isSrcScope && usage == VulkanRHLPipelineUsage::AutoUniform)
+        usage = rhlResource->GetUniformPipelineUsage();
+
+    VulkanResourceTransitionScope transitionScope{};
+    transitionScope.m_vulkanScope = Vulkan::TranslatePipelineUsageToTransitionScope(usage, isSrcScope);
+    transitionScope.m_pipelineUsage = usage;
+    return transitionScope;
 }
 
-void VulkanRHLPendingTransition::FillBasicSrcResourceTransitionScope(VulkanResource *rhlResource,
-    RHLPipelineUsage usage, VulkanResourceTransitionScope &transitionScope) {
-    switch (usage) {
-        case RHLPipelineUsage::Unknown:
-            transitionScope.m_stage = rhlResource->GetLastPipelineStage();
-            transitionScope.m_access = rhlResource->GetLastAccess();
-            break;
-        default:
-            FillBasicResourceTransitionScope(usage, transitionScope);
-    }
-}
-
-void VulkanRHLPendingTransition::FillBasicDestResourceTransitionScope(RHLPipelineUsage usage, VulkanResourceTransitionScope &transitionScope) {
-    return FillBasicResourceTransitionScope(usage, transitionScope);
-}
-
-void VulkanRHLPendingTransition::GetTransitionImageLayout(RHLPipelineUsage usage, vk::ImageLayout& layout) {
-    switch (usage) {
-        case RHLPipelineUsage::DontCare:
-        case RHLPipelineUsage::Unknown:
-            layout = vk::ImageLayout::eUndefined;
-            break;
-        case RHLPipelineUsage::RenderTarget:
-            layout = vk::ImageLayout::eColorAttachmentOptimal;
-            break;
-        case RHLPipelineUsage::Present:
-            layout = vk::ImageLayout::ePresentSrcKHR;
-            break;
-        case RHLPipelineUsage::DepthTarget:
-            layout = vk::ImageLayout::eDepthStencilAttachmentOptimal;
-            break;
-        default:
-            assert(false);
-    }
-}
-
-void VulkanRHLPendingTransition::GetSrcTransitionImageLayout(VulkanRHLTexture* rhlTexture, RHLPipelineUsage usage,
-    vk::ImageLayout &layout) {
-    switch (usage) {
-        case RHLPipelineUsage::Unknown:
-            layout = rhlTexture->GetLastLayout();
-            break;
-        default:
-            GetTransitionImageLayout(usage, layout);
-    }
-}
-
-void VulkanRHLPendingTransition::GetDestTransitionImageLayout(RHLPipelineUsage usage, vk::ImageLayout &layout) {
-    return GetTransitionImageLayout(usage, layout);
-}
-
-VulkanImageTransitionScope VulkanRHLPendingTransition::CreateSrcImageTransitionScope(VulkanRHLTexture *rhlTexture, RHLPipelineUsage usage) {
-    VulkanImageTransitionScope scope{};
-    FillBasicSrcResourceTransitionScope(rhlTexture, usage, scope);
-    GetSrcTransitionImageLayout(rhlTexture, usage, scope.m_layout);
-    return scope;
-}
-
-VulkanImageTransitionScope VulkanRHLPendingTransition::CreateDestImageTransitionScope(RHLPipelineUsage usage) {
-    VulkanImageTransitionScope scope{};
-    FillBasicDestResourceTransitionScope(usage, scope);
-    GetDestTransitionImageLayout(usage, scope.m_layout);
-    return scope;
-}
-
-VulkanQueue* VulkanRHLPendingTransition::GetVulkanQueueByRHLPipeline(RHLPipeline pipeline) const {
+VulkanQueue* VulkanRHLPendingTransition::GetVulkanQueueByRHLPipeline(VulkanRHLPipeline pipeline) const {
     VulkanQueue* queue;
     bool acquiredQueue = m_vulkanDevice->TryGetQueue(pipeline, queue);
     return acquiredQueue ? queue : nullptr;

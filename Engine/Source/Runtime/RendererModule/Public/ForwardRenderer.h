@@ -37,5 +37,5 @@ private:
     uint32_t m_prevRenderHeight{};
 
     static VulkanRHLRect RenderRectToRHL(const RenderRect& renderRect);
-    void CreateDepthTexture(uint32_t width, uint32_t height);
+    void CreateDepthTexture(VulkanRHLCommandBuffer* rhlCommandBuffer, uint32_t width, uint32_t height);
 };

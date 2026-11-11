@@ -31,8 +31,8 @@ void VulkanRHLBufferStagedUpdateStrategy::EndWrite(const VulkanRHLBufferUpdateCo
     updateContext.m_workContext->GetCommandBuffer()->CopyBuffer(stagingBufferSlice, activeAllocationSubSlice);
     VulkanPipelineBarrier pipelineBarrier{};
     pipelineBarrier.TransitionBuffer(updateContext.m_bufferAllocation->m_bufferSlice.GetBuffer(),
-        {vk::PipelineStageFlagBits2::eTransfer, vk::AccessFlagBits2::eTransferWrite, vk::QueueFamilyIgnored},
-        {vk::PipelineStageFlagBits2::eAllCommands, vk::AccessFlagBits2::eMemoryRead | vk::AccessFlagBits2::eMemoryWrite, vk::QueueFamilyIgnored},
+        {vk::PipelineStageFlagBits2::eTransfer, vk::AccessFlagBits2::eTransferWrite},
+        updateContext.m_bufferUsage,
         updateContext.m_bufferAllocation->m_bufferSlice.GetOffset(), updateContext.m_bufferAllocation->m_bufferSlice.GetSize());
     updateContext.m_workContext->GetCommandBuffer()->ExecutePipelineBarrier(std::move(pipelineBarrier));
     VulkanDevice* device = updateContext.m_vulkanDevice;

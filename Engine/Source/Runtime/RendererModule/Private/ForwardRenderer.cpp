@@ -5,6 +5,7 @@
 #include "VulkanGlobals.h"
 #include "ModuleGlobals.h"
 #include "VulkanRHLModule.h"
+#include "VulkanDefinitions.h"
 
 using Photon::Module::g_activeModuleSequence;
 
@@ -32,11 +33,11 @@ void ForwardRenderer::Render(const RenderSceneInput& renderSceneInput, VulkanRHL
     if (renderSceneInput.m_renderTarget == nullptr)
         return;
 
-    const uint32_t curRenderWidth = renderSceneInput.m_renderTarget->GetVulkanRHLTexture()->GetWidth();
-    const uint32_t curRenderHeight = renderSceneInput.m_renderTarget->GetVulkanRHLTexture()->GetHeight();
+    const uint32_t curRenderWidth = renderSceneInput.m_renderTarget->GetVulkanRHLTexture()->GetExtent().x;
+    const uint32_t curRenderHeight = renderSceneInput.m_renderTarget->GetVulkanRHLTexture()->GetExtent().y;
     if (curRenderWidth != m_prevRenderWidth
         || curRenderHeight != m_prevRenderHeight) {
-        CreateDepthTexture(curRenderWidth, curRenderHeight);
+        CreateDepthTexture(rhlCommandBuffer, curRenderWidth, curRenderHeight);
         m_prevRenderWidth = curRenderWidth;
         m_prevRenderHeight = curRenderHeight;
     }
@@ -51,11 +52,8 @@ void ForwardRenderer::Render(const RenderSceneInput& renderSceneInput, VulkanRHL
     rhlCommandBuffer->SetGlobalUniformBuffer(m_viewUniformBuffer);
 
     VulkanRHLTexture* rhlTextureTarget = renderSceneInput.m_renderTarget->GetVulkanRHLTexture();
-    //TODO: Potentially stalls the pipeline, needs narrower barrier
-    rhlCommandBuffer->Transition({rhlTextureTarget, RHLPipeline::Graphics, RHLPipelineUsage::DontCare,
-        RHLPipeline::Graphics, RHLPipelineUsage::RenderTarget});
-    rhlCommandBuffer->Transition({m_depthTexture, RHLPipeline::Graphics, RHLPipelineUsage::DontCare,
-        RHLPipeline::Graphics, RHLPipelineUsage::DepthTarget});
+    rhlCommandBuffer->Transition({rhlTextureTarget, VulkanRHLPipeline::Graphics, VulkanRHLPipelineUsage::AutoUniform,
+        VulkanRHLPipeline::Graphics, VulkanRHLPipelineUsage::RenderTarget});
 
     const RenderRect& renderRect = renderSceneInput.m_renderViewCollection.m_renderView.m_renderRect;
     VulkanRHLRect rhlRenderRect = RenderRectToRHL(renderRect);
@@ -98,10 +96,15 @@ VulkanRHLRect ForwardRenderer::RenderRectToRHL(const RenderRect &renderRect) {
         static_cast<uint32_t>(renderRect.m_xMax), static_cast<uint32_t>(renderRect.m_yMax));
 }
 
-void ForwardRenderer::CreateDepthTexture(uint32_t width, uint32_t height) {
+void ForwardRenderer::CreateDepthTexture(VulkanRHLCommandBuffer* rhlCommandBuffer, uint32_t width, uint32_t height) {
     if (m_depthTexture != nullptr)
         delete m_depthTexture;
 
-    RHLTextureCreateInfo createInfo{VulkanRHLTextureType::e2D, VulkanRHLFormat::FI_DepthOnly, VulkanRHLTextureUsage::DepthStencilTarget, width, height, 1};
+    RHLTextureCreateInfo createInfo{VulkanRHLTextureType::e2D, VulkanRHLFormat::FI_DepthOnly,
+        VulkanRHLTextureUsage::DepthStencilTarget, glm::u32vec3(width, height, 1u), 1u, 1u,
+        VulkanRHLPipelineUsage::DepthTarget};
     m_depthTexture = m_vulkanDynamicRHL->CreateRHLTexture(createInfo);
+
+    rhlCommandBuffer->Transition({m_depthTexture, VulkanRHLPipeline::Graphics, VulkanRHLPipelineUsage::None,
+        VulkanRHLPipeline::Graphics, VulkanRHLPipelineUsage::DepthTarget});
 }

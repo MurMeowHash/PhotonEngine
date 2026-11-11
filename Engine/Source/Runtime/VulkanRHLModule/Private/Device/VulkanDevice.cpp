@@ -6,6 +6,7 @@
 #include "Configurations/VulkanResourceConfiguration.h"
 #include "Synchronization/VulkanTimelineSemaphore.h"
 #include "VulkanUtils.h"
+#include <vulkan/vulkan_format_traits.hpp>
 
 #define QUERY_FEATURE_SUPPORT_SAFE(featureType, featureName, deviceFeatureInfo, deviceApiVersion, featuresApiVersion)   \
     deviceApiVersion < featuresApiVersion ? vk::False : deviceFeatureInfo.get<featureType>().featureName
@@ -23,7 +24,7 @@
     }
 
 VulkanDevice::~VulkanDevice() {
-    for (std::pair<const RHLPipeline, VulkanQueue *>& queue: m_deviceQueues) {
+    for (std::pair<const VulkanRHLPipeline, VulkanQueue *>& queue: m_deviceQueues) {
         delete queue.second;
     }
 
@@ -112,7 +113,7 @@ const std::set<VulkanQueue *>& VulkanDevice::GetOperatingQueues() const {
     return m_operatingQueues;
 }
 
-bool VulkanDevice::TryGetQueue(RHLPipeline pipeline, VulkanQueue*& vulkanQueue) const {
+bool VulkanDevice::TryGetQueue(VulkanRHLPipeline pipeline, VulkanQueue*& vulkanQueue) const {
     auto queueIterator = m_deviceQueues.find(pipeline);
     if (queueIterator == m_deviceQueues.end())
         return false;
@@ -181,29 +182,29 @@ const VulkanRHLFormatInfo& VulkanDevice::QueryTextureFormatInfo(VulkanRHLFormat 
     return m_formatsInfo[rhlFormat][GetFormatProviderTypeFromTiling(Vulkan::DeduceImageTilingFromRHLUsage(rhlUsage))];
 }
 
-bool VulkanDevice::IsQueueFamilySuitable(RHLPipeline pipeline, vk::QueueFlags queueFamilyFlags) {
+bool VulkanDevice::IsQueueFamilySuitable(VulkanRHLPipeline pipeline, vk::QueueFlags queueFamilyFlags) {
     bool supportsGraphics = static_cast<bool>(queueFamilyFlags & vk::QueueFlagBits::eGraphics);
     bool supportsCompute = static_cast<bool>(queueFamilyFlags & vk::QueueFlagBits::eCompute);
     bool supportsTransfer = static_cast<bool>(queueFamilyFlags & vk::QueueFlagBits::eTransfer);
 
     switch (pipeline) {
-        case RHLPipeline::Graphics:
+        case VulkanRHLPipeline::Graphics:
             return supportsGraphics && supportsCompute;
-        case RHLPipeline::DedicatedCompute:
+        case VulkanRHLPipeline::DedicatedCompute:
             return supportsCompute && !supportsGraphics;
-        case RHLPipeline::DedicatedTransfer:
+        case VulkanRHLPipeline::DedicatedTransfer:
             return supportsTransfer && !supportsGraphics && !supportsCompute;
         default:
             return false;
     }
 }
 
-QueueInitializeInfo VulkanDevice::InitializeDeviceQueues(RHLPipeline requestedPipelines) {
+QueueInitializeInfo VulkanDevice::InitializeDeviceQueues(VulkanRHLPipeline requestedPipelines) {
     std::vector<vk::QueueFamilyProperties2> deviceQueueFamilies = m_physicalDevice.getQueueFamilyProperties2();
     std::vector<vk::DeviceQueueCreateInfo> queueCreateInfos;
 
     std::unordered_map<uint32_t, uint32_t> queueFamilyRequestProperties;
-    std::unordered_map<RHLPipeline, uint32_t> queueFamilyRequestInfo;
+    std::unordered_map<VulkanRHLPipeline, uint32_t> queueFamilyRequestInfo;
     std::unordered_set<uint32_t> stagingQueueFamilies;
     std::vector<uint32_t> candidateQueueFamilies;
     queueFamilyRequestProperties.reserve(deviceQueueFamilies.size());
@@ -212,12 +213,12 @@ QueueInitializeInfo VulkanDevice::InitializeDeviceQueues(RHLPipeline requestedPi
 
     uint32_t totalRequestedQueues = 0;
 
-    using RawPipelineFlags = std::underlying_type_t<RHLPipeline>;
+    using RawPipelineFlags = std::underlying_type_t<VulkanRHLPipeline>;
     RawPipelineFlags remainingPipelines = static_cast<RawPipelineFlags>(requestedPipelines);
 
     while(remainingPipelines) {
         RawPipelineFlags lowestRawPipelineFlag = remainingPipelines & (~remainingPipelines + 1);
-        RHLPipeline inspectedPipeline = static_cast<RHLPipeline>(lowestRawPipelineFlag);
+        VulkanRHLPipeline inspectedPipeline = static_cast<VulkanRHLPipeline>(lowestRawPipelineFlag);
         remainingPipelines &= ~lowestRawPipelineFlag;
 
         for(size_t i = 0; i < deviceQueueFamilies.size(); i++) {
@@ -265,11 +266,11 @@ QueueInitializeInfo VulkanDevice::InitializeDeviceQueues(RHLPipeline requestedPi
 }
 
 Photon::Result VulkanDevice::ObtainQueues(std::unordered_map<uint32_t, uint32_t> &&queueFamilyRequestProperties,
-    std::unordered_map<RHLPipeline, uint32_t> &&queueFamilyRequestInfo) {
+    std::unordered_map<VulkanRHLPipeline, uint32_t> &&queueFamilyRequestInfo) {
     std::vector<std::vector<VulkanQueue*>> createdQueues(m_physicalDevice.getQueueFamilyProperties2().size(), std::vector<VulkanQueue*>());
     m_deviceQueues.clear();
 
-    for(std::pair<const RHLPipeline, uint32_t> &requestQueueInfo : queueFamilyRequestInfo) {
+    for(std::pair<const VulkanRHLPipeline, uint32_t> &requestQueueInfo : queueFamilyRequestInfo) {
         if (createdQueues[requestQueueInfo.second].size() >= queueFamilyRequestProperties[requestQueueInfo.second])
             m_deviceQueues.emplace(requestQueueInfo.first, createdQueues[requestQueueInfo.second][0]);
         else {
@@ -287,7 +288,7 @@ Photon::Result VulkanDevice::ObtainQueues(std::unordered_map<uint32_t, uint32_t>
         }
     }
 
-    for (const std::pair<const RHLPipeline, VulkanQueue*>& queueData : m_deviceQueues) {
+    for (const std::pair<const VulkanRHLPipeline, VulkanQueue*>& queueData : m_deviceQueues) {
         m_operatingQueues.emplace(queueData.second);
     }
 
@@ -398,7 +399,7 @@ void VulkanDevice::InitializeDescriptorAllocators() {
     m_temporaryDescriptorSetAllocatorPool = VulkanTemporaryDescriptorSetAllocatorPool::Create({this});
 }
 
-void VulkanDevice::QueryFormatFeaturesInfo(VulkanRHLFormat rhlFormat) {
+void VulkanDevice::QueryFormatInfo(VulkanRHLFormat rhlFormat) {
     const std::vector<vk::Format>& vulkanFormatsPriorityList = Vulkan::g_vulkanFormatMapPriorityList[rhlFormat];
 
     std::array<VulkanRHLFormatInfo, VulkanFormatFeatureProviderType::ProviderCount> vulkanFormatInfo{};
@@ -423,6 +424,7 @@ void VulkanDevice::QueryFormatFeaturesInfo(VulkanRHLFormat rhlFormat) {
 
             vulkanFormatInfo[featureProvider].m_staticInfo = &VulkanRHL::g_rhlStaticFormatInfo[rhlFormat];
             vulkanFormatInfo[featureProvider].m_nativeFormat = vulkanFormat;
+            vulkanFormatInfo[featureProvider].m_blockSize = vulkanFormat == vk::Format::eUndefined ? 0 : vk::blockSize(vulkanFormat);
 
             if (HAS_ALL_FLAGS(vulkanFormatInfo[featureProvider].m_features, VulkanRHL::g_rhlStaticFormatInfo[rhlFormat].m_requiredFeatures))
                 vulkanFormatInfo[featureProvider].m_supported = true;
@@ -436,7 +438,7 @@ void VulkanDevice::QueryFormatFeaturesInfo(VulkanRHLFormat rhlFormat) {
 
 void VulkanDevice::AssembleFormatsInfo() {
     for (uint32_t format = 0; format < VulkanRHLFormat::F_Count; format++)
-        QueryFormatFeaturesInfo(static_cast<VulkanRHLFormat>(format));
+        QueryFormatInfo(static_cast<VulkanRHLFormat>(format));
 }
 
 VulkanDevice::VulkanFormatFeatureProviderType VulkanDevice::GetFormatProviderTypeFromTiling(VulkanResourceTilingType tiling) {

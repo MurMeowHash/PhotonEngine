@@ -22,7 +22,7 @@ Photon::Result VulkanRHLGraphicsWorkContext::Execute() {
 VulkanRHLGraphicsWorkContext* VulkanRHLGraphicsWorkContext::Create([[maybe_unused]] const VulkanRHLGraphicsWorkContextCreateInfo &createInfo,
                                                                    InOutCreateParams<Photon::Result> *inOutCreateParams) {
     VulkanRHLGraphicsWorkContext* instance = Photon::AllocateObject<VulkanRHLGraphicsWorkContext>(inOutCreateParams);
-    Photon::Result initializeResult = instance->InitializeContext(RHLPipeline::Graphics);
+    Photon::Result initializeResult = instance->InitializeContext(VulkanRHLPipeline::Graphics);
     if (initializeResult != Photon::Result::Success) {
         Photon::PushResult(Photon::Result::UnknownFailure, inOutCreateParams);
         return instance;
