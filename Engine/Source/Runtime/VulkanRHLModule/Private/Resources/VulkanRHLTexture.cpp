@@ -45,6 +45,7 @@ VulkanRHLTexture* VulkanRHLTexture::Create(const VulkanExternalImageCreateInfo& 
     instance->m_mipCount = createInfo.m_mipCount;
     instance->m_layersCount = createInfo.m_layersCount;
     instance->m_initialPipelineUsage = createInfo.m_initialPipelineUsage;
+    instance->m_formatInfo = createInfo.m_vulkanDevice->QueryTextureFormatInfo(createInfo.m_format, createInfo.m_usage);
     instance->CreateImageViewCache();
     instance->PoolDefaultImageView(formatInfo.m_nativeFormat);
     Photon::PushResult(Photon::Result::Success, inOutCreateParams);

@@ -29,6 +29,7 @@ target_link_libraries(ViewportModule
         CoreModule
         ModuleBaseModule.Core
         glm
+        stb
 )
 
 if(MSVC)

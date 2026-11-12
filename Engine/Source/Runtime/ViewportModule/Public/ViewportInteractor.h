@@ -27,6 +27,8 @@ private:
     uint32_t m_dummyObjectIndexCount{};
     std::chrono::steady_clock::time_point m_startTime = std::chrono::steady_clock::now();
     IRenderer* m_renderer = nullptr;
+    void* m_containerPixels = nullptr;
+    glm::u32vec3 m_containerExtent;
 
     void CreateDummyRenderObject(VulkanRHLCommandBufferImmediate* rhlCommandBuffer);
 };

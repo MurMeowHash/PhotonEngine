@@ -76,8 +76,16 @@ void VulkanRHLCommandBuffer::WriteUniformBuffer(VulkanRHLUniformBuffer *rhlUnifo
     rhlUniformBuffer->Write(m_rhlGraphicsWorkContext, data);
 }
 
+VulkanRHLTextureWrite VulkanRHLCommandBuffer::BeginWriteTexture(VulkanRHLTexture *rhlTexture, const VulkanRHLTextureWriteInfo &writeInfo) {
+    return rhlTexture->BeginWrite(m_rhlGraphicsWorkContext, writeInfo);
+}
+
+void VulkanRHLCommandBuffer::EndWriteTexture(VulkanRHLTexture *rhlTexture, const VulkanRHLTextureWriteInfo &writeInfo) {
+    rhlTexture->EndWrite(m_rhlGraphicsWorkContext, writeInfo);
+}
+
 void VulkanRHLCommandBuffer::SetUniformBuffer(VulkanRHLShader *rhlShader, VulkanRHLUniformBuffer *rhlUniformBuffer,
-    uint32_t bindingIndex) {
+                                              uint32_t bindingIndex) {
     m_rhlGraphicsWorkContext->SetUniformBuffer(rhlShader, rhlUniformBuffer, bindingIndex);
 }
 

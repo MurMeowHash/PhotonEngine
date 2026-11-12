@@ -5,6 +5,7 @@
 #include "FactoryGlobals.h"
 #include <unordered_map>
 #include "VulkanDefinitions.h"
+#include "Resources/VulkanRHLTextureWrite.h"
 
 class VulkanRHLViewport;
 class VulkanRHLTexture;
@@ -62,6 +63,8 @@ public:
     void* BeginWriteBuffer(VulkanRHLBuffer* rhlBuffer, uint64_t offset, uint64_t size);
     void EndWriteBuffer(VulkanRHLBuffer* rhlBuffer);
     void WriteUniformBuffer(VulkanRHLUniformBuffer* rhlUniformBuffer, const void* data);
+    VulkanRHLTextureWrite BeginWriteTexture(VulkanRHLTexture* rhlTexture, const VulkanRHLTextureWriteInfo& writeInfo);
+    void EndWriteTexture(VulkanRHLTexture* rhlTexture, const VulkanRHLTextureWriteInfo& writeInfo);
 
     void SetUniformBuffer(VulkanRHLShader* rhlShader, VulkanRHLUniformBuffer* rhlUniformBuffer, uint32_t bindingIndex);
     void SetGlobalUniformBuffer(VulkanRHLUniformBuffer* rhlUniformBuffer);

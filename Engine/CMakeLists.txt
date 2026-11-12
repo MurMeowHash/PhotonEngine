@@ -62,6 +62,14 @@ add_library(spirv-reflect STATIC "${SPIRV_REFLECT_DIR}/spirv_reflect.c")
 target_include_directories(spirv-reflect PUBLIC "${SPIRV_REFLECT_DIR}")
 set_target_properties(spirv-reflect PROPERTIES C_STANDARD 99 C_STANDARD_REQUIRED ON)
 
+# ---------- stb (image loading / writing) ----------
+set(STB_DIR "${CMAKE_CURRENT_SOURCE_DIR}/Source/ThirdParty/stb")
+add_library(stb STATIC
+        "${STB_DIR}/lib/stb_image.cpp"
+        "${STB_DIR}/lib/stb_image_write.cpp"
+)
+target_include_directories(stb PUBLIC "${STB_DIR}/include")
+
 # ==========================================
 # Engine Runtime
 # ==========================================

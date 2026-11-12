@@ -148,7 +148,7 @@ Photon::Result VulkanSwapChain::RetrieveImages(uint32_t swapWidth, uint32_t swap
     createInfo.m_extent = glm::u32vec3(swapWidth, swapHeight, 1);
     createInfo.m_mipCount = 1;
     createInfo.m_layersCount = layersCount;
-    createInfo.m_initialPipelineUsage = VulkanRHLPipelineUsage::RenderTarget;
+    createInfo.m_initialPipelineUsage = VulkanRHLPipelineUsage::Present;
 
     for (vk::Image rawImage: imageRetrieveResult.value) {
         createInfo.m_imageHandle = rawImage;
