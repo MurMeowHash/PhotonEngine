@@ -8,7 +8,6 @@
 #include "Resources/VulkanRHLTextureWrite.h"
 
 class VulkanRHLViewport;
-class VulkanRHLTexture;
 class VulkanRHLBuffer;
 class VulkanRHLUniformBuffer;
 
@@ -68,6 +67,8 @@ public:
 
     void SetUniformBuffer(VulkanRHLShader* rhlShader, VulkanRHLUniformBuffer* rhlUniformBuffer, uint32_t bindingIndex);
     void SetGlobalUniformBuffer(VulkanRHLUniformBuffer* rhlUniformBuffer);
+    void SetSampler(VulkanRHLShader* rhlShader, VulkanRHLSampler* rhlSampler, uint32_t bindingIndex);
+    void SetTexture(VulkanRHLShader* rhlShader, VulkanRHLTexture* rhlTexture, uint32_t bindingIndex);
 protected:
     VulkanRHLGraphicsWorkContext* m_rhlGraphicsWorkContext = nullptr;
     std::unordered_map<VulkanRHLPipeline, VulkanRHLCommandWorkContext*> m_commandWorkContexts;

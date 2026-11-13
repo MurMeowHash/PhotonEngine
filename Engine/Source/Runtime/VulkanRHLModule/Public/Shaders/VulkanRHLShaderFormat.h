@@ -8,9 +8,10 @@
 
 enum VulkanRHLShaderFormat : uint32_t {
     SF_Undefined = 0,
-    SF_RGB_Float = 1,
+    SF_RG_Float = 1,
+    SF_RGB_Float = 2,
 
-    SF_Count = 2,
+    SF_Count = 3,
 };
 
 struct VulkanRHLShaderFormatStaticInfo {
@@ -25,6 +26,8 @@ namespace VulkanRHL {
 namespace Vulkan {
     inline VulkanRHLShaderFormat TranslateSPVReflectFormatToRHL(SpvReflectFormat spvReflectFormat) {
         switch (spvReflectFormat) {
+            case SPV_REFLECT_FORMAT_R32G32_SFLOAT:
+                return VulkanRHLShaderFormat::SF_RG_Float;
             case SPV_REFLECT_FORMAT_R32G32B32_SFLOAT:
                 return VulkanRHLShaderFormat::SF_RGB_Float;
             default:

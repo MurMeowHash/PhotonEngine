@@ -9,7 +9,7 @@ VulkanGraphicsPipelineProvider* VulkanGraphicsPipelineProvider::Create(const Vul
     return instance;
 }
 
-VulkanGraphicsPipeline* VulkanGraphicsPipelineProvider::CreateBlueprint(const VulkanRHLGraphicsPipelineDescriptor &desc, void *allocatedMemory) {
+VulkanGraphicsPipeline* VulkanGraphicsPipelineProvider::CreateCached(const VulkanRHLGraphicsPipelineDescriptor &desc, void *allocatedMemory) {
     VulkanGraphicsPipelineCreateInfo createInfo(
         m_vulkanDevice,
         VulkanShaderPipeline({

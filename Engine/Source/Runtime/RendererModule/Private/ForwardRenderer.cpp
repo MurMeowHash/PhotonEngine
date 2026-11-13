@@ -81,6 +81,14 @@ void ForwardRenderer::Render(const RenderSceneInput& renderSceneInput, VulkanRHL
             .SetDepthAttachment(m_depthTexture->GetFormat()));
 
     rhlCommandBuffer->BindPipeline(desc);
+
+    rhlCommandBuffer->Transition({renderObject.m_baseColorTexture,
+        VulkanRHLPipeline::Graphics, VulkanRHLPipelineUsage::AutoUniform,
+        VulkanRHLPipeline::Graphics, VulkanRHLPipelineUsage::GFXShaderRead});
+
+    rhlCommandBuffer->SetTexture(renderObject.m_fragmentShader, renderObject.m_baseColorTexture, renderObject.m_fragmentShader->ResolveBindingIndex("Material_BaseColorTexture"));
+    rhlCommandBuffer->SetSampler(renderObject.m_fragmentShader, renderObject.m_baseColorSampler, renderObject.m_fragmentShader->ResolveBindingIndex("Material_BaseColorSampler"));
+
     rhlCommandBuffer->BindVertexInput(renderObject.m_vertexInput);
 
     ObjectUniformData objectUniformData{renderObject.m_localToWorldMatrix};
@@ -100,7 +108,7 @@ void ForwardRenderer::CreateDepthTexture(VulkanRHLCommandBuffer* rhlCommandBuffe
     if (m_depthTexture != nullptr)
         delete m_depthTexture;
 
-    RHLTextureCreateInfo createInfo{VulkanRHLTextureType::e2D, VulkanRHLFormat::FI_DepthOnly,
+    RHLTextureCreateInfo createInfo{VulkanRHLTextureType::T_2D, VulkanRHLFormat::FI_DepthOnly,
         VulkanRHLTextureUsage::DepthStencilTarget, glm::u32vec3(width, height, 1u), 1u, 1u,
         VulkanRHLPipelineUsage::DepthTarget};
     m_depthTexture = m_vulkanDynamicRHL->CreateRHLTexture(createInfo);

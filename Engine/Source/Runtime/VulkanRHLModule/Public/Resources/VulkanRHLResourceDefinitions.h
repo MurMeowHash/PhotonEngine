@@ -29,13 +29,14 @@ struct VulkanRHLUniformBufferLayout {
 
 enum class VulkanRHLTextureType {
     None = 0,
-    e2D = 1,
+    T_2D = 1,
 };
 
 enum class VulkanRHLTextureUsage : uint32_t {
     None = 0,
-    RenderTarget = 1 << 0,
-    DepthStencilTarget = 1 << 1,
+    RenderTarget = 1u << 0,
+    DepthStencilTarget = 1u << 1,
+    Sampled = 1u << 2,
 };
 
 enum class VulkanResourceTilingType : uint32_t {
@@ -63,4 +64,14 @@ struct VulkanTransitionScope {
     explicit VulkanTransitionScope(const VulkanTransitionTranslateData& translateData, uint32_t queueFamily = vk::QueueFamilyIgnored)
     : m_pipelineStage(translateData.m_pipelineStage), m_access(translateData.m_access), m_queueFamily(queueFamily),
     m_imageLayout(translateData.m_imageLayout) { }
+};
+
+enum class VulkanRHLSampleFilter {
+    Point = 0,
+    Bilinear = 1,
+    Trilinear = 2,
+};
+
+enum class VulkanRHLSampleAddressMode {
+    Repeat = 0,
 };

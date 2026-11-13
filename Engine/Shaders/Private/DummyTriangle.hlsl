@@ -1,22 +1,23 @@
 #include "Public/Core/SpaceTransforms.hlsl"
+#include "Public/UniformBuffers/Material.hlsl"
 
 struct DummyTriangleVSInput {
     float3 Position : POSITION;
-    float3 Color : COLOR;
+    float2 UV : TEXCOORD;
 };
 
 struct DummyTriangleVSOutput {
     float4 Position : SV_Position;
-    float3 Color : TEXCOORD0;
+    float2 UV : TEXCOORD0;
 };
 
 DummyTriangleVSOutput DummyTriangleVS(DummyTriangleVSInput Input) {
     DummyTriangleVSOutput Output;
     Output.Position = TransformLocalToClip(Input.Position);
-    Output.Color = Input.Color;
+    Output.UV = Input.UV;
     return Output;
 }
 
 float4 DummyTriangleFS(DummyTriangleVSOutput Input) : SV_Target0 {
-    return float4((sin(View.Time) * 0.5 + 0.5) * Input.Color, 1.0);
+    return float4(Material_BaseColorTexture.Sample(Material_BaseColorSampler, Input.UV).rgb, 1.0);
 }

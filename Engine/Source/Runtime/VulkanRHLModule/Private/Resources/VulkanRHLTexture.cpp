@@ -240,7 +240,7 @@ void VulkanRHLTexture::PoolDefaultImageView(vk::Format vulkanFormat) {
         m_layersCount
         );
 
-    m_defaultImageView = m_imageViewCache->PoolBlueprint(VulkanImageViewDescriptor(
+    m_defaultImageView = m_imageViewCache->Pool(VulkanImageViewDescriptor(
         GetDefaultImageViewType(),
         vulkanFormat,
         defaultComponentMapping,
@@ -250,7 +250,7 @@ void VulkanRHLTexture::PoolDefaultImageView(vk::Format vulkanFormat) {
 
 vk::ImageViewType VulkanRHLTexture::GetDefaultImageViewType() const {
     switch (m_type) {
-        case VulkanRHLTextureType::e2D:
+        case VulkanRHLTextureType::T_2D:
             return vk::ImageViewType::e2D;
         default:
             throw std::runtime_error("");

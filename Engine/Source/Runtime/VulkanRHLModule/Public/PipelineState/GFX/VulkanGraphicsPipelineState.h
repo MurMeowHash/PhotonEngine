@@ -21,11 +21,33 @@ protected:
 public:
     explicit VulkanGraphicsPipelineState(VulkanDevice* vulkanDevice);
 
-    void SetGraphicsPipeline(VulkanGraphicsPipeline* graphicsPipeline);
-    void SetViewport(const vk::Viewport& viewport);
-    void SetScissor(const vk::Rect2D& scissor);
-    void SetVertexStream(uint32_t streamSource, VulkanRHLBuffer* vertexBuffer);
-    void SetUniformBuffer(VulkanRHLShaderStage shaderStage, VulkanRHLUniformBuffer* rhlUniformBuffer, uint32_t bindingIndex);
+    void SetGraphicsPipeline(VulkanGraphicsPipeline* graphicsPipeline) {
+        m_pipeline.SetProperty(graphicsPipeline);
+    }
+
+    void SetViewport(const vk::Viewport& viewport) {
+        m_viewport.SetProperty(viewport);
+    }
+
+    void SetScissor(const vk::Rect2D& scissor) {
+        m_scissor.SetProperty(scissor);
+    }
+
+    void SetVertexStream(uint32_t streamSource, VulkanRHLBuffer* vertexBuffer) {
+        m_vertexStream.SetVertexStream(streamSource, vertexBuffer);
+    }
+
+    void SetUniformBuffer(VulkanRHLShaderStage shaderStage, VulkanRHLUniformBuffer* rhlUniformBuffer, uint32_t bindingIndex) {
+        m_descriptors.SetUniformBuffer(shaderStage, rhlUniformBuffer, bindingIndex);
+    }
+
+    void SetSampler(VulkanRHLShaderStage shaderStage, VulkanRHLSampler* rhlSampler, uint32_t bindingIndex) {
+        m_descriptors.SetSampler(shaderStage, rhlSampler, bindingIndex);
+    }
+
+    void SetTexture(VulkanRHLShaderStage shaderStage, VulkanRHLTexture* rhlTexture, uint32_t bindingIndex) {
+        m_descriptors.SetTexture(shaderStage, rhlTexture, bindingIndex);
+    }
 
 private:
     enum { PropertiesCount = 5 };

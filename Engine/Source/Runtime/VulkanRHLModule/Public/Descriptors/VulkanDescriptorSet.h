@@ -2,19 +2,17 @@
 
 #define VULKAN_HPP_NO_EXCEPTIONS
 #include <vulkan/vulkan_raii.hpp>
-#include "Blueprints/BlueprintDescriptor.h"
+#include "Caches/CacheDescriptor.h"
 #include "FactoryGlobals.h"
 #include "CoreGlobals.h"
-#include "Blueprints/BlueprintProvider.h"
+#include "Caches/CacheProvider.h"
 #include "Shaders/VulkanShaderDefinitions.h"
 #include "VulkanDescriptorBindingType.h"
 #include "StaticDelegate.h"
 
 class VulkanDevice;
 
-class VulkanDescriptorSetLayoutDescriptor : public BlueprintDescriptor {
-public:
-    [[nodiscard]] size_t GetIdentifier() const override;
+class VulkanDescriptorSetLayoutDescriptor : public CacheDescriptorImmutable {
 public:
     VulkanDescriptorSetLayoutDescriptor(VulkanRHLShaderStage shaderStage,
         const std::vector<VulkanShaderResourceInterface>& resourceInterfaces);
@@ -23,13 +21,11 @@ public:
     [[nodiscard]] const std::vector<VulkanShaderResourceInterface>& GetResourceInterfaces() const;
 
     bool operator==(const VulkanDescriptorSetLayoutDescriptor& other) const;
+protected:
+    void GenerateIdentifier(CacheHasher& hasher) const override;
 private:
     VulkanRHLShaderStage m_shaderStage;
     std::vector<VulkanShaderResourceInterface> m_resourceInterfaces;
-
-    size_t m_descHash;
-
-    void GenerateDescHash();
 };
 
 struct VulkanDescriptorSetLayoutCreateInfo {
@@ -46,6 +42,7 @@ public:
     [[nodiscard]] const VulkanDescriptorBindingTypesHandle& GetBindingTypesHandle() const;
     [[nodiscard]] uint32_t GetBindingsCount() const;
     [[nodiscard]] uint32_t GetBufferBindingsCount() const;
+    [[nodiscard]] uint32_t GetImageBindingsCount() const;
     [[nodiscard]] const std::vector<vk::DescriptorSetLayoutBinding>& GetBindings() const;
 
 private:
@@ -54,15 +51,16 @@ private:
     std::vector<vk::DescriptorSetLayoutBinding> m_bindings{};
     uint32_t m_bindingsCount{};
     uint32_t m_bufferBindingsCount{};
+    uint32_t m_imageBindingsCount{};
 };
 
 struct VulkanDescriptorSetLayoutCacheCreateInfo {
     VulkanDevice* m_vulkanDevice;
 };
 
-class VulkanDescriptorSetLayoutCache : public BlueprintProvider<VulkanDescriptorSetLayout, VulkanDescriptorSetLayoutDescriptor> {
+class VulkanDescriptorSetLayoutCache : public CacheProvider<VulkanDescriptorSetLayout, VulkanDescriptorSetLayoutDescriptor> {
 protected:
-    VulkanDescriptorSetLayout* CreateBlueprint(const VulkanDescriptorSetLayoutDescriptor &desc, void *allocatedMemory) override;
+    VulkanDescriptorSetLayout* CreateCached(const VulkanDescriptorSetLayoutDescriptor &desc, void *allocatedMemory) override;
 
 public:
     static VulkanDescriptorSetLayoutCache* Create(const VulkanDescriptorSetLayoutCacheCreateInfo& createInfo,

@@ -7,15 +7,9 @@
     for (uint32_t shaderStage = 0; shaderStage < Layouts.size(); shaderStage++)                     \
         Action(static_cast<VulkanRHLShaderStage>(shaderStage), Layouts[shaderStage]);
 
-size_t VulkanDescriptorSetLayoutDescriptor::GetIdentifier() const {
-    return m_descHash;
-}
-
 VulkanDescriptorSetLayoutDescriptor::VulkanDescriptorSetLayoutDescriptor(VulkanRHLShaderStage shaderStage,
     const std::vector<VulkanShaderResourceInterface> &resourceInterfaces)
-: m_shaderStage(shaderStage), m_resourceInterfaces(resourceInterfaces) {
-    GenerateDescHash();
-}
+: m_shaderStage(shaderStage), m_resourceInterfaces(resourceInterfaces) { }
 
 VulkanRHLShaderStage VulkanDescriptorSetLayoutDescriptor::GetShaderStage() const {
     return m_shaderStage;
@@ -26,7 +20,7 @@ const std::vector<VulkanShaderResourceInterface> & VulkanDescriptorSetLayoutDesc
 }
 
 bool VulkanDescriptorSetLayoutDescriptor::operator==(const VulkanDescriptorSetLayoutDescriptor &other) const {
-    if (m_descHash != other.m_descHash || m_shaderStage != other.m_shaderStage
+    if (GetIdentifier() != other.GetIdentifier() || m_shaderStage != other.m_shaderStage
         || m_resourceInterfaces.size() != other.m_resourceInterfaces.size())
         return false;
 
@@ -38,36 +32,30 @@ bool VulkanDescriptorSetLayoutDescriptor::operator==(const VulkanDescriptorSetLa
         });
 }
 
-void VulkanDescriptorSetLayoutDescriptor::GenerateDescHash() {
-    size_t seed = 0;
-
-    auto hashCombine = [&seed](size_t value) {
-        seed ^= value + 0x9e3779b9 + (seed << 6) + (seed >> 2);
-    };
-
-    hashCombine(std::hash<VulkanRHLShaderStage>{}(m_shaderStage));
-    hashCombine(std::hash<size_t>{}(m_resourceInterfaces.size()));
+void VulkanDescriptorSetLayoutDescriptor::GenerateIdentifier(CacheHasher& hasher) const {
+    hasher.Combine(m_shaderStage);
+    hasher.Combine(m_resourceInterfaces.size());
     for (const VulkanShaderResourceInterface& resourceInterface : m_resourceInterfaces) {
-        hashCombine(std::hash<vk::DescriptorType>{}(resourceInterface.m_resourceType));
-        hashCombine(std::hash<uint32_t>{}(resourceInterface.m_bindingIndex));
-        hashCombine(std::hash<uint32_t>{}(resourceInterface.m_bindingsCount));
+        hasher.Combine(resourceInterface.m_resourceType)
+            .Combine(resourceInterface.m_bindingIndex)
+            .Combine(resourceInterface.m_bindingsCount);
     }
-
-    m_descHash = seed;
 }
 
 VulkanDescriptorSetLayout* VulkanDescriptorSetLayout::Create(const VulkanDescriptorSetLayoutCreateInfo &createInfo,
     InOutCreateParams<Photon::Result> *inOutCreateParams) {
     std::vector<vk::DescriptorSetLayoutBinding> bindings{};
     bindings.reserve(createInfo.m_descriptor->GetResourceInterfaces().size());
-    uint32_t bufferBindingsCount{};
+    uint32_t bufferBindingsCount{}, imageBindingsCount{};
 
     for (const VulkanShaderResourceInterface& resourceInterface : createInfo.m_descriptor->GetResourceInterfaces()) {
         bindings.emplace_back(resourceInterface.m_bindingIndex, resourceInterface.m_resourceType,
             resourceInterface.m_bindingsCount, Photon::Vulkan::RHLToVulkanShaderStage(createInfo.m_descriptor->GetShaderStage()));
 
-        if (Photon::Vulkan::IsDescriptorBuffer(resourceInterface.m_resourceType))
+        if (Vulkan::IsDescriptorBuffer(resourceInterface.m_resourceType))
             ++bufferBindingsCount;
+        else if (Vulkan::IsDescriptorImage(resourceInterface.m_resourceType))
+            ++imageBindingsCount;
     }
 
     vk::DescriptorSetLayoutCreateInfo vulkanCreateInfo{};
@@ -87,6 +75,7 @@ VulkanDescriptorSetLayout* VulkanDescriptorSetLayout::Create(const VulkanDescrip
     instance->m_bindingTypesHandle = VulkanDescriptorBindingTypesHandle(createInfo.m_descriptor->GetResourceInterfaces());
     instance->m_bindingsCount = bindings.size();
     instance->m_bufferBindingsCount = bufferBindingsCount;
+    instance->m_imageBindingsCount = imageBindingsCount;
     instance->m_bindings = std::move(bindings);
     Photon::PushResult(Photon::Result::Success, inOutCreateParams);
     return instance;
@@ -108,11 +97,15 @@ uint32_t VulkanDescriptorSetLayout::GetBufferBindingsCount() const {
     return m_bufferBindingsCount;
 }
 
+uint32_t VulkanDescriptorSetLayout::GetImageBindingsCount() const {
+    return m_imageBindingsCount;
+}
+
 const std::vector<vk::DescriptorSetLayoutBinding>& VulkanDescriptorSetLayout::GetBindings() const {
     return m_bindings;
 }
 
-VulkanDescriptorSetLayout* VulkanDescriptorSetLayoutCache::CreateBlueprint(const VulkanDescriptorSetLayoutDescriptor &desc, void *allocatedMemory) {
+VulkanDescriptorSetLayout* VulkanDescriptorSetLayoutCache::CreateCached(const VulkanDescriptorSetLayoutDescriptor &desc, void *allocatedMemory) {
     VulkanDescriptorSetLayoutCreateInfo createInfo{};
     createInfo.m_vulkanDevice = m_vulkanDevice;
     createInfo.m_descriptor = &desc;

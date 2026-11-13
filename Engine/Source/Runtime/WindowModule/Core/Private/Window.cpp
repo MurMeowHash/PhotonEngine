@@ -57,7 +57,7 @@ Photon::Result Window::CreateInternal(const WindowCreateInfo &createInfo) {
 
     WindowClassDescriptor desc;
     desc.m_className = GENERIC_WINDOW_CLASS_NAME;
-    WindowClass* windowClass = windowModule->GetWindowClassProvider()->PoolBlueprint(desc);
+    WindowClass* windowClass = windowModule->GetWindowClassProvider()->Pool(desc);
     HWND nativeHandle = CreateWindowExA(
         0,
         windowClass->GetNativeName(),

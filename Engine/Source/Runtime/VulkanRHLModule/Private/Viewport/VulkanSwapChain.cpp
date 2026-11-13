@@ -143,7 +143,7 @@ Photon::Result VulkanSwapChain::RetrieveImages(uint32_t swapWidth, uint32_t swap
     VulkanExternalImageCreateInfo createInfo;
     createInfo.m_vulkanDevice = m_vulkanDevice;
     createInfo.m_format = m_format;
-    createInfo.m_type = VulkanRHLTextureType::e2D;
+    createInfo.m_type = VulkanRHLTextureType::T_2D;
     createInfo.m_usage = VulkanRHLTextureUsage::RenderTarget;
     createInfo.m_extent = glm::u32vec3(swapWidth, swapHeight, 1);
     createInfo.m_mipCount = 1;

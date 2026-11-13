@@ -82,10 +82,6 @@ namespace Photon::Vulkan {
 
         return bufferAlignment;
     }
-
-    inline bool IsDescriptorBuffer(vk::DescriptorType descriptorType) {
-        return descriptorType == vk::DescriptorType::eUniformBuffer;
-    }
 }
 
 namespace VulkanRHL {
@@ -108,20 +104,20 @@ namespace VulkanRHL {
 }
 
 namespace Vulkan {
-    inline VulkanResourceTilingType DeduceImageTilingFromRHLUsage(VulkanRHLTextureUsage usage) {
+    [[nodiscard]] inline VulkanResourceTilingType DeduceImageTilingFromRHLUsage(VulkanRHLTextureUsage usage) {
         return VulkanResourceTilingType::Optimal; // TODO: If I ever want a readback specify linear from usage
     }
 
-    inline vk::ImageType RHLImageTypeToVulkan(VulkanRHLTextureType textureType) {
+    [[nodiscard]] inline vk::ImageType RHLImageTypeToVulkan(VulkanRHLTextureType textureType) {
         switch (textureType) {
-            case VulkanRHLTextureType::e2D:
+            case VulkanRHLTextureType::T_2D:
                 return vk::ImageType::e2D;
             default:
                 throw std::runtime_error("");
         }
     }
 
-    inline vk::ImageUsageFlags RHLImageUsageToVulkan(VulkanRHLTextureUsage usage) {
+    [[nodiscard]] inline vk::ImageUsageFlags RHLImageUsageToVulkan(VulkanRHLTextureUsage usage) {
         vk::ImageUsageFlags vulkanImageUsage{};
 
         if (IS_FLAG_SET(usage, VulkanRHLTextureUsage::RenderTarget))
@@ -130,10 +126,13 @@ namespace Vulkan {
         if (IS_FLAG_SET(usage, VulkanRHLTextureUsage::DepthStencilTarget))
             vulkanImageUsage |= vk::ImageUsageFlagBits::eDepthStencilAttachment;
 
+        if (IS_FLAG_SET(usage, VulkanRHLTextureUsage::Sampled))
+            vulkanImageUsage |= vk::ImageUsageFlagBits::eSampled;
+
         return vulkanImageUsage;
     }
 
-    inline vk::ImageAspectFlags GetFullAspectFlagsFromFormat(vk::Format format) {
+    [[nodiscard]] inline vk::ImageAspectFlags GetFullAspectFlagsFromFormat(vk::Format format) {
         switch (format){
             case vk::Format::eD16UnormS8Uint:
             case vk::Format::eD24UnormS8Uint:
@@ -154,7 +153,16 @@ namespace Vulkan {
         }
     }
 
-    inline vk::Extent3D ToVulkanExtent(const glm::u32vec3& extent) {
+    [[nodiscard]] inline vk::Extent3D ToVulkanExtent(const glm::u32vec3& extent) {
         return vk::Extent3D(extent.x, extent.y, extent.z);
+    }
+
+    [[nodiscard]] inline bool IsDescriptorBuffer(vk::DescriptorType descriptorType) {
+        return descriptorType == vk::DescriptorType::eUniformBuffer;
+    }
+
+    [[nodiscard]] inline bool IsDescriptorImage(vk::DescriptorType descriptorType) {
+        return descriptorType == vk::DescriptorType::eSampledImage
+            || descriptorType == vk::DescriptorType::eSampler;
     }
 }

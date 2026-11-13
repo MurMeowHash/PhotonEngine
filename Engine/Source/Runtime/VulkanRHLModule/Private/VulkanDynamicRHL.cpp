@@ -11,8 +11,8 @@ VulkanDynamicRHL::~VulkanDynamicRHL() {
     for (const std::unique_ptr<IVulkanRHLSystem>& rhlSystem : m_rhlSystems)
         rhlSystem->Dispose();
 
+    delete m_samplerCache;
     delete m_vertexLayoutCache;
-    delete m_immediateRHlCommandBuffer;
     delete m_vulkanDevice;
     delete m_vulkanInstance;
 }
@@ -40,6 +40,10 @@ VulkanRHLTexture* VulkanDynamicRHL::CreateRHLTexture(const RHLTextureCreateInfo 
     return VulkanRHLTexture::Create(vulkanCreateInfo, inOutCreateParams);
 }
 
+VulkanRHLSampler* VulkanDynamicRHL::PoolRHLSampler(const VulkanRHLSamplerDescriptor &desc) const {
+    return m_samplerCache->Pool(desc);
+}
+
 void VulkanDynamicRHL::Tick() const {
     for (const std::unique_ptr<IVulkanRHLSystem>& rhlSystem : m_rhlSystems)
         rhlSystem->Tick();
@@ -64,7 +68,7 @@ VulkanRHLPendingTransition VulkanDynamicRHL::CreateTransition(const VulkanRHLRes
 }
 
 VulkanRHLVertexInput* VulkanDynamicRHL::CreateVertexInput(const VulkanRHLVertexInputCreateInfo &createInfo) const {
-    VulkanRHLVertexLayout* vertexLayout = m_vertexLayoutCache->PoolBlueprint(createInfo.m_vertexLayoutDescriptor);
+    VulkanRHLVertexLayout* vertexLayout = m_vertexLayoutCache->Pool(createInfo.m_vertexLayoutDescriptor);
     VulkanRHLVertexInputInitializeInfo initializeInfo{vertexLayout, createInfo.m_vertexStreams};
     return new VulkanRHLVertexInput(initializeInfo);
 }
@@ -83,6 +87,7 @@ Photon::Result VulkanDynamicRHL::Create([[maybe_unused]] const VulkanDynamicRHLC
         rhlSystem->Initialize(this);
 
     m_vertexLayoutCache = new VulkanRHLVertexLayoutCache();
+    m_samplerCache = VulkanRHLSamplerCache::Create({m_vulkanDevice});
     return Photon::Result::Success;
 }
 

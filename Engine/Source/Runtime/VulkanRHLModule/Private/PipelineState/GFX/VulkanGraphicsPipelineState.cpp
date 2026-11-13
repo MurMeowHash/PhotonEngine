@@ -8,27 +8,6 @@ VulkanGraphicsPipelineState::VulkanGraphicsPipelineState(VulkanDevice* vulkanDev
         property->Initialize();
 }
 
-void VulkanGraphicsPipelineState::SetGraphicsPipeline(VulkanGraphicsPipeline *graphicsPipeline) {
-    m_pipeline.SetProperty(graphicsPipeline);
-}
-
-void VulkanGraphicsPipelineState::SetViewport(const vk::Viewport &viewport) {
-    m_viewport.SetProperty(viewport);
-}
-
-void VulkanGraphicsPipelineState::SetScissor(const vk::Rect2D &scissor) {
-    m_scissor.SetProperty(scissor);
-}
-
-void VulkanGraphicsPipelineState::SetVertexStream(uint32_t streamSource, VulkanRHLBuffer *vertexBuffer) {
-    m_vertexStream.SetVertexStream(streamSource, vertexBuffer);
-}
-
-void VulkanGraphicsPipelineState::SetUniformBuffer(VulkanRHLShaderStage shaderStage,
-    VulkanRHLUniformBuffer *rhlUniformBuffer, uint32_t bindingIndex) {
-    m_descriptors.SetUniformBuffer(shaderStage, rhlUniformBuffer, bindingIndex);
-}
-
 VulkanGraphicsPipelineState::~VulkanGraphicsPipelineState() {
     for (IVulkanPipelineStateProperty* property : m_properties)
         property->Dispose();

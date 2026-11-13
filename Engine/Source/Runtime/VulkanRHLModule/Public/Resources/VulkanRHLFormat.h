@@ -7,19 +7,21 @@
 #include "CoreUtils.h"
 #include "VulkanDefinitions.h"
 
-#define VULKAN_RHL_FORMAT_FEATURES_COUNT 3
+#define VULKAN_RHL_FORMAT_FEATURES_COUNT 4
 
 enum VulkanRHLFormat : uint32_t {
     F_None = 0,
 
     // Explicit formats, up to client to check compatability
     FE_B8G8R8A8_Srgb = 1,
-    FE_R32G32B32_Float = 2,
+    FE_R32G32_Float = 2,
+    FE_R32G32B32_Float = 3,
+    FE_R8B8G8A8_Srgb = 4,
 
     // Implicit formats, API chooses the best format device gives
-    FI_DepthOnly = 3,
+    FI_DepthOnly = 5,
 
-    F_Count = 4,
+    F_Count = 6,
 };
 
 enum class VulkanRHLFormatFeatures : uint32_t {
@@ -27,6 +29,7 @@ enum class VulkanRHLFormatFeatures : uint32_t {
     RenderTarget = 1u << 0,
     DepthStencilTarget = 1u << 1,
     VertexInput = 1u << 2,
+    ShaderSample = 1u << 3,
 };
 
 struct VulkanRHLStaticFormatInfo {
@@ -62,6 +65,8 @@ namespace Vulkan {
                 return vk::FormatFeatureFlagBits2::eDepthStencilAttachment;
             case VulkanRHLFormatFeatures::VertexInput:
                 return vk::FormatFeatureFlagBits2::eVertexBuffer;
+            case VulkanRHLFormatFeatures::ShaderSample:
+                return vk::FormatFeatureFlagBits2::eSampledImage;
             default:
                 throw std::runtime_error("");
         }

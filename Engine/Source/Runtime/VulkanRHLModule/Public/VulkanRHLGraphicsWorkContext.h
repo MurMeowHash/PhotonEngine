@@ -8,6 +8,8 @@
 #include <glm/glm.hpp>
 #include "VulkanGlobals.h"
 #include "VertexFactory/VulkanRHLVertexInput.h"
+#include "Resources/VulkanRHLSampler.h"
+#include "Resources/VulkanRHLTexture.h"
 
 struct VulkanRHLViewportRect {
     float m_minX;
@@ -59,6 +61,8 @@ public:
     void BeginRenderPass(const VulkanRHLRenderPassBeginInfo& passBeginInfo);
     void EndRenderPass();
     void SetUniformBuffer(VulkanRHLShader* rhlShader, VulkanRHLUniformBuffer* rhlUniformBuffer, uint32_t bindingIndex);
+    void SetSampler(VulkanRHLShader* rhlShader, VulkanRHLSampler* rhlSampler, uint32_t bindingIndex);
+    void SetTexture(VulkanRHLShader* rhlShader, VulkanRHLTexture* rhlTexture, uint32_t bindingIndex);
 
 private:
     VulkanGraphicsPipelineState* m_pendingGFXState = nullptr;

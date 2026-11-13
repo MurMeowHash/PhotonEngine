@@ -159,15 +159,15 @@ VulkanTemporaryDescriptorSetAllocatorPool* VulkanDevice::GetTemporaryDescriptorS
 }
 
 VulkanGraphicsPipeline* VulkanDevice::GetGFXPipeline(const VulkanRHLGraphicsPipelineDescriptor &desc) const {
-    return m_gfxPipelineProvider->PoolBlueprint(desc);
+    return m_gfxPipelineProvider->Pool(desc);
 }
 
 VulkanDescriptorSetLayout* VulkanDevice::GetDescriptorSetLayout(const VulkanDescriptorSetLayoutDescriptor &desc) const {
-    return m_descriptorSetLayoutCache->PoolBlueprint(desc);
+    return m_descriptorSetLayoutCache->Pool(desc);
 }
 
 VulkanPipelineLayout* VulkanDevice::GetPipelineLayout(const VulkanPipelineLayoutDescriptor &desc) const {
-    return m_pipelineLayoutCache->PoolBlueprint(desc);
+    return m_pipelineLayoutCache->Pool(desc);
 }
 
 void VulkanDevice::WaitIdle() const {

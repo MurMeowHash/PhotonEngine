@@ -93,6 +93,14 @@ void VulkanRHLCommandBuffer::SetGlobalUniformBuffer(VulkanRHLUniformBuffer *rhlU
     m_rhlGraphicsWorkContext->SetGlobalUniformBuffer(rhlUniformBuffer);
 }
 
+void VulkanRHLCommandBuffer::SetSampler(VulkanRHLShader *rhlShader, VulkanRHLSampler *rhlSampler, uint32_t bindingIndex) {
+    m_rhlGraphicsWorkContext->SetSampler(rhlShader, rhlSampler, bindingIndex);
+}
+
+void VulkanRHLCommandBuffer::SetTexture(VulkanRHLShader *rhlShader, VulkanRHLTexture *rhlTexture, uint32_t bindingIndex) {
+    m_rhlGraphicsWorkContext->SetTexture(rhlShader, rhlTexture, bindingIndex);
+}
+
 void VulkanRHLCommandBuffer::AddCommandWorkContext(VulkanRHLCommandWorkContext *workContext) {
     m_commandWorkContexts[workContext->GetRHLPipeline()] = workContext;
 }

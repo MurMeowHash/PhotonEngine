@@ -8,6 +8,8 @@ class VulkanRHLVertexShader;
 class VulkanRHLFragmentShader;
 class VulkanRHLVertexInput;
 class VulkanRHLBuffer;
+class VulkanRHLTexture;
+class VulkanRHLSampler;
 
 namespace Photon::Vulkan {
     enum class RHLPrimitiveType;
@@ -39,6 +41,8 @@ struct RenderObject {
     VulkanRHLFragmentShader* m_fragmentShader;
     glm::mat4 m_localToWorldMatrix;
     Photon::Vulkan::RHLPrimitiveType m_primitiveType;
+    VulkanRHLTexture* m_baseColorTexture;
+    VulkanRHLSampler* m_baseColorSampler;
 };
 
 struct RenderScene {

@@ -51,14 +51,6 @@ void VulkanGraphicsDescriptorsPipelineStateProperty::Record(VulkanPipelineStateR
     }
 }
 
-void VulkanGraphicsDescriptorsPipelineStateProperty::SetUniformBuffer(VulkanRHLShaderStage shaderStage,
-                                                              VulkanRHLUniformBuffer *rhlUniformBuffer, uint32_t bindingIndex) {
-    assert(shaderStage != VulkanRHLShaderStage::GFXStagesCount);
-    const bool writeChanged = m_descriptorSetWriters[shaderStage].WriteUniformBuffer(rhlUniformBuffer->GetBackingHandle(), bindingIndex);
-    if (writeChanged)
-        m_isBindingsDirty = true;
-}
-
 void VulkanGraphicsDescriptorsPipelineStateProperty::InjectProperties(VulkanGraphicsPipelineStateProperty* gfxPipelineStateProperty) {
     m_gfxPipelineStateProperty = gfxPipelineStateProperty;
 }

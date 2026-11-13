@@ -13,6 +13,7 @@
 #include "VertexFactory/VulkanRHLVertexInput.h"
 #include "Resources/VulkanRHLBuffer.h"
 #include "Resources/VulkanRHLTexture.h"
+#include "Resources/VulkanRHLSampler.h"
 
 struct VulkanDynamicRHLCreateInfo {
 
@@ -53,6 +54,8 @@ public:
     [[nodiscard]] VulkanRHLTexture* CreateRHLTexture(const RHLTextureCreateInfo& createInfo,
         InOutCreateParams<Photon::Result>* inOutCreateParams = nullptr) const;
 
+    [[nodiscard]] VulkanRHLSampler* PoolRHLSampler(const VulkanRHLSamplerDescriptor& desc) const;
+
     void Tick() const;
     [[nodiscard]] VulkanDevice* GetVulkanDevice() const;
     [[nodiscard]] VulkanInstance* GetVulkanInstance() const;
@@ -61,9 +64,9 @@ public:
 private:
     VulkanInstance* m_vulkanInstance = nullptr;
     VulkanDevice* m_vulkanDevice = nullptr;
-    VulkanRHLCommandBuffer* m_immediateRHlCommandBuffer = nullptr;
     std::vector<std::unique_ptr<IVulkanRHLSystem>> m_rhlSystems;
     VulkanRHLVertexLayoutCache* m_vertexLayoutCache = nullptr;
+    VulkanRHLSamplerCache* m_samplerCache = nullptr;
 
     [[nodiscard]] Photon::Result Create([[maybe_unused]] const VulkanDynamicRHLCreateInfo& createInfo);
 

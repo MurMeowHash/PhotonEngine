@@ -17,8 +17,8 @@
 using Photon::Module::g_activeModuleSequence;
 
 ViewportInteractor::~ViewportInteractor() {
-    stbi_image_free(m_containerPixels);
     delete m_renderer;
+    delete m_baseColorTexture;
     delete m_dummyObjectVertexBuffer;
     delete m_dummyObjectColorsVertexBuffer;
     delete m_dummyObjectIndexBuffer;
@@ -38,38 +38,6 @@ void ViewportInteractor::RenderViewport(VulkanRHLCommandBufferImmediate* rhlComm
     if (!canRender)
         return;
 
-    VulkanRHLTexture* renderTargetRHLTexture = m_viewport->GetVulkanRHLTexture();
-
-    VulkanRHLTextureWriteInfo writeInfo{0, 1, 0, 1};
-    VulkanRHLTextureWrite textureWrite = rhlCommandBuffer->BeginWriteTexture(renderTargetRHLTexture, writeInfo);
-    const VulkanRHLTextureWriteRange& mipWriteRange = textureWrite.m_mipWriteResults[0];
-    memset(mipWriteRange.m_writeDest, 0, mipWriteRange.m_writeSize);
-
-    VulkanRHLTextureWriteAccessView<uint8_t> textureWriteAccess(mipWriteRange);
-    const uint8_t* containerPixels = static_cast<const uint8_t*>(m_containerPixels);
-
-    const float elapsedTime = std::chrono::duration<float>(std::chrono::steady_clock::now() - m_startTime).count();
-    uint8_t sinColorUnit = static_cast<uint8_t>((std::sin(elapsedTime) * 0.5f + 0.5f) * 255.0f);
-    uint8_t cosColorUnit = static_cast<uint8_t>((std::cos(elapsedTime) * 0.5f + 0.5f) * 255.0f);
-    glm::u8vec4 color = glm::u8vec4(sinColorUnit, cosColorUnit, 0, 1);
-    for (uint32_t y = 0u; y < mipWriteRange.m_mipExtent.y; y++) {
-        for (uint32_t x = 0u; x < mipWriteRange.m_mipExtent.x; x++) {
-            uint8_t* destinationTexel = textureWriteAccess[0][0][y][x];
-            if (y < m_containerExtent.y && x < m_containerExtent.x) {
-                const uint8_t* sourceTexel = containerPixels + (static_cast<uint64_t>(y) * m_containerExtent.x + x) * 4u;
-                destinationTexel[0] = sourceTexel[2];
-                destinationTexel[1] = sourceTexel[1];
-                destinationTexel[2] = sourceTexel[0];
-                destinationTexel[3] = sourceTexel[3];
-            } else {
-                memcpy(destinationTexel, &color, sizeof(color));
-            }
-        }
-    }
-
-    rhlCommandBuffer->EndWriteTexture(renderTargetRHLTexture, writeInfo);
-
-    /*
     const float elapsedTime = std::chrono::duration<float>(std::chrono::steady_clock::now() - m_startTime).count();
     const float cameraOrbitAngle = elapsedTime * 0.5f;
     const float cameraOrbitRadius = 3.6f;
@@ -94,9 +62,10 @@ void ViewportInteractor::RenderViewport(VulkanRHLCommandBufferImmediate* rhlComm
         GET_GLOBAL_SHADER(DummyTriangleVS),
         GET_GLOBAL_SHADER(DummyTriangleFS),
         localToWorldMatrix,
-        Photon::Vulkan::RHLPrimitiveType::Triangle);
+        Photon::Vulkan::RHLPrimitiveType::Triangle,
+        m_baseColorTexture,
+        m_baseColorSampler);
     m_renderer->Render(renderSceneInput, rhlCommandBuffer);
-    */
     m_viewport->EndRendering(rhlCommandBuffer);
 }
 
@@ -111,35 +80,86 @@ void ViewportInteractor::CreateDummyRenderObject(VulkanRHLCommandBufferImmediate
 
     VulkanDynamicRHL* vulkanDynamicRHL = rhlModule->GetVulkanDynamicRHL();
 
-    std::array<glm::vec3, 8> dummyVertices = {
-        glm::vec3(-0.5f, -0.5f, 0.5f),
-        glm::vec3(0.5f, -0.5f, 0.5f),
-        glm::vec3(0.5f, 0.5f, 0.5f),
+    std::array<glm::vec3, 24> dummyVertices = {
         glm::vec3(-0.5f, 0.5f, 0.5f),
+        glm::vec3(0.5f, 0.5f, 0.5f),
+        glm::vec3(0.5f, -0.5f, 0.5f),
+        glm::vec3(-0.5f, -0.5f, 0.5f),
+
+        glm::vec3(0.5f, 0.5f, -0.5f),
+        glm::vec3(-0.5f, 0.5f, -0.5f),
         glm::vec3(-0.5f, -0.5f, -0.5f),
         glm::vec3(0.5f, -0.5f, -0.5f),
+
+        glm::vec3(-0.5f, 0.5f, -0.5f),
+        glm::vec3(-0.5f, 0.5f, 0.5f),
+        glm::vec3(-0.5f, -0.5f, 0.5f),
+        glm::vec3(-0.5f, -0.5f, -0.5f),
+
+        glm::vec3(0.5f, 0.5f, 0.5f),
         glm::vec3(0.5f, 0.5f, -0.5f),
-        glm::vec3(-0.5f, 0.5f, -0.5f)
+        glm::vec3(0.5f, -0.5f, -0.5f),
+        glm::vec3(0.5f, -0.5f, 0.5f),
+
+        glm::vec3(-0.5f, 0.5f, -0.5f),
+        glm::vec3(0.5f, 0.5f, -0.5f),
+        glm::vec3(0.5f, 0.5f, 0.5f),
+        glm::vec3(-0.5f, 0.5f, 0.5f),
+
+        glm::vec3(-0.5f, -0.5f, 0.5f),
+        glm::vec3(0.5f, -0.5f, 0.5f),
+        glm::vec3(0.5f, -0.5f, -0.5f),
+        glm::vec3(-0.5f, -0.5f, -0.5f)
     };
 
-    std::array<glm::vec3, 8> dummyColors = {
-        glm::vec3(0.7f, 0.3f, 0.3f),
+    std::array<glm::vec2, 24> dummyUVs = {
+        glm::vec2(0.0f, 0.0f), glm::vec2(1.0f, 0.0f), glm::vec2(1.0f, 1.0f), glm::vec2(0.0f, 1.0f),
+        glm::vec2(0.0f, 0.0f), glm::vec2(1.0f, 0.0f), glm::vec2(1.0f, 1.0f), glm::vec2(0.0f, 1.0f),
+        glm::vec2(0.0f, 0.0f), glm::vec2(1.0f, 0.0f), glm::vec2(1.0f, 1.0f), glm::vec2(0.0f, 1.0f),
+        glm::vec2(0.0f, 0.0f), glm::vec2(1.0f, 0.0f), glm::vec2(1.0f, 1.0f), glm::vec2(0.0f, 1.0f),
+        glm::vec2(0.0f, 0.0f), glm::vec2(1.0f, 0.0f), glm::vec2(1.0f, 1.0f), glm::vec2(0.0f, 1.0f),
+        glm::vec2(0.0f, 0.0f), glm::vec2(1.0f, 0.0f), glm::vec2(1.0f, 1.0f), glm::vec2(0.0f, 1.0f)
+    };
+
+    std::array<glm::vec3, 24> dummyColors = {
         glm::vec3(0.3f, 0.3f, 0.3f),
         glm::vec3(0.3f, 0.3f, 0.8f),
         glm::vec3(0.3f, 0.3f, 0.3f),
+        glm::vec3(0.7f, 0.3f, 0.3f),
+
+        glm::vec3(0.3f, 0.3f, 0.3f),
+        glm::vec3(0.1f, 0.3f, 0.3f),
+        glm::vec3(0.3f, 0.3f, 0.3f),
+        glm::vec3(0.3f, 0.5f, 0.3f),
+
+        glm::vec3(0.1f, 0.3f, 0.3f),
+        glm::vec3(0.3f, 0.3f, 0.3f),
+        glm::vec3(0.7f, 0.3f, 0.3f),
+        glm::vec3(0.3f, 0.3f, 0.3f),
+
+        glm::vec3(0.3f, 0.3f, 0.8f),
         glm::vec3(0.3f, 0.3f, 0.3f),
         glm::vec3(0.3f, 0.5f, 0.3f),
         glm::vec3(0.3f, 0.3f, 0.3f),
-        glm::vec3(0.1f, 0.3f, 0.3f)
+
+        glm::vec3(0.1f, 0.3f, 0.3f),
+        glm::vec3(0.3f, 0.3f, 0.3f),
+        glm::vec3(0.3f, 0.3f, 0.8f),
+        glm::vec3(0.3f, 0.3f, 0.3f),
+
+        glm::vec3(0.7f, 0.3f, 0.3f),
+        glm::vec3(0.3f, 0.3f, 0.3f),
+        glm::vec3(0.3f, 0.5f, 0.3f),
+        glm::vec3(0.3f, 0.3f, 0.3f)
     };
 
     std::array<uint16_t, 36> dummyIndices = {
-        3, 2, 1, 3, 1, 0,
-        6, 7, 4, 6, 4, 5,
-        7, 3, 0, 7, 0, 4,
-        2, 6, 5, 2, 5, 1,
-        7, 6, 2, 7, 2, 3,
-        0, 1, 5, 0, 5, 4
+        0, 1, 2, 0, 2, 3,
+        4, 5, 6, 4, 6, 7,
+        8, 9, 10, 8, 10, 11,
+        12, 13, 14, 12, 14, 15,
+        16, 17, 18, 16, 18, 19,
+        20, 21, 22, 20, 22, 23
     };
 
     const uint32_t dummyVertexDataStride = sizeof(glm::vec3);
@@ -154,6 +174,19 @@ void ViewportInteractor::CreateDummyRenderObject(VulkanRHLCommandBufferImmediate
     void* vertexWriteRange = rhlCommandBuffer->BeginWriteBuffer(m_dummyObjectVertexBuffer, 0, dummyVerticesDataSize);
     memcpy(vertexWriteRange, dummyVertices.data(), dummyVerticesDataSize);
     rhlCommandBuffer->EndWriteBuffer(m_dummyObjectVertexBuffer);
+
+    const uint32_t dummyVertexUVDataStride = sizeof(glm::vec2);
+    const uint64_t dummyVerticesUVDataSize = dummyVertexUVDataStride * dummyUVs.size();
+    RHLBufferCreateInfo vertexBufferUVCreateInfo{dummyVerticesUVDataSize, dummyVertexUVDataStride,
+        VulkanRHLBufferUpdateFrequency::Static, VulkanRHLBufferUsage::VertexBuffer};
+    InOutCreateParams<Photon::Result> vertexBufferUVInOut{};
+    m_dummyObjectUVVertexBuffer = vulkanDynamicRHL->CreateRHLBuffer(vertexBufferUVCreateInfo, &vertexBufferUVInOut);
+    if (vertexBufferInOut.m_result != Photon::Result::Success)
+        return;
+
+    void* vertexUVWriteRange = rhlCommandBuffer->BeginWriteBuffer(m_dummyObjectUVVertexBuffer, 0, dummyVerticesUVDataSize);
+    memcpy(vertexUVWriteRange, dummyUVs.data(), dummyVerticesUVDataSize);
+    rhlCommandBuffer->EndWriteBuffer(m_dummyObjectUVVertexBuffer);
 
     const uint64_t dummyColorsDataStride = sizeof(glm::vec3);
     const uint64_t dummyColorsDataSize = dummyColorsDataStride * dummyColors.size();
@@ -184,15 +217,20 @@ void ViewportInteractor::CreateDummyRenderObject(VulkanRHLCommandBufferImmediate
 
     VulkanRHLVertexLayoutDescriptor layoutDescriptor{};
     layoutDescriptor.AddStreamDescription({0, dummyVertexDataStride, VulkanRHLVertexInputRate::PerVertex});
-    layoutDescriptor.AddStreamDescription({1, dummyColorsDataStride, VulkanRHLVertexInputRate::PerVertex});
+    layoutDescriptor.AddStreamDescription({1, dummyVertexUVDataStride, VulkanRHLVertexInputRate::PerVertex});
+    layoutDescriptor.AddStreamDescription({2, dummyColorsDataStride, VulkanRHLVertexInputRate::PerVertex});
+
     layoutDescriptor.AddVertexDescription({VulkanRHLShaderSemantic(VulkanRHLShaderSemanticType::Position, 0),
         VulkanRHLFormat::FE_R32G32B32_Float, 0, 0});
+    layoutDescriptor.AddVertexDescription({VulkanRHLShaderSemantic(VulkanRHLShaderSemanticType::TexCoord, 0),
+        VulkanRHLFormat::FE_R32G32_Float, 1, 0});
     layoutDescriptor.AddVertexDescription({VulkanRHLShaderSemantic(VulkanRHLShaderSemanticType::Color, 0),
-        VulkanRHLFormat::FE_R32G32B32_Float, 1, 0});
+        VulkanRHLFormat::FE_R32G32B32_Float, 2, 0});
 
     std::vector<VulkanRHLVertexStream> vertexStreams = {
         {0, m_dummyObjectVertexBuffer},
-        {1, m_dummyObjectColorsVertexBuffer}
+        {1, m_dummyObjectUVVertexBuffer},
+        {2, m_dummyObjectColorsVertexBuffer}
     };
     m_dummyObjectVertexInput = rhlModule->GetVulkanDynamicRHL()->CreateVertexInput({layoutDescriptor, vertexStreams});
     m_dummyObjectIndexCount = dummyIndices.size();
@@ -201,7 +239,33 @@ void ViewportInteractor::CreateDummyRenderObject(VulkanRHLCommandBufferImmediate
 
     const std::filesystem::path containerPath = Photon::Core::PlatformInteractor::GetEngineDirectory() / "Assets/EngineResources/container.jpg";
     int containerResX, containerResY, containerChannelsCount;
-    m_containerPixels = stbi_load(containerPath.string().c_str(), &containerResX, &containerResY,
+    stbi_uc* containerPixels = stbi_load(containerPath.string().c_str(), &containerResX, &containerResY,
         &containerChannelsCount, STBI_rgb_alpha);
-    m_containerExtent = glm::u32vec3(containerResX, containerResY, 1u);
+
+    RHLTextureCreateInfo baseColorTexCreateInfo{
+        VulkanRHLTextureType::T_2D,
+        VulkanRHLFormat::FE_R8B8G8A8_Srgb,
+        VulkanRHLTextureUsage::Sampled,
+        glm::u32vec3(containerResX, containerResY, 1u),
+        1,
+        1,
+        VulkanRHLPipelineUsage::GFXShaderRead
+    };
+
+    m_baseColorTexture = vulkanDynamicRHL->CreateRHLTexture(baseColorTexCreateInfo);
+
+    VulkanRHLTextureWriteInfo baseColorTextureWriteInfo{0, 1, 0, 1};
+    VulkanRHLTextureWrite baseColorTextureWrite = rhlCommandBuffer->BeginWriteTexture(m_baseColorTexture, baseColorTextureWriteInfo);
+    memcpy(baseColorTextureWrite.m_mipWriteResults[0].m_writeDest, containerPixels, baseColorTextureWrite.m_mipWriteResults[0].m_writeSize);
+    rhlCommandBuffer->EndWriteTexture(m_baseColorTexture, baseColorTextureWriteInfo);
+
+    VulkanRHLSamplerDescriptor baseColorSamplerDesc(
+        VulkanRHLSampleFilter::Trilinear,
+        VulkanRHLSampleAddressMode::Repeat,
+        VulkanRHLSampleAddressMode::Repeat,
+        VulkanRHLSampleAddressMode::Repeat
+        );
+    m_baseColorSampler = vulkanDynamicRHL->PoolRHLSampler(baseColorSamplerDesc);
+
+    stbi_image_free(containerPixels);
 }

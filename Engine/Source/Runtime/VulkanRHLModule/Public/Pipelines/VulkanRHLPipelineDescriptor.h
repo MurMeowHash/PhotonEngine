@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Blueprints/BlueprintDescriptor.h"
+#include "Caches/CacheDescriptor.h"
 #include "Shaders/VulkanRHLShader.h"
 #include "VertexFactory/VulkanRHLVertexLayout.h"
 #include <Resources/VulkanRHLFormat.h>
@@ -63,39 +63,9 @@ struct VulkanRHLPresentationStage {
     }
 };
 
-//TODO: generate static hash instead of lazy
-class VulkanRHLGraphicsPipelineDescriptor : public BlueprintDescriptor {
+class VulkanRHLGraphicsPipelineDescriptor : public CacheDescriptorImmutable {
     friend class VulkanGraphicsPipelineProvider;
 public:
-    [[nodiscard]] size_t GetIdentifier() const override {
-        size_t seed = 0;
-
-        auto hashCombine = [&seed](size_t value) {
-            seed ^= value + 0x9e3779b9 + (seed << 6) + (seed >> 2);
-        };
-
-        hashCombine(std::hash<const void*>{}(
-            m_vertexShadingStage.m_rhlVertexShader));
-
-        hashCombine(std::hash<const void*>{}(
-            m_vertexShadingStage.m_vertexLayout));
-
-        hashCombine(std::hash<Photon::Vulkan::RHLPrimitiveType>{}(
-            m_primitiveAssemblyStage.m_primitiveType));
-
-        hashCombine(std::hash<const void*>{}(
-            m_fragmentShadingStage.m_rhlFragmentShader));
-
-        hashCombine(std::hash<size_t>{}(
-            m_presentationStage.m_colorAttachments.size()));
-        for (VulkanRHLFormat colorAttachment : m_presentationStage.m_colorAttachments)
-            hashCombine(std::hash<VulkanRHLFormat>{}(colorAttachment));
-
-        hashCombine(std::hash<VulkanRHLFormat>{}(m_presentationStage.m_depthAttachment));
-
-        return seed;
-    }
-
     bool operator==(const VulkanRHLGraphicsPipelineDescriptor& other) const {
         return m_vertexShadingStage == other.m_vertexShadingStage
             && m_primitiveAssemblyStage == other.m_primitiveAssemblyStage
@@ -122,6 +92,16 @@ public:
     VulkanRHLGraphicsPipelineDescriptor& AddPresentationStage(const VulkanRHLPresentationStage& presentationStage) {
         m_presentationStage = presentationStage;
         return *this;
+    }
+
+protected:
+    void GenerateIdentifier(CacheHasher& hasher) const override {
+        hasher.Combine(static_cast<const void*>(m_vertexShadingStage.m_rhlVertexShader))
+            .Combine(static_cast<const void*>(m_vertexShadingStage.m_vertexLayout))
+            .Combine(m_primitiveAssemblyStage.m_primitiveType)
+            .Combine(static_cast<const void*>(m_fragmentShadingStage.m_rhlFragmentShader))
+            .CombineRange(m_presentationStage.m_colorAttachments)
+            .Combine(m_presentationStage.m_depthAttachment);
     }
 
 private:

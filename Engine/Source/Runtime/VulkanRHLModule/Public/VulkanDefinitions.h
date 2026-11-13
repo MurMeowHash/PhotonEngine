@@ -22,6 +22,7 @@ enum class VulkanRHLPipelineUsage {
     RenderTarget = 3,
     Present = 4,
     DepthTarget = 5,
+    GFXShaderRead = 6,
 };
 
 enum class VulkanRHLPipeline : uint32_t {

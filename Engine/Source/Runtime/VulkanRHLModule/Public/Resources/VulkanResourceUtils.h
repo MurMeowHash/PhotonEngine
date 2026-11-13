@@ -36,6 +36,11 @@ namespace Vulkan {
                 transitionScope.m_access = vk::AccessFlagBits2::eDepthStencilAttachmentWrite;
                 transitionScope.m_imageLayout = vk::ImageLayout::eDepthStencilAttachmentOptimal;
                 break;
+            case VulkanRHLPipelineUsage::GFXShaderRead:
+                transitionScope.m_pipelineStage = vk::PipelineStageFlagBits2::eVertexShader | vk::PipelineStageFlagBits2::eFragmentShader;
+                transitionScope.m_access = vk::AccessFlagBits2::eShaderSampledRead;
+                transitionScope.m_imageLayout = vk::ImageLayout::eShaderReadOnlyOptimal;
+                break;
             default:
                 throw std::runtime_error("");
         }
@@ -92,5 +97,14 @@ namespace Vulkan {
         }
 
         return transitionData;
+    }
+
+    [[nodiscard]] inline vk::ImageLayout GetDefaultLayout(VulkanRHLTexture* rhlTexture, VulkanRHLPipelineUsage rhlUsage) {
+        switch (rhlUsage) {
+            case VulkanRHLPipelineUsage::GFXShaderRead:
+                return vk::ImageLayout::eShaderReadOnlyOptimal;
+            default:
+                throw std::runtime_error("");
+        }
     }
 }

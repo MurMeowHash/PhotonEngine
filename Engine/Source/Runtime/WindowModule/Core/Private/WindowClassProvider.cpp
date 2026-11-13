@@ -1,6 +1,6 @@
 #include "../Public/WindowClassProvider.h"
 
-WindowClass* WindowClassProvider::CreateBlueprint(const WindowClassDescriptor &desc, void *allocatedMemory) {
+WindowClass* WindowClassProvider::CreateCached(const WindowClassDescriptor &desc, void *allocatedMemory) {
     WindowClassCreateInfo createInfo;
     createInfo.m_desc = desc;
     InOutCreateParams<Photon::Result> createParams;

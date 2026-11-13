@@ -6,6 +6,9 @@
 #include "Resources/VulkanRHLBuffer.h"
 #include "Shaders/VulkanShaderDefinitions.h"
 #include "ObjectDelegate.h"
+#include "Resources/VulkanResourceUtils.h"
+#include "Resources/VulkanRHLSampler.h"
+#include "Resources/VulkanRHLTexture.h"
 
 class VulkanGraphicsPipelineStateProperty;
 class VulkanGraphicsPipeline;
@@ -21,7 +24,21 @@ public:
     void Record(VulkanPipelineStateRecordContext &recordContext) override;
 
 public:
-    void SetUniformBuffer(VulkanRHLShaderStage shaderStage, VulkanRHLUniformBuffer* rhlUniformBuffer, uint32_t bindingIndex);
+    void SetUniformBuffer(VulkanRHLShaderStage shaderStage, VulkanRHLUniformBuffer* rhlUniformBuffer, uint32_t bindingIndex) {
+        assert(shaderStage != VulkanRHLShaderStage::GFXStagesCount);
+        CheckMarkDirty(m_descriptorSetWriters[shaderStage].WriteUniformBuffer(rhlUniformBuffer->GetBackingHandle(), bindingIndex));
+    }
+
+    void SetSampler(VulkanRHLShaderStage shaderStage, VulkanRHLSampler* rhlSampler, uint32_t bindingIndex) {
+        assert(shaderStage != VulkanRHLShaderStage::GFXStagesCount);
+        CheckMarkDirty(m_descriptorSetWriters[shaderStage].WriteSampler(rhlSampler->GetHandle(), bindingIndex));
+    }
+
+    void SetTexture(VulkanRHLShaderStage shaderStage, VulkanRHLTexture* rhlTexture, uint32_t bindingIndex) {
+        assert(shaderStage != VulkanRHLShaderStage::GFXStagesCount);
+        CheckMarkDirty(m_descriptorSetWriters[shaderStage].WriteImageView(rhlTexture->GetDefaultImageView(),
+            Vulkan::GetDefaultLayout(rhlTexture, VulkanRHLPipelineUsage::GFXShaderRead), bindingIndex));
+    }
 
     void InjectProperties(VulkanGraphicsPipelineStateProperty* gfxPipelineStateProperty);
 private:
@@ -36,4 +53,8 @@ private:
         ObjectDelegate<VulkanGraphicsDescriptorsPipelineStateProperty, VulkanGraphicsPipeline*>(this, &VulkanGraphicsDescriptorsPipelineStateProperty::OnGFXPipelineChanged);
 
     void OnGFXPipelineChanged(VulkanGraphicsPipeline* pipeline);
+    void CheckMarkDirty(bool writeChanged) {
+        if (writeChanged)
+            m_isBindingsDirty = true;
+    }
 };

@@ -2,38 +2,24 @@
 #include "Descriptors/VulkanDescriptorSet.h"
 #include "Device/VulkanDevice.h"
 
-size_t VulkanPipelineLayoutDescriptor::GetIdentifier() const {
-    return m_descHash;
-}
-
 VulkanPipelineLayoutDescriptor::VulkanPipelineLayoutDescriptor(const VulkanDescriptorSetLayoutList& descriptorSetLayoutList)
-: m_descriptorSetLayoutList(descriptorSetLayoutList) {
-    GenerateDescHash();
-}
+: m_descriptorSetLayoutList(descriptorSetLayoutList) { }
 
 const VulkanDescriptorSetLayoutList& VulkanPipelineLayoutDescriptor::GetDescriptorSetLayoutList() const {
     return m_descriptorSetLayoutList;
 }
 
 bool VulkanPipelineLayoutDescriptor::operator==(const VulkanPipelineLayoutDescriptor &other) const {
-    return m_descHash == other.m_descHash && m_descriptorSetLayoutList == other.m_descriptorSetLayoutList;
+    return GetIdentifier() == other.GetIdentifier() && m_descriptorSetLayoutList == other.m_descriptorSetLayoutList;
 }
 
-void VulkanPipelineLayoutDescriptor::GenerateDescHash() {
-    size_t seed = 0;
-
-    auto hashCombine = [&seed](size_t value) {
-        seed ^= value + 0x9e3779b9 + (seed << 6) + (seed >> 2);
-    };
-
-    hashCombine(std::hash<size_t>{}(m_descriptorSetLayoutList.GetSize()));
+void VulkanPipelineLayoutDescriptor::GenerateIdentifier(CacheHasher& hasher) const {
+    hasher.Combine(m_descriptorSetLayoutList.GetSize());
     m_descriptorSetLayoutList.ForEach(
-        StaticDelegate<VulkanRHLShaderStage, VulkanDescriptorSetLayout*&>(
-            [&hashCombine](VulkanRHLShaderStage, VulkanDescriptorSetLayout*& layout) {
-                hashCombine(std::hash<VulkanDescriptorSetLayout*>{}(layout));
+        StaticDelegate<VulkanRHLShaderStage, const VulkanDescriptorSetLayout*>(
+            [&hasher](VulkanRHLShaderStage, const VulkanDescriptorSetLayout* layout) {
+                hasher.Combine(layout);
             }));
-
-    m_descHash = seed;
 }
 
 VulkanPipelineLayout* VulkanPipelineLayout::Create(const VulkanPipelineLayoutCreateInfo &createInfo,
@@ -75,7 +61,7 @@ const VulkanDescriptorSetLayoutList& VulkanPipelineLayout::GetDescriptorSetLayou
     return m_descriptorSetLayoutList;
 }
 
-VulkanPipelineLayout* VulkanPipelineLayoutCache::CreateBlueprint(const VulkanPipelineLayoutDescriptor &desc, void *allocatedMemory) {
+VulkanPipelineLayout* VulkanPipelineLayoutCache::CreateCached(const VulkanPipelineLayoutDescriptor &desc, void *allocatedMemory) {
     VulkanPipelineLayoutCreateInfo createInfo{};
     createInfo.m_vulkanDevice = m_vulkanDevice;
     createInfo.m_descriptor = &desc;

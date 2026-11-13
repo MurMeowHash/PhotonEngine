@@ -2,9 +2,9 @@
 
 #include "WindowClass.h"
 #include "WindowClassDescriptor.h"
-#include "Blueprints/BlueprintProvider.h"
+#include "Caches/CacheProvider.h"
 
-class WindowClassProvider : public BlueprintProvider<WindowClass, WindowClassDescriptor> {
+class WindowClassProvider : public CacheProvider<WindowClass, WindowClassDescriptor> {
 protected:
-    WindowClass* CreateBlueprint(const WindowClassDescriptor &desc, void *allocatedMemory) override;
+    WindowClass* CreateCached(const WindowClassDescriptor &desc, void *allocatedMemory) override;
 };

@@ -5,8 +5,8 @@
 #include <vector>
 #include "CoreGlobals.h"
 #include "FactoryGlobals.h"
-#include "Blueprints/BlueprintDescriptor.h"
-#include "Blueprints/BlueprintProvider.h"
+#include "Caches/CacheDescriptor.h"
+#include "Caches/CacheProvider.h"
 #include <Resources/VulkanRHLFormat.h>
 
 struct VulkanRHLVertexDescription {
@@ -26,10 +26,8 @@ struct VulkanRHLStreamDescription {
     bool operator==(const VulkanRHLStreamDescription&) const = default;
 };
 
-class VulkanRHLVertexLayoutDescriptor : public BlueprintDescriptor {
+class VulkanRHLVertexLayoutDescriptor : public CacheDescriptorImmutable {
 public:
-    [[nodiscard]] size_t GetIdentifier() const override;
-
     void AddVertexDescription(const VulkanRHLVertexDescription& vertexDescription);
     void AddStreamDescription(const VulkanRHLStreamDescription& streamDescription);
 
@@ -37,6 +35,8 @@ public:
     const std::vector<VulkanRHLStreamDescription>& GetStreamDescriptions() const;
 
     bool operator==(const VulkanRHLVertexLayoutDescriptor& other) const;
+protected:
+    void GenerateIdentifier(CacheHasher& hasher) const override;
 private:
     std::vector<VulkanRHLVertexDescription> m_vertexDescriptions;
     std::vector<VulkanRHLStreamDescription> m_streamDescriptions;
@@ -58,7 +58,7 @@ private:
     std::vector<VulkanRHLStreamDescription> m_streamDescriptions;
 };
 
-class VulkanRHLVertexLayoutCache : public BlueprintProvider<VulkanRHLVertexLayout, VulkanRHLVertexLayoutDescriptor> {
+class VulkanRHLVertexLayoutCache : public CacheProvider<VulkanRHLVertexLayout, VulkanRHLVertexLayoutDescriptor> {
 protected:
-    VulkanRHLVertexLayout* CreateBlueprint(const VulkanRHLVertexLayoutDescriptor &desc, void *allocatedMemory) override;
+    VulkanRHLVertexLayout* CreateCached(const VulkanRHLVertexLayoutDescriptor &desc, void *allocatedMemory) override;
 };

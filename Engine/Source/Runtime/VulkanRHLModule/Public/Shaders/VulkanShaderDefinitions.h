@@ -11,7 +11,8 @@
 enum class VulkanRHLShaderSemanticType {
     Undefined = 0,
     Position = 1,
-    Color = 2,
+    TexCoord = 2,
+    Color = 3,
 };
 
 enum VulkanRHLShaderStage : uint32_t {

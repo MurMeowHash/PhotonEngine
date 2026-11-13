@@ -16,6 +16,7 @@
 
 
 #define POSITION_SEMANTIC_NAME "POSITION"
+#define TEXCOORD_SEMANTIC_NAME "TEXCOORD"
 #define COLOR_SEMANTIC_NAME "COLOR"
 
 VulkanShaderReflectModule::~VulkanShaderReflectModule() {
@@ -96,6 +97,8 @@ VulkanRHLShaderSemantic VulkanShaderReflectModule::TranslateSemanticToRHL(const 
 
     if (semanticName == POSITION_SEMANTIC_NAME)
         rhlSemantic.m_semanticType = VulkanRHLShaderSemanticType::Position;
+    else if (semanticName == TEXCOORD_SEMANTIC_NAME)
+        rhlSemantic.m_semanticType = VulkanRHLShaderSemanticType::TexCoord;
     else if (semanticName == COLOR_SEMANTIC_NAME)
         rhlSemantic.m_semanticType = VulkanRHLShaderSemanticType::Color;
 

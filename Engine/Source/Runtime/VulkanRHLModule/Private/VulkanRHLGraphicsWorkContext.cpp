@@ -109,9 +109,16 @@ void VulkanRHLGraphicsWorkContext::EndRenderPass() {
     GetCommandBuffer()->GetHandle().endRendering();
 }
 
-void VulkanRHLGraphicsWorkContext::SetUniformBuffer(VulkanRHLShader *rhlShader,
-    VulkanRHLUniformBuffer *rhlUniformBuffer, uint32_t bindingIndex) {
+void VulkanRHLGraphicsWorkContext::SetUniformBuffer(VulkanRHLShader *rhlShader, VulkanRHLUniformBuffer *rhlUniformBuffer, uint32_t bindingIndex) {
     m_pendingGFXState->SetUniformBuffer(rhlShader->GetShaderStage(), rhlUniformBuffer, bindingIndex);
+}
+
+void VulkanRHLGraphicsWorkContext::SetSampler(VulkanRHLShader *rhlShader, VulkanRHLSampler *rhlSampler, uint32_t bindingIndex) {
+    m_pendingGFXState->SetSampler(rhlShader->GetShaderStage(), rhlSampler, bindingIndex);
+}
+
+void VulkanRHLGraphicsWorkContext::SetTexture(VulkanRHLShader* rhlShader, VulkanRHLTexture* rhlTexture, uint32_t bindingIndex) {
+    m_pendingGFXState->SetTexture(rhlShader->GetShaderStage(), rhlTexture, bindingIndex);
 }
 
 void VulkanRHLGraphicsWorkContext::ApplyGlobalUniformBuffers(VulkanRHLShaderStage shaderStage, VulkanGraphicsPipeline *gfxPipeline) {

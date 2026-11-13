@@ -2,29 +2,21 @@
 #include <algorithm>
 #include <tuple>
 
-size_t VulkanRHLVertexLayoutDescriptor::GetIdentifier() const {
-    size_t seed = 0;
-
-    auto hashCombine = [&seed](size_t value) {
-        seed ^= value + 0x9e3779b9 + (seed << 6) + (seed >> 2);
-    };
-
-    hashCombine(std::hash<size_t>{}(m_vertexDescriptions.size()));
+void VulkanRHLVertexLayoutDescriptor::GenerateIdentifier(CacheHasher& hasher) const {
+    hasher.Combine(m_vertexDescriptions.size());
     for (const VulkanRHLVertexDescription& vertexDescription : m_vertexDescriptions) {
-        hashCombine(std::hash<VulkanRHLShaderSemantic>{}(vertexDescription.m_semantic));
-        hashCombine(std::hash<VulkanRHLFormat>{}(vertexDescription.m_format));
-        hashCombine(std::hash<uint32_t>{}(vertexDescription.m_streamSource));
-        hashCombine(std::hash<uint32_t>{}(vertexDescription.m_streamOffset));
+        hasher.Combine(vertexDescription.m_semantic)
+            .Combine(vertexDescription.m_format)
+            .Combine(vertexDescription.m_streamSource)
+            .Combine(vertexDescription.m_streamOffset);
     }
 
-    hashCombine(std::hash<size_t>{}(m_streamDescriptions.size()));
+    hasher.Combine(m_streamDescriptions.size());
     for (const VulkanRHLStreamDescription& streamDescription : m_streamDescriptions) {
-        hashCombine(std::hash<uint32_t>{}(streamDescription.m_streamSource));
-        hashCombine(std::hash<uint32_t>{}(streamDescription.m_vertexStride));
-        hashCombine(std::hash<VulkanRHLVertexInputRate>{}(streamDescription.m_vertexInputRate));
+        hasher.Combine(streamDescription.m_streamSource)
+            .Combine(streamDescription.m_vertexStride)
+            .Combine(streamDescription.m_vertexInputRate);
     }
-
-    return seed;
 }
 
 void VulkanRHLVertexLayoutDescriptor::AddVertexDescription(const VulkanRHLVertexDescription &vertexDescription) {
@@ -94,7 +86,7 @@ const std::vector<VulkanRHLStreamDescription> & VulkanRHLVertexLayout::GetStream
     return m_streamDescriptions;
 }
 
-VulkanRHLVertexLayout* VulkanRHLVertexLayoutCache::CreateBlueprint(const VulkanRHLVertexLayoutDescriptor &desc, void *allocatedMemory) {
+VulkanRHLVertexLayout* VulkanRHLVertexLayoutCache::CreateCached(const VulkanRHLVertexLayoutDescriptor &desc, void *allocatedMemory) {
     VulkanRHLVertexLayoutCreateInfo createInfo{desc};
     InOutCreateParams<Photon::Result> inOut{};
     inOut.m_preAllocatedMemory = allocatedMemory;

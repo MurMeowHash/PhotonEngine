@@ -5,7 +5,9 @@ namespace VulkanRHL {
     std::array<VulkanRHLStaticFormatInfo, VulkanRHLFormat::F_Count> g_rhlStaticFormatInfo = {
         VulkanRHLStaticFormatInfo(0, VulkanRHLNumericType::Undefined), // FE_None
         VulkanRHLStaticFormatInfo(4, VulkanRHLNumericType::Float), // FE_B8G8R8A8_Srgb
+        VulkanRHLStaticFormatInfo(2, VulkanRHLNumericType::Float), // FE_R32G32_Float
         VulkanRHLStaticFormatInfo(3, VulkanRHLNumericType::Float), // FE_R32G32B32_Float
+        VulkanRHLStaticFormatInfo(4, VulkanRHLNumericType::Float), // FE_R8B8G8A8_Srgb
         VulkanRHLStaticFormatInfo(1, VulkanRHLNumericType::Float, VulkanRHLFormatFeatures::DepthStencilTarget), // FI_DepthOnly
     };
 }
@@ -14,7 +16,9 @@ namespace Vulkan {
     std::array<std::vector<vk::Format>, VulkanRHLFormat::F_Count> g_vulkanFormatMapPriorityList = {
         std::vector{vk::Format::eUndefined}, // FE_None
         std::vector{vk::Format::eB8G8R8A8Srgb}, // FE_B8G8R8A8_Srgb
+        std::vector{vk::Format::eR32G32Sfloat}, // FE_R32G32_Float
         std::vector{vk::Format::eR32G32B32Sfloat}, // FE_R32G32B32_Float
+        std::vector{vk::Format::eR8G8B8A8Srgb}, // FE_R8B8G8A8_Srgb
         std::vector{vk::Format::eD32Sfloat, vk::Format::eX8D24UnormPack32, vk::Format::eD16Unorm}, // FI_DepthOnly
     };
 }
