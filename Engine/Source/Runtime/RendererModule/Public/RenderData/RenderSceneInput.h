@@ -26,6 +26,7 @@ struct RenderView {
     RenderRect m_renderRect;
     glm::mat4 m_worldToViewMatrix;
     glm::mat4 m_viewToClipMatrix;
+    glm::vec3 m_worldCameraOrigin;
     float m_time;
 };
 
@@ -47,6 +48,7 @@ struct RenderObject {
 
 struct RenderScene {
     RenderObject m_renderObject;
+    VulkanRHLTexture* m_skyboxTexture;
 };
 
 struct RenderSceneInput {

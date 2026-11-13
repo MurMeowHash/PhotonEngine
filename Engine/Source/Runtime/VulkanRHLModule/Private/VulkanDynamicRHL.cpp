@@ -68,9 +68,12 @@ VulkanRHLPendingTransition VulkanDynamicRHL::CreateTransition(const VulkanRHLRes
 }
 
 VulkanRHLVertexInput* VulkanDynamicRHL::CreateVertexInput(const VulkanRHLVertexInputCreateInfo &createInfo) const {
-    VulkanRHLVertexLayout* vertexLayout = m_vertexLayoutCache->Pool(createInfo.m_vertexLayoutDescriptor);
-    VulkanRHLVertexInputInitializeInfo initializeInfo{vertexLayout, createInfo.m_vertexStreams};
+    VulkanRHLVertexInputInitializeInfo initializeInfo{PoolRHLVertexLayout(createInfo.m_vertexLayoutDescriptor), createInfo.m_vertexStreams};
     return new VulkanRHLVertexInput(initializeInfo);
+}
+
+VulkanRHLVertexLayout* VulkanDynamicRHL::PoolRHLVertexLayout(const VulkanRHLVertexLayoutDescriptor &desc) const {
+    return m_vertexLayoutCache->Pool(desc);
 }
 
 Photon::Result VulkanDynamicRHL::Create([[maybe_unused]] const VulkanDynamicRHLCreateInfo &createInfo) {

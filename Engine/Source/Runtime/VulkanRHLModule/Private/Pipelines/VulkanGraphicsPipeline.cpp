@@ -36,7 +36,7 @@ VulkanGraphicsPipeline* VulkanGraphicsPipeline::Create(const VulkanGraphicsPipel
     vk::PipelineDepthStencilStateCreateInfo depthStencilCreateInfo{};
     depthStencilCreateInfo.depthTestEnable = vk::True;
     depthStencilCreateInfo.depthWriteEnable = vk::True;
-    depthStencilCreateInfo.depthCompareOp = vk::CompareOp::eLess;
+    depthStencilCreateInfo.depthCompareOp = vk::CompareOp::eLessOrEqual;
 
     vk::PipelineColorBlendAttachmentState colorBlendAttachment{};
     colorBlendAttachment.colorWriteMask = vk::ColorComponentFlagBits::eR | vk::ColorComponentFlagBits::eG | vk::ColorComponentFlagBits::eB | vk::ColorComponentFlagBits::eA;

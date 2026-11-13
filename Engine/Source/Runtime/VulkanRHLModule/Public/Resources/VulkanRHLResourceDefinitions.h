@@ -30,6 +30,7 @@ struct VulkanRHLUniformBufferLayout {
 enum class VulkanRHLTextureType {
     None = 0,
     T_2D = 1,
+    T_Cube = 2,
 };
 
 enum class VulkanRHLTextureUsage : uint32_t {
@@ -74,4 +75,5 @@ enum class VulkanRHLSampleFilter {
 
 enum class VulkanRHLSampleAddressMode {
     Repeat = 0,
+    ClampToEdge = 1,
 };

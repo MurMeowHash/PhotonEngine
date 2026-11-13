@@ -37,6 +37,8 @@ namespace Vulkan {
         switch (rhlAddressMode) {
             case VulkanRHLSampleAddressMode::Repeat:
                 return vk::SamplerAddressMode::eRepeat;
+            case VulkanRHLSampleAddressMode::ClampToEdge:
+                return vk::SamplerAddressMode::eClampToEdge;
             default:
                 throw std::runtime_error("");
         }

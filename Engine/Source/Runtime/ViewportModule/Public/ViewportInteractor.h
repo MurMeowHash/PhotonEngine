@@ -32,6 +32,7 @@ private:
     IRenderer* m_renderer = nullptr;
     VulkanRHLTexture* m_baseColorTexture;
     VulkanRHLSampler* m_baseColorSampler;
+    VulkanRHLTexture* m_skyboxTexture = nullptr;
 
     void CreateDummyRenderObject(VulkanRHLCommandBufferImmediate* rhlCommandBuffer);
 };

@@ -111,6 +111,7 @@ namespace Vulkan {
     [[nodiscard]] inline vk::ImageType RHLImageTypeToVulkan(VulkanRHLTextureType textureType) {
         switch (textureType) {
             case VulkanRHLTextureType::T_2D:
+            case VulkanRHLTextureType::T_Cube:
                 return vk::ImageType::e2D;
             default:
                 throw std::runtime_error("");

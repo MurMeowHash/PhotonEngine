@@ -61,6 +61,7 @@ public:
     [[nodiscard]] VulkanInstance* GetVulkanInstance() const;
     [[nodiscard]] VulkanRHLPendingTransition CreateTransition(const VulkanRHLResourceTransitionRequestBatch& transitionRequests) const;
     [[nodiscard]] VulkanRHLVertexInput* CreateVertexInput(const VulkanRHLVertexInputCreateInfo& createInfo) const;
+    [[nodiscard]] VulkanRHLVertexLayout* PoolRHLVertexLayout(const VulkanRHLVertexLayoutDescriptor& desc) const;
 private:
     VulkanInstance* m_vulkanInstance = nullptr;
     VulkanDevice* m_vulkanDevice = nullptr;

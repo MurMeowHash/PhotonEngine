@@ -61,6 +61,9 @@ VulkanRHLTexture* VulkanRHLTexture::Create(const VulkanRHLTextureCreateInfo &cre
     }
 
     vk::ImageCreateInfo vulkanCreateInfo{};
+    if (createInfo.m_rhlInfo.m_type == VulkanRHLTextureType::T_Cube)
+        vulkanCreateInfo.flags |= vk::ImageCreateFlagBits::eCubeCompatible;
+
     vulkanCreateInfo.imageType = Vulkan::RHLImageTypeToVulkan(createInfo.m_rhlInfo.m_type);
     vulkanCreateInfo.format = formatInfo.m_nativeFormat;
     vulkanCreateInfo.extent = Vulkan::ToVulkanExtent(createInfo.m_rhlInfo.m_extent);
@@ -252,6 +255,8 @@ vk::ImageViewType VulkanRHLTexture::GetDefaultImageViewType() const {
     switch (m_type) {
         case VulkanRHLTextureType::T_2D:
             return vk::ImageViewType::e2D;
+        case VulkanRHLTextureType::T_Cube:
+            return vk::ImageViewType::eCube;
         default:
             throw std::runtime_error("");
     }

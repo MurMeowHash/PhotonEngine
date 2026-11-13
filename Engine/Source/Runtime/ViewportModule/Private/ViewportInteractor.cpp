@@ -13,12 +13,15 @@
 #include "PlatformInteractor.h"
 #include <algorithm>
 #include <cstring>
+#include <cassert>
+#include <array>
 
 using Photon::Module::g_activeModuleSequence;
 
 ViewportInteractor::~ViewportInteractor() {
     delete m_renderer;
     delete m_baseColorTexture;
+    delete m_skyboxTexture;
     delete m_dummyObjectVertexBuffer;
     delete m_dummyObjectColorsVertexBuffer;
     delete m_dummyObjectIndexBuffer;
@@ -41,8 +44,8 @@ void ViewportInteractor::RenderViewport(VulkanRHLCommandBufferImmediate* rhlComm
     const float elapsedTime = std::chrono::duration<float>(std::chrono::steady_clock::now() - m_startTime).count();
     const float cameraOrbitAngle = elapsedTime * 0.5f;
     const float cameraOrbitRadius = 3.6f;
-    glm::vec3 cameraPosition(cameraOrbitRadius * glm::sin(cameraOrbitAngle), 2.0f, cameraOrbitRadius * glm::cos(cameraOrbitAngle));
-    glm::vec3 target(0.0f, 0.0f, 0.0f);
+    glm::vec3 cameraPosition(cameraOrbitRadius * glm::sin(cameraOrbitAngle), 1.0f, cameraOrbitRadius * glm::cos(cameraOrbitAngle));
+    glm::vec3 target(0.0f, 0.4f, 0.0f);
     glm::vec3 up(0.0f, 1.0f, 0.0f);
 
     glm::mat4 worldToViewMatrix = glm::lookAt(cameraPosition, target, up);
@@ -52,7 +55,7 @@ void ViewportInteractor::RenderViewport(VulkanRHLCommandBufferImmediate* rhlComm
     RenderSceneInput renderSceneInput{};
     renderSceneInput.m_renderTarget = m_viewport;
     renderSceneInput.m_renderViewCollection.m_renderView = RenderView(RenderRect(0, static_cast<float>(m_viewport->GetWidth()),
-        0, static_cast<float>(m_viewport->GetHeight())), worldToViewMatrix, viewToClipMatrix, elapsedTime);
+        0, static_cast<float>(m_viewport->GetHeight())), worldToViewMatrix, viewToClipMatrix, cameraPosition, elapsedTime);
     glm::mat4 localToWorldMatrix = glm::mat4(1.0f);
     localToWorldMatrix = glm::translate(localToWorldMatrix, glm::vec3(0.0f, 0.0f, 0.0f));
     renderSceneInput.m_renderScene.m_renderObject = RenderObject(
@@ -65,6 +68,7 @@ void ViewportInteractor::RenderViewport(VulkanRHLCommandBufferImmediate* rhlComm
         Photon::Vulkan::RHLPrimitiveType::Triangle,
         m_baseColorTexture,
         m_baseColorSampler);
+    renderSceneInput.m_renderScene.m_skyboxTexture = m_skyboxTexture;
     m_renderer->Render(renderSceneInput, rhlCommandBuffer);
     m_viewport->EndRendering(rhlCommandBuffer);
 }
@@ -268,4 +272,45 @@ void ViewportInteractor::CreateDummyRenderObject(VulkanRHLCommandBufferImmediate
     m_baseColorSampler = vulkanDynamicRHL->PoolRHLSampler(baseColorSamplerDesc);
 
     stbi_image_free(containerPixels);
+
+    const std::array<const char*, 6> skyboxFaceNames = {"px.png", "nx.png", "py.png", "ny.png", "pz.png", "nz.png"};
+    std::array<stbi_uc*, 6> skyboxFacePixels{};
+    int skyboxFaceResX = 0, skyboxFaceResY = 0;
+    for (size_t faceIndex = 0; faceIndex < skyboxFaceNames.size(); faceIndex++) {
+        const std::filesystem::path facePath = Photon::Core::PlatformInteractor::GetEngineDirectory() / "Assets/EngineResources" / skyboxFaceNames[faceIndex];
+        int faceResX, faceResY, faceChannelsCount;
+        skyboxFacePixels[faceIndex] = stbi_load(facePath.string().c_str(), &faceResX, &faceResY, &faceChannelsCount, STBI_rgb_alpha);
+        assert(skyboxFacePixels[faceIndex] != nullptr);
+        if (faceIndex == 0) {
+            skyboxFaceResX = faceResX;
+            skyboxFaceResY = faceResY;
+        }
+        assert(faceResX == skyboxFaceResX && faceResY == skyboxFaceResY && faceResX == faceResY);
+    }
+
+    RHLTextureCreateInfo skyboxTexCreateInfo{
+        VulkanRHLTextureType::T_Cube,
+        VulkanRHLFormat::FE_R8B8G8A8_Srgb,
+        VulkanRHLTextureUsage::Sampled,
+        glm::u32vec3(skyboxFaceResX, skyboxFaceResY, 1u),
+        1,
+        6,
+        VulkanRHLPipelineUsage::GFXShaderRead
+    };
+
+    m_skyboxTexture = vulkanDynamicRHL->CreateRHLTexture(skyboxTexCreateInfo);
+
+    VulkanRHLTextureWriteInfo skyboxTextureWriteInfo{0, 1, 0, 6};
+    VulkanRHLTextureWrite skyboxTextureWrite = rhlCommandBuffer->BeginWriteTexture(m_skyboxTexture, skyboxTextureWriteInfo);
+    VulkanRHLTextureWriteAccessView<uint8_t> skyboxWriteAccess(skyboxTextureWrite.m_mipWriteResults[0]);
+    const uint64_t skyboxFaceRowSize = static_cast<uint64_t>(skyboxFaceResX) * 4u;
+    for (size_t faceIndex = 0; faceIndex < skyboxFacePixels.size(); faceIndex++) {
+        const uint8_t* faceSource = skyboxFacePixels[faceIndex];
+        for (int row = 0; row < skyboxFaceResY; row++)
+            memcpy(skyboxWriteAccess[faceIndex][0][row][0], faceSource + row * skyboxFaceRowSize, skyboxFaceRowSize);
+    }
+    rhlCommandBuffer->EndWriteTexture(m_skyboxTexture, skyboxTextureWriteInfo);
+
+    for (stbi_uc* facePixels : skyboxFacePixels)
+        stbi_image_free(facePixels);
 }

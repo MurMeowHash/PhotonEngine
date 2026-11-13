@@ -34,9 +34,10 @@ void VulkanVertexStreamPipelineStateProperty::Record(VulkanPipelineStateRecordCo
         bufferOffsets[bindingIndex] = bufferBackingHandle.GetOffset();
     }
 
-    if (m_bindingsCount == bindingsCount
+    if (bindingsCount == 0 ||
+        (m_bindingsCount == bindingsCount
         && std::equal(bufferHandles.begin(), bufferHandles.begin() + bindingsCount, m_activeBufferHandles.begin(), m_activeBufferHandles.begin() + m_bindingsCount)
-        && std::equal(bufferOffsets.begin(), bufferOffsets.begin() + bindingsCount, m_activeBufferOffsets.begin(), m_activeBufferOffsets.begin() + m_bindingsCount))
+        && std::equal(bufferOffsets.begin(), bufferOffsets.begin() + bindingsCount, m_activeBufferOffsets.begin(), m_activeBufferOffsets.begin() + m_bindingsCount)))
         return;
 
     recordContext.m_workContext->GetCommandBuffer()->GetHandle().bindVertexBuffers(0, bindingsCount, bufferHandles.data(), bufferOffsets.data());
