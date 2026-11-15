@@ -61,7 +61,8 @@ public:
 
     void* BeginWriteBuffer(VulkanRHLBuffer* rhlBuffer, uint64_t offset, uint64_t size);
     void EndWriteBuffer(VulkanRHLBuffer* rhlBuffer);
-    void WriteUniformBuffer(VulkanRHLUniformBuffer* rhlUniformBuffer, const void* data, const std::vector<VulkanRHLResource*>& resourcesData = {});
+    void WriteUniformBuffer(VulkanRHLUniformBuffer* rhlUniformBuffer, const void* data,
+        const VulkanRHLUniformResourceTableWrite& resourceTableWrite = {});
     VulkanRHLTextureWrite BeginWriteTexture(VulkanRHLTexture* rhlTexture, const VulkanRHLTextureWriteInfo& writeInfo);
     void EndWriteTexture(VulkanRHLTexture* rhlTexture, const VulkanRHLTextureWriteInfo& writeInfo);
 

@@ -125,12 +125,13 @@ VulkanRHLUniformBuffer* VulkanRHLUniformBuffer::Create(const VulkanRHLUniformBuf
     instance->ResolveBufferFlagsFromUpdateFrequency(createInfo.m_rhlInfo.m_updateFrequency);
     instance->m_cachedVulkanBufferUsage |= Photon::Vulkan::RHLBufferUsageToVulkan(VulkanRHLBufferUsage::UniformBuffer);
     instance->CreateUpdateStrategy();
+    instance->m_resourceTable.resize(createInfo.m_bufferLayout->m_resources.size(), nullptr);
     Photon::PushResult(Photon::Result::Success, inOutCreateParams);
     return instance;
 }
 
 void VulkanRHLUniformBuffer::Write(VulkanRHLCommandWorkContext *workContext, const void *data,
-    const std::vector<VulkanRHLResource*>& resourcesData) {
+    const VulkanRHLUniformResourceTableWrite& resourceTableWrite) {
     assert(data != nullptr || m_bufferLayout->m_constantBufferSize == 0);
 
     if (data) {
@@ -147,8 +148,7 @@ void VulkanRHLUniformBuffer::Write(VulkanRHLCommandWorkContext *workContext, con
         m_bufferUpdateStrategy->EndWrite(updateContext);
     }
 
-    assert(m_bufferLayout->m_resources.size() == resourcesData.size());
-    m_resourceTable = resourcesData;
+    m_resourceTable = resourceTableWrite.GetResources();
 }
 
 void VulkanRHLUniformBuffer::Clear() {

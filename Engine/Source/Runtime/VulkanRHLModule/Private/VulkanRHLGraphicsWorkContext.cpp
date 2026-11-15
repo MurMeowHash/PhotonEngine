@@ -118,7 +118,8 @@ void VulkanRHLGraphicsWorkContext::SetUniformBuffer(VulkanRHLShader *rhlShader, 
                 m_pendingGFXState->SetUniformBuffer(
                     shaderStage,
                     rhlUniformBuffer,
-                    binding.m_bindingIndex);
+                    binding.m_bindingIndex
+                    );
                 break;
             case VulkanRHLShaderBindingType::Sampler:
                 m_pendingGFXState->SetSampler(

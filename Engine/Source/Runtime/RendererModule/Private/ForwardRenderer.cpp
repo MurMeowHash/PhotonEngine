@@ -62,14 +62,14 @@ void ForwardRenderer::Render(const RenderSceneInput& renderSceneInput, VulkanRHL
     viewUniformData.clipToWorld = glm::inverse(viewUniformData.worldToClip);
     viewUniformData.worldCameraOrigin = renderView.m_worldCameraOrigin;
     viewUniformData.time = renderView.m_time;
-    VulkanRHLUniformResourceTableWrite<ViewUniformData> viewResourceTableWrite{};
+    VulkanRHLUniformResourceTableTypedWrite<ViewUniformData> viewResourceTableWrite{};
     viewResourceTableWrite.WriteSampler("sharedBilinearClampedSampler", m_sharedBilinearClampedSampler);
-    rhlCommandBuffer->WriteUniformBuffer(m_viewUniformBuffer, &viewUniformData, viewResourceTableWrite.GetResourceWrites());
+    rhlCommandBuffer->WriteUniformBuffer(m_viewUniformBuffer, &viewUniformData, viewResourceTableWrite);
     rhlCommandBuffer->SetGlobalUniformBuffer(m_viewUniformBuffer);
 
-    VulkanRHLUniformResourceTableWrite<EnvironmentUniformData> environmentTableWrite{};
+    VulkanRHLUniformResourceTableTypedWrite<EnvironmentUniformData> environmentTableWrite{};
     environmentTableWrite.WriteTexture("skyboxTexture", renderSceneInput.m_renderScene.m_skyboxTexture);
-    rhlCommandBuffer->WriteUniformBuffer(m_environmentUniformBuffer, nullptr, environmentTableWrite.GetResourceWrites());
+    rhlCommandBuffer->WriteUniformBuffer(m_environmentUniformBuffer, nullptr, environmentTableWrite);
     rhlCommandBuffer->SetGlobalUniformBuffer(m_environmentUniformBuffer);
 
     VulkanRHLTexture* rhlTextureTarget = renderSceneInput.m_renderTarget->GetVulkanRHLTexture();

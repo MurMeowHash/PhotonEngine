@@ -72,8 +72,9 @@ void VulkanRHLCommandBuffer::EndWriteBuffer(VulkanRHLBuffer *rhlBuffer) {
     return rhlBuffer->EndWrite(m_rhlGraphicsWorkContext);
 }
 
-void VulkanRHLCommandBuffer::WriteUniformBuffer(VulkanRHLUniformBuffer *rhlUniformBuffer, const void *data, const std::vector<VulkanRHLResource*>& resourcesData) {
-    rhlUniformBuffer->Write(m_rhlGraphicsWorkContext, data, resourcesData);
+void VulkanRHLCommandBuffer::WriteUniformBuffer(VulkanRHLUniformBuffer *rhlUniformBuffer, const void *data,
+    const VulkanRHLUniformResourceTableWrite& resourceTableWrite) {
+    rhlUniformBuffer->Write(m_rhlGraphicsWorkContext, data, resourceTableWrite);
 }
 
 VulkanRHLTextureWrite VulkanRHLCommandBuffer::BeginWriteTexture(VulkanRHLTexture *rhlTexture, const VulkanRHLTextureWriteInfo &writeInfo) {
