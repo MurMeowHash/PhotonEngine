@@ -6,6 +6,7 @@
 #include "FactoryGlobals.h"
 #include "VulkanRHLResourceDefinitions.h"
 #include "Caches/CacheProvider.h"
+#include "VulkanRHLResource.h"
 
 namespace Vulkan {
     [[nodiscard]] inline vk::Filter TranslateRHLSampleFilter(VulkanRHLSampleFilter rhlFilter) {
@@ -78,7 +79,7 @@ struct VulkanRHLSamplerCreateInfo {
     const VulkanRHLSamplerDescriptor* m_desc;
 };
 
-class VulkanRHLSampler {
+class VulkanRHLSampler : public VulkanRHLResource {
 public:
     static VulkanRHLSampler* Create(const VulkanRHLSamplerCreateInfo& createInfo,
         InOutCreateParams<Photon::Result>* inOutCreateParams = nullptr);

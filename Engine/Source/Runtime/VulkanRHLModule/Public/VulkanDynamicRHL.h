@@ -14,6 +14,7 @@
 #include "Resources/VulkanRHLBuffer.h"
 #include "Resources/VulkanRHLTexture.h"
 #include "Resources/VulkanRHLSampler.h"
+#include "Resources/ShaderUniformStruct.h"
 
 struct VulkanDynamicRHLCreateInfo {
 
@@ -22,11 +23,6 @@ struct VulkanDynamicRHLCreateInfo {
 struct VulkanRHLVertexInputCreateInfo {
     VulkanRHLVertexLayoutDescriptor m_vertexLayoutDescriptor;
     std::vector<VulkanRHLVertexStream> m_vertexStreams;
-};
-
-template<typename TUniformStruct>
-concept LayoutableUniformStruct = requires(const TUniformStruct& object) {
-    { object.GetBufferLayout() } -> std::same_as<const VulkanRHLUniformBufferLayout&>;
 };
 
 class VulkanRHLFactory;
@@ -40,14 +36,14 @@ public:
 
     [[nodiscard]] VulkanRHLBuffer* CreateRHLBuffer(const RHLBufferCreateInfo& createInfo,
         InOutCreateParams<Photon::Result>* inOutCreateParams = nullptr) const;
-    template<LayoutableUniformStruct TUniformStruct>
 
+    template<LayoutableUniformStruct TUniformStruct>
     [[nodiscard]] VulkanRHLUniformBuffer* CreateRHLUniformBuffer(const RHLUniformBufferCreateInfo& createInfo,
         InOutCreateParams<Photon::Result>* inOutCreateParams = nullptr) const {
         VulkanRHLUniformBufferCreateInfo vulkanCreateInfo{};
         vulkanCreateInfo.m_vulkanDevice = m_vulkanDevice;
         vulkanCreateInfo.m_rhlInfo = createInfo;
-        vulkanCreateInfo.m_bufferLayout = &TUniformStruct::GetBufferLayout();
+        vulkanCreateInfo.m_bufferLayout = TUniformStruct::GetBufferLayout();
         return VulkanRHLUniformBuffer::Create(vulkanCreateInfo, inOutCreateParams);
     }
 

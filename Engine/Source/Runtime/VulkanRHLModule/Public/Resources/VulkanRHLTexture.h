@@ -44,7 +44,7 @@ struct VulkanRHLTextureCreateInfo {
     RHLTextureCreateInfo m_rhlInfo;
 };
 
-class VulkanRHLTexture : public VulkanRHLResource {
+class VulkanRHLTexture : public VulkanRHLViewableResource {
 public:
     void TrackUniformPipelineUsage(VulkanRHLPipelineUsage uniformPipelineUsage) final override;
 

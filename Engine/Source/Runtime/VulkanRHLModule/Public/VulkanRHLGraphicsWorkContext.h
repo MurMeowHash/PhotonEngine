@@ -60,9 +60,9 @@ public:
     void DrawMeshIndexed(VulkanRHLBuffer* indexBuffer, uint32_t indexCount);
     void BeginRenderPass(const VulkanRHLRenderPassBeginInfo& passBeginInfo);
     void EndRenderPass();
-    void SetUniformBuffer(VulkanRHLShader* rhlShader, VulkanRHLUniformBuffer* rhlUniformBuffer, uint32_t bindingIndex);
-    void SetSampler(VulkanRHLShader* rhlShader, VulkanRHLSampler* rhlSampler, uint32_t bindingIndex);
-    void SetTexture(VulkanRHLShader* rhlShader, VulkanRHLTexture* rhlTexture, uint32_t bindingIndex);
+    void SetUniformBuffer(VulkanRHLShader* rhlShader, VulkanRHLUniformBuffer* rhlUniformBuffer, uint32_t resourceIndex);
+    void SetSampler(VulkanRHLShader* rhlShader, VulkanRHLSampler* rhlSampler, uint32_t resourceIndex);
+    void SetTexture(VulkanRHLShader* rhlShader, VulkanRHLTexture* rhlTexture, uint32_t resourceIndex);
 
 private:
     VulkanGraphicsPipelineState* m_pendingGFXState = nullptr;

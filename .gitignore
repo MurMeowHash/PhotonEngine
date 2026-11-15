@@ -57,3 +57,4 @@ out/
 *.vcxproj
 *.vcxproj.filters
 *.sln
+.editorconfig

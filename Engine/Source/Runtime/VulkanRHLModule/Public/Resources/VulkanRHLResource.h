@@ -5,6 +5,10 @@
 class VulkanRHLResource {
 public:
     virtual ~VulkanRHLResource() = default;
+};
+
+class VulkanRHLViewableResource : public VulkanRHLResource {
+public:
     virtual void TrackUniformPipelineUsage(VulkanRHLPipelineUsage uniformPipelineUsage);
     [[nodiscard]] VulkanRHLPipelineUsage GetUniformPipelineUsage() const;
 protected:

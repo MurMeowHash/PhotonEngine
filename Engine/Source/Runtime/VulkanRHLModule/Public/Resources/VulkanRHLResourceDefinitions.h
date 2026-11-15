@@ -22,9 +22,36 @@ enum class VulkanRHLBufferUsage : uint32_t {
     All = VertexBuffer | IndexBuffer | UniformBuffer
 };
 
+enum class VulkanRHLUniformBufferMemberType : uint32_t {
+    None = 0,
+    Texture = 1,
+    Sampler = 2,
+};
+
+struct VulkanRHLUniformBufferResource {
+    std::string_view m_name;
+    VulkanRHLUniformBufferMemberType m_type;
+};
+
 struct VulkanRHLUniformBufferLayout {
     uint32_t m_constantBufferSize;
     uint32_t m_globalSlot;
+    std::span<const VulkanRHLUniformBufferResource> m_resources;
+
+    [[nodiscard]] bool TryFindResourceMemberIndex(std::string_view memberName, uint32_t& memberIndex) const {
+        for (uint32_t i = 0u; i < m_resources.size(); i++) {
+            if (m_resources[i].m_name == memberName) {
+                memberIndex = i;
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    [[nodiscard]] bool HasGlobalSlot() const {
+        return m_globalSlot != UINT32_MAX;
+    }
 };
 
 enum class VulkanRHLTextureType {

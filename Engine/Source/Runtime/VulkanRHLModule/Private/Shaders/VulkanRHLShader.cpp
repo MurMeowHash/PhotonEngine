@@ -5,6 +5,22 @@
 #include "CoreUtils.h"
 #include "Resources/ShaderUniformStruct.h"
 
+void VulkanRHLShaderResourceTable::Reserve(uint32_t resourceCount) {
+    m_resources.reserve(resourceCount);
+    m_resourceNameToIndexMap.reserve(resourceCount);
+}
+
+uint32_t VulkanRHLShaderResourceTable::AddResourceBinding(std::string_view resourceName, const VulkanRHLShaderBinding &binding) {
+    auto resourceIndexIterator = m_resourceNameToIndexMap.find(resourceName);
+    if (resourceIndexIterator == m_resourceNameToIndexMap.end()) {
+        m_resources.emplace_back(std::vector<VulkanRHLShaderBinding>{});
+        resourceIndexIterator = m_resourceNameToIndexMap.emplace(resourceName, m_resources.size() - 1).first;
+    }
+
+    m_resources[resourceIndexIterator->second].m_bindings.emplace_back(binding);
+    return resourceIndexIterator->second;
+}
+
 vk::ShaderModule VulkanRHLShader::GetHandle() const {
     return *m_handle;
 }
@@ -40,11 +56,33 @@ Photon::Result VulkanRHLShader::CreateInternal(const VulkanRHLShaderCreateInfo &
     VulkanReflectionResult reflectionResult{};
     VALIDATE_PHOTON_RESULT(ProcessReflection(createInfo.m_spirVCode.GetDefaultView(), createInfo.m_shaderStage, reflectionResult))
 
+    m_resourceTable.Reserve(reflectionResult.m_shaderMetaData.m_resources.m_resourceInterfaces.size());
     m_globalSlots.reserve(reflectionResult.m_shaderMetaData.m_resources.m_resourceInterfaces.size());
     for (const VulkanShaderResourceInterface& resourceInterface : reflectionResult.m_shaderMetaData.m_resources.m_resourceInterfaces) {
-        uint32_t globalSlot = FIND_GLOBAL_UNIFORM_SLOT(resourceInterface.m_resourceName);
-        if (globalSlot != UINT32_MAX)
-            m_globalSlots.emplace_back(globalSlot, resourceInterface.m_bindingIndex);
+        Vulkan::UniformResourceName uniformResourceName = Vulkan::ParseUniformResourceName(resourceInterface.m_resourceName);
+        const VulkanRHLUniformBufferLayout* uniformBufferLayout = FIND_UNIFORM_STRUCT(uniformResourceName.m_resourceName);
+        bool isNativeUniformBuffer = false;
+        std::string_view resourceName = uniformResourceName.m_resourceName;
+        uint32_t subUniformIndex{};
+        if (uniformBufferLayout == nullptr) {
+            subUniformIndex = UINT32_MAX;
+            resourceName = resourceInterface.m_resourceName;
+        }
+        else {
+            if (!uniformBufferLayout->TryFindResourceMemberIndex(uniformResourceName.m_memberName, subUniformIndex)) {
+                isNativeUniformBuffer = true;
+                subUniformIndex = UINT32_MAX;
+            }
+        }
+
+        uint32_t resourceIndex = m_resourceTable.AddResourceBinding(resourceName, {
+            resourceInterface.m_bindingIndex,
+            subUniformIndex,
+            isNativeUniformBuffer
+        });
+
+        if (isNativeUniformBuffer && uniformBufferLayout->HasGlobalSlot())
+            m_globalSlots.emplace_back(uniformBufferLayout->m_globalSlot, resourceIndex);
     }
 
     vk::ShaderModuleCreateInfo shaderModuleCreateInfo;
@@ -87,7 +125,11 @@ Photon::Result VulkanRHLShader::ProcessReflection(const VulkanSpirVView& srcSpir
 
             vk::DescriptorType resourceType = static_cast<vk::DescriptorType>(binding->descriptor_type);
             shaderMetaData.m_resources.m_resourceInterfaces.emplace_back(binding->name, resourceType, bindingIndex, binding->count);
-            shaderMetaData.m_resources.m_resourceNameToDescriptionMap.emplace(binding->name, shaderMetaData.m_resources.m_resourceInterfaces.size() - 1);
+            uint32_t lastResourceInterfaceIndex = shaderMetaData.m_resources.m_resourceInterfaces.size() - 1;
+            shaderMetaData.m_resources.m_resourceNameToDescriptionMap.emplace(
+                shaderMetaData.m_resources.m_resourceInterfaces[lastResourceInterfaceIndex].m_resourceName,
+                lastResourceInterfaceIndex
+                );
             ++bindingIndex;
         }
     }

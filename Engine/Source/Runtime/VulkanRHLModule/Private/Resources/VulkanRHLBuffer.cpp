@@ -129,17 +129,25 @@ VulkanRHLUniformBuffer* VulkanRHLUniformBuffer::Create(const VulkanRHLUniformBuf
     return instance;
 }
 
-void VulkanRHLUniformBuffer::Write(VulkanRHLCommandWorkContext *workContext, const void *data) {
-    VulkanRHLBufferUpdateContext updateContext{
-        m_vulkanDevice,
-        &m_activeBufferAllocation,
-        workContext,
-        m_bufferSliceAllocationFunc
-    };
+void VulkanRHLUniformBuffer::Write(VulkanRHLCommandWorkContext *workContext, const void *data,
+    const std::vector<VulkanRHLResource*>& resourcesData) {
 
-    void* writeDest = m_bufferUpdateStrategy->BeginWrite(updateContext, 0, m_bufferLayout->m_constantBufferSize);
-    memcpy(writeDest, data, m_bufferLayout->m_constantBufferSize);
-    m_bufferUpdateStrategy->EndWrite(updateContext);
+    if (data) {
+        VulkanRHLBufferUpdateContext updateContext{
+            m_vulkanDevice,
+            &m_activeBufferAllocation,
+            workContext,
+            m_bufferSliceAllocationFunc,
+            VulkanRHLBufferUsage::UniformBuffer
+        };
+
+        void* writeDest = m_bufferUpdateStrategy->BeginWrite(updateContext, 0, m_bufferLayout->m_constantBufferSize);
+        memcpy(writeDest, data, m_bufferLayout->m_constantBufferSize);
+        m_bufferUpdateStrategy->EndWrite(updateContext);
+    }
+
+    assert(m_bufferLayout->m_resources.size() == resourcesData.size());
+    m_resourceTable = resourcesData;
 }
 
 void VulkanRHLUniformBuffer::Clear() {

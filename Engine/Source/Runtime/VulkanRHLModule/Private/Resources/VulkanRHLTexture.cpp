@@ -8,7 +8,7 @@
 #include "Resources/VulkanResourceUtils.h"
 
 void VulkanRHLTexture::TrackUniformPipelineUsage(VulkanRHLPipelineUsage uniformPipelineUsage) {
-    VulkanRHLResource::TrackUniformPipelineUsage(uniformPipelineUsage);
+    VulkanRHLViewableResource::TrackUniformPipelineUsage(uniformPipelineUsage);
     m_initialPipelineUsage = VulkanRHLPipelineUsage::None;
 }
 

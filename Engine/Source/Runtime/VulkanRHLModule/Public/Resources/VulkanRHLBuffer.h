@@ -8,6 +8,9 @@
 #include "VulkanBufferAllocator.h"
 #include "BufferUpdateStrategy/IVulkanRHLBufferUpdateStrategy.h"
 #include "VulkanRHLResource.h"
+#include "ShaderUniformStruct.h"
+#include "VulkanRHLTexture.h"
+#include "VulkanRHLSampler.h"
 
 class VulkanDevice;
 class VulkanRHLCommandWorkContext;
@@ -24,7 +27,7 @@ struct VulkanRHLBufferCreateInfo {
     RHLBufferCreateInfo m_rhlInfo;
 };
 
-class VulkanRHLBuffer : public VulkanRHLResource {
+class VulkanRHLBuffer : public VulkanRHLViewableResource {
 public:
     ~VulkanRHLBuffer() override;
     static VulkanRHLBuffer* Create(const VulkanRHLBufferCreateInfo& createInfo,
@@ -66,16 +69,53 @@ struct VulkanRHLUniformBufferCreateInfo {
     RHLUniformBufferCreateInfo m_rhlInfo;
 };
 
-class VulkanRHLUniformBuffer {
+template<LayoutableUniformStruct TUniformStruct>
+class VulkanRHLUniformResourceTableWrite {
 public:
-    ~VulkanRHLUniformBuffer();
+    VulkanRHLUniformResourceTableWrite() {
+        m_resourceWrites.resize(TUniformStruct::GetBufferLayout()->m_resources.size());
+    }
+
+    void WriteTexture(std::string_view memberName, VulkanRHLTexture* rhlTexture) {
+        WriteResource(memberName, rhlTexture, VulkanRHLUniformBufferMemberType::Texture);
+    }
+
+    void WriteSampler(std::string_view memberName, VulkanRHLSampler* rhlSampler) {
+        WriteResource(memberName, rhlSampler, VulkanRHLUniformBufferMemberType::Sampler);
+    }
+
+    [[nodiscard]] const std::vector<VulkanRHLResource*>& GetResourceWrites() const {
+        return m_resourceWrites;
+    }
+
+private:
+    std::vector<VulkanRHLResource*> m_resourceWrites;
+
+    void WriteResource(std::string_view memberName, VulkanRHLResource* rhlResource, VulkanRHLUniformBufferMemberType resourceType) {
+        const VulkanRHLUniformBufferLayout* bufferLayout = TUniformStruct::GetBufferLayout();
+        uint32_t resourceIndex{};
+        assert(bufferLayout->TryFindResourceMemberIndex(memberName, resourceIndex));
+        assert(bufferLayout->m_resources[resourceIndex].m_type == resourceType);
+        m_resourceWrites[resourceIndex] = rhlResource;
+    }
+};
+
+class VulkanRHLUniformBuffer : public VulkanRHLViewableResource {
+public:
+    ~VulkanRHLUniformBuffer() override;
     static VulkanRHLUniformBuffer* Create(const VulkanRHLUniformBufferCreateInfo& createInfo,
         InOutCreateParams<Photon::Result>* inOutCreateParams = nullptr);
 
-    void Write(VulkanRHLCommandWorkContext* workContext, const void* data);
+    void Write(VulkanRHLCommandWorkContext* workContext, const void* data,
+        const std::vector<VulkanRHLResource*>& resourcesData);
     void Clear();
     [[nodiscard]] VulkanBufferSlice GetBackingHandle() const;
     [[nodiscard]] const VulkanRHLUniformBufferLayout* GetBufferLayout() const;
+
+    [[nodiscard]] VulkanRHLResource* GetResourceFromTable(uint32_t subUniformIndex) const {
+        assert(subUniformIndex < m_resourceTable.size());
+        return m_resourceTable[subUniformIndex];
+    }
 
 private:
     VulkanDevice* m_vulkanDevice = nullptr;
@@ -87,6 +127,7 @@ private:
 
     vk::MemoryPropertyFlags m_cachedVulkanMemoryProperties{};
     vk::BufferUsageFlags m_cachedVulkanBufferUsage{};
+    std::vector<VulkanRHLResource*> m_resourceTable;
 
     ObjectFunc<VulkanRHLUniformBuffer, VulkanBufferSliceAllocation> m_bufferSliceAllocationFunc{this, &VulkanRHLUniformBuffer::AllocateBufferSlice};
 

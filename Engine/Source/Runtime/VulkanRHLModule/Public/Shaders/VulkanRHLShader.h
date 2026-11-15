@@ -8,6 +8,23 @@
 #include "VulkanShaderDefinitions.h"
 #include "VulkanSpirV.h"
 #include <memory>
+#include <unordered_map>
+#include <vector>
+
+namespace Vulkan {
+    struct UniformResourceName {
+        std::string_view m_resourceName;
+        std::string_view m_memberName;
+    };
+
+    inline UniformResourceName ParseUniformResourceName(std::string_view rawResourceName) {
+        const size_t separator = rawResourceName.find('_');
+        if (separator == std::string_view::npos)
+            return {rawResourceName, {}};
+
+        return {rawResourceName.substr(0, separator), rawResourceName.substr(separator + 1)};
+    }
+}
 
 class VulkanDevice;
 class VulkanShaderReflectModule;
@@ -22,13 +39,46 @@ struct VulkanRHLShaderCreateInfo {
 
 struct VulkanShaderGlobalSlotEntry {
     uint32_t m_slot;
-    uint32_t m_binding;
+    uint32_t m_resourceIndex;
 };
 
 struct VulkanReflectionResult {
     VulkanSpirVView m_spirVView;
     VulkanShaderMetaData m_shaderMetaData;
     std::unique_ptr<VulkanShaderReflectModule> m_shaderReflectModule;
+};
+
+struct VulkanRHLShaderBinding {
+    uint32_t m_bindingIndex;
+    uint32_t m_subUniformIndex;
+    bool m_isNativeUniformBuffer;
+};
+
+struct VulkanRHLShaderResource {
+    std::vector<VulkanRHLShaderBinding> m_bindings;
+};
+
+class VulkanRHLShaderResourceTable {
+public:
+    void Reserve(uint32_t resourceCount);
+    uint32_t AddResourceBinding(std::string_view resourceName, const VulkanRHLShaderBinding& binding);
+
+    [[nodiscard]] const VulkanRHLShaderResource& GetShaderResource(uint32_t resourceIndex) const {
+        assert(resourceIndex < m_resources.size());
+        return m_resources[resourceIndex];
+    }
+
+    uint32_t GetShaderResourceIndex(std::string_view resourceName) const {
+        auto resourceIterator = m_resourceNameToIndexMap.find(resourceName);
+        if (resourceIterator == m_resourceNameToIndexMap.end())
+            return UINT32_MAX;
+
+        return resourceIterator->second;
+    }
+
+private:
+    std::vector<VulkanRHLShaderResource> m_resources;
+    std::unordered_map<std::string_view, uint32_t> m_resourceNameToIndexMap;
 };
 
 class VulkanRHLShader {
@@ -49,6 +99,15 @@ public:
     [[nodiscard]] const char* GetEntryName() const;
     [[nodiscard]] VulkanDescriptorSetLayout* GetDescriptorSetLayout() const;
     [[nodiscard]] uint32_t ResolveBindingIndex(std::string_view bindingName) const;
+
+    [[nodiscard]] uint32_t ResolveResourceIndex(std::string_view resourceName) const {
+        return m_resourceTable.GetShaderResourceIndex(resourceName);
+    }
+
+    [[nodiscard]] const VulkanRHLShaderResource& ResolveShaderResource(uint32_t resourceIndex) const {
+        return m_resourceTable.GetShaderResource(resourceIndex);
+    }
+
     [[nodiscard]] uint32_t GetGlobalSlotsCount() const {
         return m_globalSlots.size();
     }
@@ -65,6 +124,7 @@ private:
     VulkanShaderMetaData m_metaData{};
     const char* m_entryName{};
     VulkanDescriptorSetLayout* m_descriptorSetLayout = nullptr;
+    VulkanRHLShaderResourceTable m_resourceTable{};
     std::vector<VulkanShaderGlobalSlotEntry> m_globalSlots{};
 
     [[nodiscard]] Photon::Result CreateInternal(const VulkanRHLShaderCreateInfo& createInfo);

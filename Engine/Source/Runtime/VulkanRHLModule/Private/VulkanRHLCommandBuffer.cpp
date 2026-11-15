@@ -72,8 +72,8 @@ void VulkanRHLCommandBuffer::EndWriteBuffer(VulkanRHLBuffer *rhlBuffer) {
     return rhlBuffer->EndWrite(m_rhlGraphicsWorkContext);
 }
 
-void VulkanRHLCommandBuffer::WriteUniformBuffer(VulkanRHLUniformBuffer *rhlUniformBuffer, const void *data) {
-    rhlUniformBuffer->Write(m_rhlGraphicsWorkContext, data);
+void VulkanRHLCommandBuffer::WriteUniformBuffer(VulkanRHLUniformBuffer *rhlUniformBuffer, const void *data, const std::vector<VulkanRHLResource*>& resourcesData) {
+    rhlUniformBuffer->Write(m_rhlGraphicsWorkContext, data, resourcesData);
 }
 
 VulkanRHLTextureWrite VulkanRHLCommandBuffer::BeginWriteTexture(VulkanRHLTexture *rhlTexture, const VulkanRHLTextureWriteInfo &writeInfo) {
@@ -84,21 +84,20 @@ void VulkanRHLCommandBuffer::EndWriteTexture(VulkanRHLTexture *rhlTexture, const
     rhlTexture->EndWrite(m_rhlGraphicsWorkContext, writeInfo);
 }
 
-void VulkanRHLCommandBuffer::SetUniformBuffer(VulkanRHLShader *rhlShader, VulkanRHLUniformBuffer *rhlUniformBuffer,
-                                              uint32_t bindingIndex) {
-    m_rhlGraphicsWorkContext->SetUniformBuffer(rhlShader, rhlUniformBuffer, bindingIndex);
+void VulkanRHLCommandBuffer::SetUniformBuffer(VulkanRHLShader *rhlShader, VulkanRHLUniformBuffer *rhlUniformBuffer, uint32_t resourceIndex) {
+    m_rhlGraphicsWorkContext->SetUniformBuffer(rhlShader, rhlUniformBuffer, resourceIndex);
 }
 
 void VulkanRHLCommandBuffer::SetGlobalUniformBuffer(VulkanRHLUniformBuffer *rhlUniformBuffer) {
     m_rhlGraphicsWorkContext->SetGlobalUniformBuffer(rhlUniformBuffer);
 }
 
-void VulkanRHLCommandBuffer::SetSampler(VulkanRHLShader *rhlShader, VulkanRHLSampler *rhlSampler, uint32_t bindingIndex) {
-    m_rhlGraphicsWorkContext->SetSampler(rhlShader, rhlSampler, bindingIndex);
+void VulkanRHLCommandBuffer::SetSampler(VulkanRHLShader *rhlShader, VulkanRHLSampler *rhlSampler, uint32_t resourceIndex) {
+    m_rhlGraphicsWorkContext->SetSampler(rhlShader, rhlSampler, resourceIndex);
 }
 
-void VulkanRHLCommandBuffer::SetTexture(VulkanRHLShader *rhlShader, VulkanRHLTexture *rhlTexture, uint32_t bindingIndex) {
-    m_rhlGraphicsWorkContext->SetTexture(rhlShader, rhlTexture, bindingIndex);
+void VulkanRHLCommandBuffer::SetTexture(VulkanRHLShader *rhlShader, VulkanRHLTexture *rhlTexture, uint32_t resourceIndex) {
+    m_rhlGraphicsWorkContext->SetTexture(rhlShader, rhlTexture, resourceIndex);
 }
 
 void VulkanRHLCommandBuffer::AddCommandWorkContext(VulkanRHLCommandWorkContext *workContext) {

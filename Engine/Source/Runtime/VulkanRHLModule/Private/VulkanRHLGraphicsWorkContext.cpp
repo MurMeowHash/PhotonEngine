@@ -109,16 +109,30 @@ void VulkanRHLGraphicsWorkContext::EndRenderPass() {
     GetCommandBuffer()->GetHandle().endRendering();
 }
 
-void VulkanRHLGraphicsWorkContext::SetUniformBuffer(VulkanRHLShader *rhlShader, VulkanRHLUniformBuffer *rhlUniformBuffer, uint32_t bindingIndex) {
-    m_pendingGFXState->SetUniformBuffer(rhlShader->GetShaderStage(), rhlUniformBuffer, bindingIndex);
+void VulkanRHLGraphicsWorkContext::SetUniformBuffer(VulkanRHLShader *rhlShader, VulkanRHLUniformBuffer *rhlUniformBuffer, uint32_t resourceIndex) {
+    const VulkanRHLShaderResource& shaderResource = rhlShader->ResolveShaderResource(resourceIndex);
+    VulkanRHLShaderStage shaderStage = rhlShader->GetShaderStage();
+    for (const VulkanRHLShaderBinding& binding : shaderResource.m_bindings) {
+        if (binding.m_isNativeUniformBuffer)
+            m_pendingGFXState->SetUniformBuffer(shaderStage, rhlUniformBuffer, binding.m_bindingIndex);
+        else {
+            const VulkanRHLUniformBufferResource& layoutResource = rhlUniformBuffer->GetBufferLayout()->m_resources[binding.m_subUniformIndex];
+            VulkanRHLResource* uniformBufferResource = rhlUniformBuffer->GetResourceFromTable(binding.m_subUniformIndex);
+
+            if (layoutResource.m_type == VulkanRHLUniformBufferMemberType::Texture)
+                m_pendingGFXState->SetTexture(shaderStage, static_cast<VulkanRHLTexture*>(uniformBufferResource), binding.m_bindingIndex);
+            else if (layoutResource.m_type == VulkanRHLUniformBufferMemberType::Sampler)
+                m_pendingGFXState->SetSampler(shaderStage, static_cast<VulkanRHLSampler*>(uniformBufferResource), binding.m_bindingIndex);
+        }
+    }
 }
 
-void VulkanRHLGraphicsWorkContext::SetSampler(VulkanRHLShader *rhlShader, VulkanRHLSampler *rhlSampler, uint32_t bindingIndex) {
-    m_pendingGFXState->SetSampler(rhlShader->GetShaderStage(), rhlSampler, bindingIndex);
+void VulkanRHLGraphicsWorkContext::SetSampler(VulkanRHLShader *rhlShader, VulkanRHLSampler *rhlSampler, uint32_t resourceIndex) {
+    m_pendingGFXState->SetSampler(rhlShader->GetShaderStage(), rhlSampler, rhlShader->ResolveShaderResource(resourceIndex).m_bindings[0].m_bindingIndex);
 }
 
-void VulkanRHLGraphicsWorkContext::SetTexture(VulkanRHLShader* rhlShader, VulkanRHLTexture* rhlTexture, uint32_t bindingIndex) {
-    m_pendingGFXState->SetTexture(rhlShader->GetShaderStage(), rhlTexture, bindingIndex);
+void VulkanRHLGraphicsWorkContext::SetTexture(VulkanRHLShader* rhlShader, VulkanRHLTexture* rhlTexture, uint32_t resourceIndex) {
+    m_pendingGFXState->SetTexture(rhlShader->GetShaderStage(), rhlTexture, rhlShader->ResolveShaderResource(resourceIndex).m_bindings[0].m_bindingIndex);
 }
 
 void VulkanRHLGraphicsWorkContext::ApplyGlobalUniformBuffers(VulkanRHLShaderStage shaderStage, VulkanGraphicsPipeline *gfxPipeline) {
@@ -128,7 +142,7 @@ void VulkanRHLGraphicsWorkContext::ApplyGlobalUniformBuffers(VulkanRHLShaderStag
 
     for (uint32_t slotIndex = 0; slotIndex < rhlShader->GetGlobalSlotsCount(); slotIndex++) {
         VulkanShaderGlobalSlotEntry slotEntry = rhlShader->GetGlobalSlotEntry(slotIndex);
-        SetUniformBuffer(rhlShader, GetGlobalUniformBuffer(slotEntry.m_slot), slotEntry.m_binding);
+        SetUniformBuffer(rhlShader, GetGlobalUniformBuffer(slotEntry.m_slot), slotEntry.m_resourceIndex);
     }
 }
 

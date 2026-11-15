@@ -4,60 +4,102 @@
 #include <cstdint>
 #include <string_view>
 #include "Resources/VulkanRHLResourceDefinitions.h"
+#include <span>
 
-#define SHADER_UNIFORM_MEMBER_ALIGNED(Type, Name, Alignment)                                \
-    alignas(Alignment) Type Name;
-
-#define SHADER_UNIFORM_MEMBER(Type, Name)                                                   \
-alignas(Type) Type Name;
-
-#define BEGIN_SHADER_UNIFORM_STRUCT(Type)                                                   \
-    struct Type {                                                                           \
-        static const VulkanRHLUniformBufferLayout& GetBufferLayout();                       \
-
-#define END_SHADER_UNIFORM_STRUCT()                                                         \
-    };
-
-#define IMPLEMENT_SHADER_UNIFORM_LAYOUT(StructType, StaticSlot)                             \
-    const VulkanRHLUniformBufferLayout& StructType::GetBufferLayout() {                     \
-        static VulkanRHLUniformBufferLayout bufferLayout{sizeof(StructType), StaticSlot};   \
-        return bufferLayout;                                                                \
-    }
-
-#define IMPLEMENT_SHADER_UNIFORM_STRUCT(StructType)                                         \
-    IMPLEMENT_SHADER_UNIFORM_LAYOUT(StructType, UINT32_MAX)
-
-class GlobalUniformStructBlob {
+class UniformStructBlob {
 public:
-    static GlobalUniformStructBlob& Get() {
-        static GlobalUniformStructBlob instance;
+    static UniformStructBlob& Get() {
+        static UniformStructBlob instance;
         return instance;
     }
 
-    [[nodiscard]] uint32_t Register(std::string_view slotName) {
-        m_slots.emplace(slotName, m_registerSlotCounter);
-        uint32_t slotIndex = m_registerSlotCounter;
-        ++m_registerSlotCounter;
-        return slotIndex;
+    void Register(std::string_view structName, const VulkanRHLUniformBufferLayout* bufferLayout) {
+        m_structs.emplace(structName, bufferLayout);
     }
 
-    [[nodiscard]] uint32_t FindSlot(std::string_view slotName) const {
-        auto slotIterator = m_slots.find(slotName);
-        if (slotIterator == m_slots.end())
-            return UINT32_MAX;
+    [[nodiscard]] uint32_t ReserveGlobalSlot() {
+        return m_globalSlotPtr++;
+    }
 
-        return slotIterator->second;
+    [[nodiscard]] const VulkanRHLUniformBufferLayout* FindStructLayout(std::string_view structName) {
+        auto structIterator = m_structs.find(structName);
+        if (structIterator == m_structs.end())
+            return nullptr;
+
+        return structIterator->second;
     }
 private:
-    std::unordered_map<std::string_view, uint32_t> m_slots;
-    uint32_t m_registerSlotCounter = 0;
+    std::unordered_map<std::string_view, const VulkanRHLUniformBufferLayout*> m_structs;
+    uint32_t m_globalSlotPtr = 0;
 };
 
-#define IMPLEMENT_GLOBAL_UNIFORM_STRUCT(StructType, SlotName)                               \
-    static const uint32_t g_##StructType##SlotIndex =                                       \
-        GlobalUniformStructBlob::Get().Register(SlotName);                                  \
-                                                                                            \
-    IMPLEMENT_SHADER_UNIFORM_LAYOUT(StructType, g_##StructType##SlotIndex)
+struct UniformStructBlobRegistrar {
+    UniformStructBlobRegistrar(std::string_view structName, const VulkanRHLUniformBufferLayout* bufferLayout) {
+        UniformStructBlob::Get().Register(structName, bufferLayout);
+    }
+};
 
-#define FIND_GLOBAL_UNIFORM_SLOT(SlotName)                                                  \
-    GlobalUniformStructBlob::Get().FindSlot(SlotName)
+#define FIND_UNIFORM_STRUCT(structName)                                                                     \
+UniformStructBlob::Get().FindStructLayout(structName)
+
+template<typename TUniformStruct>
+concept LayoutableUniformStruct = requires(const TUniformStruct& object) {
+    { object.GetBufferLayout() } -> std::same_as<const VulkanRHLUniformBufferLayout*>;
+};
+
+#define SHADER_UNIFORM_MEMBER_ALIGNED(type, name, alignment)                                                \
+    alignas(alignment) type name;
+
+#define SHADER_UNIFORM_MEMBER(type, name)                                                                   \
+    alignas(type) type name;
+
+#define SHADER_UNIFORM_SAMPLER(name)                                                                        \
+    VulkanRHLUniformBufferResource(std::string_view(#name), VulkanRHLUniformBufferMemberType::Sampler),
+
+#define SHADER_UNIFORM_TEXTURE(name)                                                                        \
+    VulkanRHLUniformBufferResource(std::string_view(#name), VulkanRHLUniformBufferMemberType::Texture),
+
+#define BEGIN_SHADER_UNIFORM_RESOURCES()                                                                    \
+    static constexpr VulkanRHLUniformBufferResource s_bufferResources[] = {
+
+#define END_SHADER_UNIFORM_RESOURCES()                                                                      \
+    };
+
+#define BEGIN_SHADER_UNIFORM_STRUCT(type)                                                                   \
+    struct type {                                                                                           \
+        private:                                                                                            \
+            static UniformStructBlobRegistrar s_uniformStructBlobRegistrar;                                 \
+        public:                                                                                             \
+            static const VulkanRHLUniformBufferLayout* GetBufferLayout();
+
+#define END_SHADER_UNIFORM_STRUCT()                                                                         \
+    };
+
+namespace VulkanRHL {
+    template<typename TUniformStruct>
+    constexpr std::span<const VulkanRHLUniformBufferResource> GetUniformStructResources() {
+        if constexpr (requires { TUniformStruct::s_bufferResources; })
+            return TUniformStruct::s_bufferResources;
+        else
+            return {};
+    }
+}
+
+#define IMPLEMENT_SHADER_UNIFORM_STRUCT_BASE(structType, structName, globalSlot)                            \
+    const VulkanRHLUniformBufferLayout* structType::GetBufferLayout() {                                     \
+        static VulkanRHLUniformBufferLayout bufferLayout{                                                   \
+            sizeof(structType),                                                                             \
+            globalSlot,                                                                                     \
+            VulkanRHL::GetUniformStructResources<structType>()                                              \
+        };                                                                                                  \
+        return &bufferLayout;                                                                               \
+    }                                                                                                       \
+    UniformStructBlobRegistrar structType::s_uniformStructBlobRegistrar(structName,                         \
+                                                                        structType::GetBufferLayout());
+
+#define IMPLEMENT_SHADER_UNIFORM_STRUCT(structType, structName)                                             \
+    IMPLEMENT_SHADER_UNIFORM_STRUCT_BASE(structType, structName, UINT32_MAX)
+
+#define IMPLEMENT_GLOBAL_SHADER_UNIFORM_STRUCT(structType, structName)                                      \
+    static const uint32_t g_##structType##SlotIndex = UniformStructBlob::Get().ReserveGlobalSlot();         \
+    IMPLEMENT_SHADER_UNIFORM_STRUCT_BASE(structType, structName, g_##structType##SlotIndex)

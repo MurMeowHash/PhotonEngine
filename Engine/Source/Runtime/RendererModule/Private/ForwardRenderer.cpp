@@ -12,11 +12,13 @@
 
 using Photon::Module::g_activeModuleSequence;
 
-IMPLEMENT_GLOBAL_UNIFORM_STRUCT(ViewUniformData, "View")
-IMPLEMENT_SHADER_UNIFORM_STRUCT(ObjectUniformData)
+IMPLEMENT_GLOBAL_SHADER_UNIFORM_STRUCT(ViewUniformData, "View")
+IMPLEMENT_SHADER_UNIFORM_STRUCT(ObjectUniformData, "Object")
+IMPLEMENT_GLOBAL_SHADER_UNIFORM_STRUCT(EnvironmentUniformData, "Environment")
 
 ForwardRenderer::~ForwardRenderer() {
     delete m_depthTexture;
+    delete m_environmentUniformBuffer;
     delete m_viewUniformBuffer;
     delete m_objectUniformBuffer;
 }
@@ -29,6 +31,7 @@ ForwardRenderer::ForwardRenderer() {
     m_vulkanDynamicRHL = vulkanRHLModule->GetVulkanDynamicRHL();
     RHLUniformBufferCreateInfo uniformBufferCreateInfo{VulkanRHLBufferUpdateFrequency::Volatile};
     m_viewUniformBuffer = m_vulkanDynamicRHL->CreateRHLUniformBuffer<ViewUniformData>(uniformBufferCreateInfo);
+    m_environmentUniformBuffer = m_vulkanDynamicRHL->CreateRHLUniformBuffer<EnvironmentUniformData>(uniformBufferCreateInfo);
     m_objectUniformBuffer = m_vulkanDynamicRHL->CreateRHLUniformBuffer<ObjectUniformData>(uniformBufferCreateInfo);
     m_sharedBilinearClampedSampler = m_vulkanDynamicRHL->PoolRHLSampler({
         VulkanRHLSampleFilter::Bilinear,
@@ -59,8 +62,15 @@ void ForwardRenderer::Render(const RenderSceneInput& renderSceneInput, VulkanRHL
     viewUniformData.clipToWorld = glm::inverse(viewUniformData.worldToClip);
     viewUniformData.worldCameraOrigin = renderView.m_worldCameraOrigin;
     viewUniformData.time = renderView.m_time;
-    rhlCommandBuffer->WriteUniformBuffer(m_viewUniformBuffer, &viewUniformData);
+    VulkanRHLUniformResourceTableWrite<ViewUniformData> viewResourceTableWrite{};
+    viewResourceTableWrite.WriteSampler("sharedBilinearClampedSampler", m_sharedBilinearClampedSampler);
+    rhlCommandBuffer->WriteUniformBuffer(m_viewUniformBuffer, &viewUniformData, viewResourceTableWrite.GetResourceWrites());
     rhlCommandBuffer->SetGlobalUniformBuffer(m_viewUniformBuffer);
+
+    VulkanRHLUniformResourceTableWrite<EnvironmentUniformData> environmentTableWrite{};
+    environmentTableWrite.WriteTexture("skyboxTexture", renderSceneInput.m_renderScene.m_skyboxTexture);
+    rhlCommandBuffer->WriteUniformBuffer(m_environmentUniformBuffer, nullptr, environmentTableWrite.GetResourceWrites());
+    rhlCommandBuffer->SetGlobalUniformBuffer(m_environmentUniformBuffer);
 
     VulkanRHLTexture* rhlTextureTarget = renderSceneInput.m_renderTarget->GetVulkanRHLTexture();
     rhlCommandBuffer->Transition({rhlTextureTarget, VulkanRHLPipeline::Graphics, VulkanRHLPipelineUsage::AutoUniform,
@@ -97,14 +107,14 @@ void ForwardRenderer::Render(const RenderSceneInput& renderSceneInput, VulkanRHL
         VulkanRHLPipeline::Graphics, VulkanRHLPipelineUsage::AutoUniform,
         VulkanRHLPipeline::Graphics, VulkanRHLPipelineUsage::GFXShaderRead});
 
-    rhlCommandBuffer->SetTexture(renderObject.m_fragmentShader, renderObject.m_baseColorTexture, renderObject.m_fragmentShader->ResolveBindingIndex("Material_baseColorTexture"));
-    rhlCommandBuffer->SetSampler(renderObject.m_fragmentShader, renderObject.m_baseColorSampler, renderObject.m_fragmentShader->ResolveBindingIndex("Material_baseColorSampler"));
+    rhlCommandBuffer->SetTexture(renderObject.m_fragmentShader, renderObject.m_baseColorTexture, renderObject.m_fragmentShader->ResolveResourceIndex("Material_baseColorTexture"));
+    rhlCommandBuffer->SetSampler(renderObject.m_fragmentShader, renderObject.m_baseColorSampler, renderObject.m_fragmentShader->ResolveResourceIndex("Material_baseColorSampler"));
 
     rhlCommandBuffer->BindVertexInput(renderObject.m_vertexInput);
 
     ObjectUniformData objectUniformData{renderObject.m_localToWorldMatrix};
     rhlCommandBuffer->WriteUniformBuffer(m_objectUniformBuffer, &objectUniformData);
-    rhlCommandBuffer->SetUniformBuffer(renderObject.m_vertexShader, m_objectUniformBuffer, renderObject.m_vertexShader->ResolveBindingIndex("Object"));
+    rhlCommandBuffer->SetUniformBuffer(renderObject.m_vertexShader, m_objectUniformBuffer, renderObject.m_vertexShader->ResolveResourceIndex("Object"));
     rhlCommandBuffer->DrawMeshIndexed(renderObject.m_indexBuffer, renderObject.m_indexCount);
 
     VulkanRHLFragmentShader* skyboxFragmentShader = GET_GLOBAL_SHADER(SkyboxPassFS);
@@ -121,8 +131,6 @@ void ForwardRenderer::Render(const RenderSceneInput& renderSceneInput, VulkanRHL
             .SetDepthAttachment(m_depthTexture->GetFormat()));
 
     rhlCommandBuffer->BindPipeline(skyboxPassDesc);
-    rhlCommandBuffer->SetSampler(skyboxFragmentShader, m_sharedBilinearClampedSampler, skyboxFragmentShader->ResolveBindingIndex("View_sharedBilinearClampedSampler"));
-    rhlCommandBuffer->SetTexture(skyboxFragmentShader, renderSceneInput.m_renderScene.m_skyboxTexture, skyboxFragmentShader->ResolveBindingIndex("Environment_skyboxTexture"));
     rhlCommandBuffer->DrawPrimitive(3);
 
     rhlCommandBuffer->EndRenderPass();

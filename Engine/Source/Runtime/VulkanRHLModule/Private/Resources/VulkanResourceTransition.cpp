@@ -68,10 +68,10 @@ std::shared_ptr<VulkanBinarySemaphore> VulkanRHLPendingTransition::GetTransition
     return m_transitionSemaphore;
 }
 
-VulkanResourceTransitionScope VulkanRHLPendingTransition::CreateResourceTransitionScope(VulkanRHLResource *rhlResource,
+VulkanResourceTransitionScope VulkanRHLPendingTransition::CreateResourceTransitionScope(VulkanRHLViewableResource* rhlViewableResource,
     VulkanRHLPipelineUsage usage, bool isSrcScope) {
     if (isSrcScope && usage == VulkanRHLPipelineUsage::AutoUniform)
-        usage = rhlResource->GetUniformPipelineUsage();
+        usage = rhlViewableResource->GetUniformPipelineUsage();
 
     VulkanResourceTransitionScope transitionScope{};
     transitionScope.m_vulkanScope = Vulkan::TranslatePipelineUsageToTransitionScope(usage, isSrcScope);

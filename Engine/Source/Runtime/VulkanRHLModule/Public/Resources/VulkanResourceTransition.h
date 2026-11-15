@@ -5,7 +5,7 @@
 #include "VulkanDefinitions.h"
 #include "VulkanRHLResourceDefinitions.h"
 
-class VulkanRHLResource;
+class VulkanRHLViewableResource;
 class VulkanRHLTexture;
 class VulkanDevice;
 class VulkanQueue;
@@ -63,7 +63,7 @@ private:
     VulkanQueue* m_destVulkanQueue = nullptr;
     std::shared_ptr<VulkanBinarySemaphore> m_transitionSemaphore = nullptr;
 
-    [[nodiscard]] static VulkanResourceTransitionScope CreateResourceTransitionScope(VulkanRHLResource* rhlResource,
+    [[nodiscard]] static VulkanResourceTransitionScope CreateResourceTransitionScope(VulkanRHLViewableResource* rhlViewableResource,
         VulkanRHLPipelineUsage usage, bool isSrcScope);
 
     [[nodiscard]] VulkanQueue* GetVulkanQueueByRHLPipeline(VulkanRHLPipeline pipeline) const;

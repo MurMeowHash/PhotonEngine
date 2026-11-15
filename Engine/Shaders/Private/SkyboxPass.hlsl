@@ -1,5 +1,4 @@
 #include "Public/ScreenPass.hlsl"
-#include "Public/Core/Common.hlsl"
 #include "Public/Core/SpaceTransforms.hlsl"
 #include "Public/SkyboxPass.hlsl"
 
