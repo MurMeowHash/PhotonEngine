@@ -10,6 +10,9 @@
 #include <memory>
 #include <unordered_map>
 #include <vector>
+#include <string>
+#include <string_view>
+#include <functional>
 
 namespace Vulkan {
     struct UniformResourceName {
@@ -78,7 +81,15 @@ public:
 
 private:
     std::vector<VulkanRHLShaderResource> m_resources;
-    std::unordered_map<std::string_view, uint32_t> m_resourceNameToIndexMap;
+    struct ResourceNameHasher {
+        using is_transparent = void;
+
+        size_t operator()(std::string_view resourceName) const noexcept {
+            return std::hash<std::string_view>{}(resourceName);
+        }
+    };
+
+    std::unordered_map<std::string, uint32_t, ResourceNameHasher, std::equal_to<>> m_resourceNameToIndexMap;
 };
 
 class VulkanRHLShader {

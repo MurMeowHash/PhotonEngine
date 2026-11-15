@@ -94,7 +94,8 @@ private:
     void WriteResource(std::string_view memberName, VulkanRHLResource* rhlResource, VulkanRHLUniformBufferMemberType resourceType) {
         const VulkanRHLUniformBufferLayout* bufferLayout = TUniformStruct::GetBufferLayout();
         uint32_t resourceIndex{};
-        assert(bufferLayout->TryFindResourceMemberIndex(memberName, resourceIndex));
+        const bool isMemberFound = bufferLayout->TryFindResourceMemberIndex(memberName, resourceIndex);
+        assert(isMemberFound);
         assert(bufferLayout->m_resources[resourceIndex].m_type == resourceType);
         m_resourceWrites[resourceIndex] = rhlResource;
     }

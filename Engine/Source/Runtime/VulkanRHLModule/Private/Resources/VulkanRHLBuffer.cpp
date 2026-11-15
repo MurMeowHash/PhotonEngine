@@ -131,6 +131,7 @@ VulkanRHLUniformBuffer* VulkanRHLUniformBuffer::Create(const VulkanRHLUniformBuf
 
 void VulkanRHLUniformBuffer::Write(VulkanRHLCommandWorkContext *workContext, const void *data,
     const std::vector<VulkanRHLResource*>& resourcesData) {
+    assert(data != nullptr || m_bufferLayout->m_constantBufferSize == 0);
 
     if (data) {
         VulkanRHLBufferUpdateContext updateContext{

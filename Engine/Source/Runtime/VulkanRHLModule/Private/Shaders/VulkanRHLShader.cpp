@@ -4,6 +4,8 @@
 #include "Shaders/VulkanShaderReflectModule.h"
 #include "CoreUtils.h"
 #include "Resources/ShaderUniformStruct.h"
+#include <algorithm>
+#include <string>
 
 void VulkanRHLShaderResourceTable::Reserve(uint32_t resourceCount) {
     m_resources.reserve(resourceCount);
@@ -14,7 +16,7 @@ uint32_t VulkanRHLShaderResourceTable::AddResourceBinding(std::string_view resou
     auto resourceIndexIterator = m_resourceNameToIndexMap.find(resourceName);
     if (resourceIndexIterator == m_resourceNameToIndexMap.end()) {
         m_resources.emplace_back(std::vector<VulkanRHLShaderBinding>{});
-        resourceIndexIterator = m_resourceNameToIndexMap.emplace(resourceName, m_resources.size() - 1).first;
+        resourceIndexIterator = m_resourceNameToIndexMap.emplace(std::string(resourceName), m_resources.size() - 1).first;
     }
 
     m_resources[resourceIndexIterator->second].m_bindings.emplace_back(binding);
@@ -63,17 +65,19 @@ Photon::Result VulkanRHLShader::CreateInternal(const VulkanRHLShaderCreateInfo &
         const VulkanRHLUniformBufferLayout* uniformBufferLayout = FIND_UNIFORM_STRUCT(uniformResourceName.m_resourceName);
         bool isNativeUniformBuffer = false;
         std::string_view resourceName = uniformResourceName.m_resourceName;
-        uint32_t subUniformIndex{};
-        if (uniformBufferLayout == nullptr) {
-            subUniformIndex = UINT32_MAX;
-            resourceName = resourceInterface.m_resourceName;
-        }
-        else {
-            if (!uniformBufferLayout->TryFindResourceMemberIndex(uniformResourceName.m_memberName, subUniformIndex)) {
+        uint32_t subUniformIndex = UINT32_MAX;
+        if (uniformBufferLayout != nullptr) {
+            if (uniformResourceName.m_memberName.empty()) {
                 isNativeUniformBuffer = true;
-                subUniformIndex = UINT32_MAX;
+            }
+            else {
+                const bool isMemberFound = uniformBufferLayout->TryFindResourceMemberIndex(uniformResourceName.m_memberName, subUniformIndex);
+                assert(isMemberFound);
             }
         }
+
+        if (uniformBufferLayout == nullptr)
+            resourceName = resourceInterface.m_resourceName;
 
         uint32_t resourceIndex = m_resourceTable.AddResourceBinding(resourceName, {
             resourceInterface.m_bindingIndex,
@@ -81,7 +85,11 @@ Photon::Result VulkanRHLShader::CreateInternal(const VulkanRHLShaderCreateInfo &
             isNativeUniformBuffer
         });
 
-        if (isNativeUniformBuffer && uniformBufferLayout->HasGlobalSlot())
+        const bool isGlobalSlotRegistered = std::ranges::any_of(m_globalSlots, [resourceIndex](const VulkanShaderGlobalSlotEntry& slotEntry) {
+            return slotEntry.m_resourceIndex == resourceIndex;
+        });
+
+        if (uniformBufferLayout != nullptr && uniformBufferLayout->HasGlobalSlot() && !isGlobalSlotRegistered)
             m_globalSlots.emplace_back(uniformBufferLayout->m_globalSlot, resourceIndex);
     }
 

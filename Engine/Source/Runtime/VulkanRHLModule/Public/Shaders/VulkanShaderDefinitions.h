@@ -6,6 +6,8 @@
 #include <vector>
 #include <vulkan/vulkan.hpp>
 #include <string>
+#include <string_view>
+#include <unordered_map>
 #include "VulkanRHLShaderFormat.h"
 
 enum class VulkanRHLShaderSemanticType {
@@ -57,8 +59,16 @@ struct VulkanShaderResourceInterface {
 };
 
 struct VulkanShaderResources {
+    struct ResourceNameHasher {
+        using is_transparent = void;
+
+        size_t operator()(std::string_view resourceName) const noexcept {
+            return std::hash<std::string_view>{}(resourceName);
+        }
+    };
+
     std::vector<VulkanShaderResourceInterface> m_resourceInterfaces;
-    std::unordered_map<std::string_view, uint32_t> m_resourceNameToDescriptionMap;
+    std::unordered_map<std::string, uint32_t, ResourceNameHasher, std::equal_to<>> m_resourceNameToDescriptionMap;
 };
 
 struct VulkanShaderMetaData {

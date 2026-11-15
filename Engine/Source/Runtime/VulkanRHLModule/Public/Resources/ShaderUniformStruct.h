@@ -5,6 +5,7 @@
 #include <string_view>
 #include "Resources/VulkanRHLResourceDefinitions.h"
 #include <span>
+#include <type_traits>
 
 class UniformStructBlob {
 public:
@@ -88,7 +89,7 @@ namespace VulkanRHL {
 #define IMPLEMENT_SHADER_UNIFORM_STRUCT_BASE(structType, structName, globalSlot)                            \
     const VulkanRHLUniformBufferLayout* structType::GetBufferLayout() {                                     \
         static VulkanRHLUniformBufferLayout bufferLayout{                                                   \
-            sizeof(structType),                                                                             \
+            std::is_empty_v<structType> ? 0u : static_cast<uint32_t>(sizeof(structType)),                   \
             globalSlot,                                                                                     \
             VulkanRHL::GetUniformStructResources<structType>()                                              \
         };                                                                                                  \
