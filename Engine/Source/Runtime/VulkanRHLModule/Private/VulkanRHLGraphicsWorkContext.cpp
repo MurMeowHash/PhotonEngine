@@ -113,16 +113,29 @@ void VulkanRHLGraphicsWorkContext::SetUniformBuffer(VulkanRHLShader *rhlShader, 
     const VulkanRHLShaderResource& shaderResource = rhlShader->ResolveShaderResource(resourceIndex);
     VulkanRHLShaderStage shaderStage = rhlShader->GetShaderStage();
     for (const VulkanRHLShaderBinding& binding : shaderResource.m_bindings) {
-        if (binding.m_isNativeUniformBuffer)
-            m_pendingGFXState->SetUniformBuffer(shaderStage, rhlUniformBuffer, binding.m_bindingIndex);
-        else {
-            const VulkanRHLUniformBufferResource& layoutResource = rhlUniformBuffer->GetBufferLayout()->m_resources[binding.m_subUniformIndex];
-            VulkanRHLResource* uniformBufferResource = rhlUniformBuffer->GetResourceFromTable(binding.m_subUniformIndex);
-
-            if (layoutResource.m_type == VulkanRHLUniformBufferMemberType::Texture)
-                m_pendingGFXState->SetTexture(shaderStage, static_cast<VulkanRHLTexture*>(uniformBufferResource), binding.m_bindingIndex);
-            else if (layoutResource.m_type == VulkanRHLUniformBufferMemberType::Sampler)
-                m_pendingGFXState->SetSampler(shaderStage, static_cast<VulkanRHLSampler*>(uniformBufferResource), binding.m_bindingIndex);
+        switch (binding.m_bindingType) {
+            case VulkanRHLShaderBindingType::UniformBuffer:
+                m_pendingGFXState->SetUniformBuffer(
+                    shaderStage,
+                    rhlUniformBuffer,
+                    binding.m_bindingIndex);
+                break;
+            case VulkanRHLShaderBindingType::Sampler:
+                m_pendingGFXState->SetSampler(
+                    shaderStage,
+                    static_cast<VulkanRHLSampler*>(rhlUniformBuffer->GetResourceFromTable(binding.m_subUniformIndex)),
+                    binding.m_bindingIndex
+                    );
+                break;
+            case VulkanRHLShaderBindingType::Texture:
+                m_pendingGFXState->SetTexture(
+                    shaderStage,
+                    static_cast<VulkanRHLTexture*>(rhlUniformBuffer->GetResourceFromTable(binding.m_subUniformIndex)),
+                    binding.m_bindingIndex
+                    );
+                break;
+            default:
+                throw std::runtime_error("");
         }
     }
 }

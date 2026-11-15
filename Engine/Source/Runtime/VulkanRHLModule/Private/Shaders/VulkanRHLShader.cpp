@@ -63,26 +63,25 @@ Photon::Result VulkanRHLShader::CreateInternal(const VulkanRHLShaderCreateInfo &
     for (const VulkanShaderResourceInterface& resourceInterface : reflectionResult.m_shaderMetaData.m_resources.m_resourceInterfaces) {
         Vulkan::UniformResourceName uniformResourceName = Vulkan::ParseUniformResourceName(resourceInterface.m_resourceName);
         const VulkanRHLUniformBufferLayout* uniformBufferLayout = FIND_UNIFORM_STRUCT(uniformResourceName.m_resourceName);
-        bool isNativeUniformBuffer = false;
         std::string_view resourceName = uniformResourceName.m_resourceName;
         uint32_t subUniformIndex = UINT32_MAX;
-        if (uniformBufferLayout != nullptr) {
-            if (uniformResourceName.m_memberName.empty()) {
-                isNativeUniformBuffer = true;
-            }
-            else {
-                const bool isMemberFound = uniformBufferLayout->TryFindResourceMemberIndex(uniformResourceName.m_memberName, subUniformIndex);
-                assert(isMemberFound);
-            }
-        }
-
-        if (uniformBufferLayout == nullptr)
+        VulkanRHLShaderBindingType rhlBindingType = Vulkan::TranslateVulkanDescriptorTypeToRHL(resourceInterface.m_resourceType);
+        if (uniformBufferLayout == nullptr) {
             resourceName = resourceInterface.m_resourceName;
+        }
+        else if (uniformResourceName.m_memberName.empty()) {
+            assert(rhlBindingType == VulkanRHLShaderBindingType::UniformBuffer);
+        }
+        else {
+            [[maybe_unused]] const bool isMemberFound = uniformBufferLayout->TryFindResourceMemberIndex(uniformResourceName.m_memberName, subUniformIndex);
+            assert(isMemberFound && Vulkan::CheckBindingTypeCorrespondsUniformResourceType(rhlBindingType,
+                uniformBufferLayout->m_resources[subUniformIndex].m_type));
+        }
 
         uint32_t resourceIndex = m_resourceTable.AddResourceBinding(resourceName, {
             resourceInterface.m_bindingIndex,
             subUniformIndex,
-            isNativeUniformBuffer
+            rhlBindingType
         });
 
         const bool isGlobalSlotRegistered = std::ranges::any_of(m_globalSlots, [resourceIndex](const VulkanShaderGlobalSlotEntry& slotEntry) {

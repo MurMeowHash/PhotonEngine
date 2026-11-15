@@ -24,6 +24,13 @@ enum VulkanRHLShaderStage : uint32_t {
     GFXStagesCount = 2u
 };
 
+enum class VulkanRHLShaderBindingType : uint32_t {
+    None = 0u,
+    UniformBuffer = 1u,
+    Sampler = 2u,
+    Texture = 3u,
+};
+
 struct VulkanRHLShaderSemantic {
     VulkanRHLShaderSemanticType m_semanticType;
     uint32_t m_semanticIndex;

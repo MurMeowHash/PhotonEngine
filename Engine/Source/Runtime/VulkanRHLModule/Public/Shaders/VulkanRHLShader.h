@@ -13,6 +13,7 @@
 #include <string>
 #include <string_view>
 #include <functional>
+#include "Resources/VulkanRHLResourceDefinitions.h"
 
 namespace Vulkan {
     struct UniformResourceName {
@@ -26,6 +27,31 @@ namespace Vulkan {
             return {rawResourceName, {}};
 
         return {rawResourceName.substr(0, separator), rawResourceName.substr(separator + 1)};
+    }
+
+    inline VulkanRHLShaderBindingType TranslateVulkanDescriptorTypeToRHL(vk::DescriptorType descriptorType) {
+        switch (descriptorType) {
+            case vk::DescriptorType::eUniformBuffer:
+                return VulkanRHLShaderBindingType::UniformBuffer;
+            case vk::DescriptorType::eSampledImage:
+                return VulkanRHLShaderBindingType::Texture;
+            case vk::DescriptorType::eSampler:
+                return VulkanRHLShaderBindingType::Sampler;
+            default:
+                throw std::runtime_error("");
+        }
+    }
+
+    [[nodiscard]] inline bool CheckBindingTypeCorrespondsUniformResourceType(VulkanRHLShaderBindingType bindingType,
+        VulkanRHLUniformBufferMemberType uniformMemberType) {
+        switch (bindingType) {
+            case VulkanRHLShaderBindingType::Sampler:
+                return uniformMemberType == VulkanRHLUniformBufferMemberType::Sampler;
+            case VulkanRHLShaderBindingType::Texture:
+                return uniformMemberType == VulkanRHLUniformBufferMemberType::Texture;
+            default:
+                return false;
+        }
     }
 }
 
@@ -54,7 +80,7 @@ struct VulkanReflectionResult {
 struct VulkanRHLShaderBinding {
     uint32_t m_bindingIndex;
     uint32_t m_subUniformIndex;
-    bool m_isNativeUniformBuffer;
+    VulkanRHLShaderBindingType m_bindingType;
 };
 
 struct VulkanRHLShaderResource {

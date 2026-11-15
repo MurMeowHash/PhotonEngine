@@ -24,8 +24,8 @@ enum class VulkanRHLBufferUsage : uint32_t {
 
 enum class VulkanRHLUniformBufferMemberType : uint32_t {
     None = 0,
-    Texture = 1,
-    Sampler = 2,
+    Texture = 1u,
+    Sampler = 2u,
 };
 
 struct VulkanRHLUniformBufferResource {
@@ -38,7 +38,7 @@ struct VulkanRHLUniformBufferLayout {
     uint32_t m_globalSlot;
     std::span<const VulkanRHLUniformBufferResource> m_resources;
 
-    [[nodiscard]] bool TryFindResourceMemberIndex(std::string_view memberName, uint32_t& memberIndex) const {
+    bool TryFindResourceMemberIndex(std::string_view memberName, uint32_t& memberIndex) const {
         for (uint32_t i = 0u; i < m_resources.size(); i++) {
             if (m_resources[i].m_name == memberName) {
                 memberIndex = i;
