@@ -35,6 +35,10 @@ bool VulkanShaderPipeline::TryGetShader(VulkanRHLShaderStage shaderStage, Vulkan
     return true;
 }
 
+const std::vector<VulkanRHLShader *>& VulkanShaderPipeline::GetShaderList() const {
+    return m_shaders;
+}
+
 bool VulkanShaderPipeline::ValidateVertexAttribute(VulkanRHLShaderSemantic semantic, VulkanRHLFormat vertexInputFormat) const {
     const VulkanRHLFormatInfo& bufferFormatInfo = m_vulkanDevice->QueryBufferFormatInfo(vertexInputFormat);
     if (!bufferFormatInfo.CheckCompatible(VulkanRHLFormatFeatures::VertexInput))

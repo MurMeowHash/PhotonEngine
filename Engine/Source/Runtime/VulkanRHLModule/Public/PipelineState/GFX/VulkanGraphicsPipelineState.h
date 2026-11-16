@@ -49,6 +49,10 @@ public:
         m_descriptors.SetTexture(shaderStage, rhlTexture, bindingIndex);
     }
 
+    [[nodiscard]] VulkanGraphicsPipeline* GetGraphicsPipeline() const {
+        return m_pipeline.GetProperty();
+    }
+
 private:
     enum { PropertiesCount = 5 };
 

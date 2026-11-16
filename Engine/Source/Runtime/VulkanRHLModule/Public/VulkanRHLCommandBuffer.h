@@ -67,9 +67,12 @@ public:
     void EndWriteTexture(VulkanRHLTexture* rhlTexture, const VulkanRHLTextureWriteInfo& writeInfo);
 
     void SetUniformBuffer(VulkanRHLShader* rhlShader, VulkanRHLUniformBuffer* rhlUniformBuffer, uint32_t resourceIndex);
-    void SetGlobalUniformBuffer(VulkanRHLUniformBuffer* rhlUniformBuffer);
     void SetSampler(VulkanRHLShader* rhlShader, VulkanRHLSampler* rhlSampler, uint32_t resourceIndex);
     void SetTexture(VulkanRHLShader* rhlShader, VulkanRHLTexture* rhlTexture, uint32_t resourceIndex);
+    void SetGlobalUniformBuffer(VulkanRHLUniformBuffer* rhlUniformBuffer);
+    void SetPipelineUniformBuffer(VulkanRHLUniformBuffer* rhlUniformBuffer);
+    void SetPipelineSampler(VulkanRHLSampler* rhlSampler, std::string_view resourceName);
+    void SetPipelineTexture(VulkanRHLTexture* rhlTexture, std::string_view resourceName);
 protected:
     VulkanRHLGraphicsWorkContext* m_rhlGraphicsWorkContext = nullptr;
     std::unordered_map<VulkanRHLPipeline, VulkanRHLCommandWorkContext*> m_commandWorkContexts;

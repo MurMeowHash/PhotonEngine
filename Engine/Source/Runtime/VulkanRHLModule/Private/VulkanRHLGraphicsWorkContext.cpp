@@ -149,6 +149,36 @@ void VulkanRHLGraphicsWorkContext::SetTexture(VulkanRHLShader* rhlShader, Vulkan
     m_pendingGFXState->SetTexture(rhlShader->GetShaderStage(), rhlTexture, rhlShader->ResolveShaderResource(resourceIndex).m_bindings[0].m_bindingIndex);
 }
 
+void VulkanRHLGraphicsWorkContext::SetPipelineUniformBuffer(VulkanRHLUniformBuffer *rhlUniformBuffer) {
+    VulkanGraphicsPipeline* gfxPipeline = m_pendingGFXState->GetGraphicsPipeline();
+    assert(gfxPipeline);
+    for (VulkanRHLShader* pipelineShader : gfxPipeline->GetShaderPipeline().GetShaderList()) {
+        uint32_t uniformBufferIndex = pipelineShader->ResolveResourceIndex(rhlUniformBuffer->GetBufferLayout());
+        if (uniformBufferIndex != UINT32_MAX)
+            SetUniformBuffer(pipelineShader, rhlUniformBuffer, uniformBufferIndex);
+    }
+}
+
+void VulkanRHLGraphicsWorkContext::SetPipelineSampler(VulkanRHLSampler *rhlSampler, std::string_view resourceName) {
+    VulkanGraphicsPipeline* gfxPipeline = m_pendingGFXState->GetGraphicsPipeline();
+    assert(gfxPipeline);
+    for (VulkanRHLShader* pipelineShader : gfxPipeline->GetShaderPipeline().GetShaderList()) {
+        uint32_t samplerIndex = pipelineShader->ResolveResourceIndex(resourceName);
+        if (samplerIndex != UINT32_MAX)
+            SetSampler(pipelineShader, rhlSampler, samplerIndex);
+    }
+}
+
+void VulkanRHLGraphicsWorkContext::SetPipelineTexture(VulkanRHLTexture *rhlTexture, std::string_view resourceName) {
+    VulkanGraphicsPipeline* gfxPipeline = m_pendingGFXState->GetGraphicsPipeline();
+    assert(gfxPipeline);
+    for (VulkanRHLShader* pipelineShader : gfxPipeline->GetShaderPipeline().GetShaderList()) {
+        uint32_t textureIndex = pipelineShader->ResolveResourceIndex(resourceName);
+        if (textureIndex != UINT32_MAX)
+            SetTexture(pipelineShader, rhlTexture, textureIndex);
+    }
+}
+
 void VulkanRHLGraphicsWorkContext::ApplyGlobalUniformBuffers(VulkanRHLShaderStage shaderStage, VulkanGraphicsPipeline *gfxPipeline) {
     VulkanRHLShader* rhlShader;
     if (!gfxPipeline->GetShaderPipeline().TryGetShader(shaderStage, rhlShader))

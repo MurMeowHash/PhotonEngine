@@ -85,16 +85,22 @@ struct VulkanRHLShaderBinding {
 
 struct VulkanRHLShaderResource {
     std::vector<VulkanRHLShaderBinding> m_bindings;
+    const VulkanRHLUniformBufferLayout* m_boundBufferLayout;
 };
 
 class VulkanRHLShaderResourceTable {
 public:
     void Reserve(uint32_t resourceCount);
-    uint32_t AddResourceBinding(std::string_view resourceName, const VulkanRHLShaderBinding& binding);
+    uint32_t AddResourceBinding(std::string_view resourceName, const VulkanRHLUniformBufferLayout* boundBufferLayout,
+        const VulkanRHLShaderBinding& binding);
 
     [[nodiscard]] const VulkanRHLShaderResource& GetShaderResource(uint32_t resourceIndex) const {
         assert(resourceIndex < m_resources.size());
         return m_resources[resourceIndex];
+    }
+
+    [[nodiscard]] uint32_t GetShaderResourceCount() const {
+        return m_resources.size();
     }
 
     uint32_t GetShaderResourceIndex(std::string_view resourceName) const {
@@ -106,7 +112,6 @@ public:
     }
 
 private:
-    std::vector<VulkanRHLShaderResource> m_resources;
     struct ResourceNameHasher {
         using is_transparent = void;
 
@@ -115,6 +120,7 @@ private:
         }
     };
 
+    std::vector<VulkanRHLShaderResource> m_resources;
     std::unordered_map<std::string, uint32_t, ResourceNameHasher, std::equal_to<>> m_resourceNameToIndexMap;
 };
 
@@ -139,6 +145,15 @@ public:
 
     [[nodiscard]] uint32_t ResolveResourceIndex(std::string_view resourceName) const {
         return m_resourceTable.GetShaderResourceIndex(resourceName);
+    }
+
+    [[nodiscard]] uint32_t ResolveResourceIndex(const VulkanRHLUniformBufferLayout* bufferLayout) const {
+        for (uint32_t resourceIndex = 0u; resourceIndex < m_resourceTable.GetShaderResourceCount(); resourceIndex++) {
+            if (m_resourceTable.GetShaderResource(resourceIndex).m_boundBufferLayout == bufferLayout)
+                return resourceIndex;
+        }
+
+        return UINT32_MAX;
     }
 
     [[nodiscard]] const VulkanRHLShaderResource& ResolveShaderResource(uint32_t resourceIndex) const {

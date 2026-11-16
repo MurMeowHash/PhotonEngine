@@ -25,6 +25,7 @@ public:
     [[nodiscard]] const std::unordered_map<VulkanRHLShaderSemantic, VulkanShaderVertexAttribute>& GetVertexAttributes() const;
     [[nodiscard]] const VulkanDescriptorSetLayoutList& GetDescriptorSetLayoutList() const;
     [[nodiscard]] bool TryGetShader(VulkanRHLShaderStage shaderStage, VulkanRHLShader*& outShader) const;
+    [[nodiscard]] const std::vector<VulkanRHLShader*>& GetShaderList() const;
 private:
     VulkanDevice* m_vulkanDevice = nullptr;
     std::vector<VulkanRHLShader*> m_shaders{};

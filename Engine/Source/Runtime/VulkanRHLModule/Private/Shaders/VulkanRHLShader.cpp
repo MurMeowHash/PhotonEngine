@@ -12,10 +12,11 @@ void VulkanRHLShaderResourceTable::Reserve(uint32_t resourceCount) {
     m_resourceNameToIndexMap.reserve(resourceCount);
 }
 
-uint32_t VulkanRHLShaderResourceTable::AddResourceBinding(std::string_view resourceName, const VulkanRHLShaderBinding &binding) {
+uint32_t VulkanRHLShaderResourceTable::AddResourceBinding(std::string_view resourceName,
+    const VulkanRHLUniformBufferLayout* boundBufferLayout, const VulkanRHLShaderBinding &binding) {
     auto resourceIndexIterator = m_resourceNameToIndexMap.find(resourceName);
     if (resourceIndexIterator == m_resourceNameToIndexMap.end()) {
-        m_resources.emplace_back(std::vector<VulkanRHLShaderBinding>{});
+        m_resources.emplace_back(std::vector<VulkanRHLShaderBinding>{}, boundBufferLayout);
         resourceIndexIterator = m_resourceNameToIndexMap.emplace(std::string(resourceName), m_resources.size() - 1).first;
     }
 
@@ -78,7 +79,7 @@ Photon::Result VulkanRHLShader::CreateInternal(const VulkanRHLShaderCreateInfo &
                 uniformBufferLayout->m_resources[subUniformIndex].m_type));
         }
 
-        uint32_t resourceIndex = m_resourceTable.AddResourceBinding(resourceName, {
+        uint32_t resourceIndex = m_resourceTable.AddResourceBinding(resourceName, uniformBufferLayout, {
             resourceInterface.m_bindingIndex,
             subUniformIndex,
             rhlBindingType

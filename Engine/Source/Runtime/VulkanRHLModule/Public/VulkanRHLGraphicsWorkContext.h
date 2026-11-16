@@ -63,6 +63,9 @@ public:
     void SetUniformBuffer(VulkanRHLShader* rhlShader, VulkanRHLUniformBuffer* rhlUniformBuffer, uint32_t resourceIndex);
     void SetSampler(VulkanRHLShader* rhlShader, VulkanRHLSampler* rhlSampler, uint32_t resourceIndex);
     void SetTexture(VulkanRHLShader* rhlShader, VulkanRHLTexture* rhlTexture, uint32_t resourceIndex);
+    void SetPipelineUniformBuffer(VulkanRHLUniformBuffer* rhlUniformBuffer);
+    void SetPipelineSampler(VulkanRHLSampler* rhlSampler, std::string_view resourceName);
+    void SetPipelineTexture(VulkanRHLTexture* rhlTexture, std::string_view resourceName);
 
 private:
     VulkanGraphicsPipelineState* m_pendingGFXState = nullptr;

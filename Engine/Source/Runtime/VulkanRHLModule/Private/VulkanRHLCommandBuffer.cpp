@@ -89,16 +89,28 @@ void VulkanRHLCommandBuffer::SetUniformBuffer(VulkanRHLShader *rhlShader, Vulkan
     m_rhlGraphicsWorkContext->SetUniformBuffer(rhlShader, rhlUniformBuffer, resourceIndex);
 }
 
-void VulkanRHLCommandBuffer::SetGlobalUniformBuffer(VulkanRHLUniformBuffer *rhlUniformBuffer) {
-    m_rhlGraphicsWorkContext->SetGlobalUniformBuffer(rhlUniformBuffer);
-}
-
 void VulkanRHLCommandBuffer::SetSampler(VulkanRHLShader *rhlShader, VulkanRHLSampler *rhlSampler, uint32_t resourceIndex) {
     m_rhlGraphicsWorkContext->SetSampler(rhlShader, rhlSampler, resourceIndex);
 }
 
 void VulkanRHLCommandBuffer::SetTexture(VulkanRHLShader *rhlShader, VulkanRHLTexture *rhlTexture, uint32_t resourceIndex) {
     m_rhlGraphicsWorkContext->SetTexture(rhlShader, rhlTexture, resourceIndex);
+}
+
+void VulkanRHLCommandBuffer::SetGlobalUniformBuffer(VulkanRHLUniformBuffer *rhlUniformBuffer) {
+    m_rhlGraphicsWorkContext->SetGlobalUniformBuffer(rhlUniformBuffer);
+}
+
+void VulkanRHLCommandBuffer::SetPipelineUniformBuffer(VulkanRHLUniformBuffer *rhlUniformBuffer) {
+    m_rhlGraphicsWorkContext->SetPipelineUniformBuffer(rhlUniformBuffer);
+}
+
+void VulkanRHLCommandBuffer::SetPipelineSampler(VulkanRHLSampler *rhlSampler, std::string_view resourceName) {
+    m_rhlGraphicsWorkContext->SetPipelineSampler(rhlSampler, resourceName);
+}
+
+void VulkanRHLCommandBuffer::SetPipelineTexture(VulkanRHLTexture *rhlTexture, std::string_view resourceName) {
+    m_rhlGraphicsWorkContext->SetPipelineTexture(rhlTexture, resourceName);
 }
 
 void VulkanRHLCommandBuffer::AddCommandWorkContext(VulkanRHLCommandWorkContext *workContext) {

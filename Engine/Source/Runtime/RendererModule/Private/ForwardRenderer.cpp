@@ -107,14 +107,14 @@ void ForwardRenderer::Render(const RenderSceneInput& renderSceneInput, VulkanRHL
         VulkanRHLPipeline::Graphics, VulkanRHLPipelineUsage::AutoUniform,
         VulkanRHLPipeline::Graphics, VulkanRHLPipelineUsage::GFXShaderRead});
 
-    rhlCommandBuffer->SetTexture(renderObject.m_fragmentShader, renderObject.m_baseColorTexture, renderObject.m_fragmentShader->ResolveResourceIndex("Material_baseColorTexture"));
-    rhlCommandBuffer->SetSampler(renderObject.m_fragmentShader, renderObject.m_baseColorSampler, renderObject.m_fragmentShader->ResolveResourceIndex("Material_baseColorSampler"));
+    rhlCommandBuffer->SetPipelineTexture(renderObject.m_baseColorTexture, "Material_baseColorTexture");
+    rhlCommandBuffer->SetPipelineSampler(renderObject.m_baseColorSampler, "Material_baseColorSampler");
 
     rhlCommandBuffer->BindVertexInput(renderObject.m_vertexInput);
 
     ObjectUniformData objectUniformData{renderObject.m_localToWorldMatrix};
     rhlCommandBuffer->WriteUniformBuffer(m_objectUniformBuffer, &objectUniformData);
-    rhlCommandBuffer->SetUniformBuffer(renderObject.m_vertexShader, m_objectUniformBuffer, renderObject.m_vertexShader->ResolveResourceIndex("Object"));
+    rhlCommandBuffer->SetPipelineUniformBuffer(m_objectUniformBuffer);
     rhlCommandBuffer->DrawMeshIndexed(renderObject.m_indexBuffer, renderObject.m_indexCount);
 
     VulkanRHLFragmentShader* skyboxFragmentShader = GET_GLOBAL_SHADER(SkyboxPassFS);
