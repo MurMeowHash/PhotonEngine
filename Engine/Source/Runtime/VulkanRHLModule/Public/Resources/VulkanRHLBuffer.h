@@ -3,14 +3,37 @@
 #include "VulkanRHLResourceDefinitions.h"
 #include "CoreGlobals.h"
 #include "FactoryGlobals.h"
-#include "ObjectFunc.h"
 #include "VulkanBuffer.h"
 #include "VulkanBufferAllocator.h"
-#include "BufferUpdateStrategy/IVulkanRHLBufferUpdateStrategy.h"
+#include "VulkanRHLBufferUpdateStrategy.h"
 #include "VulkanRHLResource.h"
 #include "ShaderUniformStruct.h"
 #include "VulkanRHLTexture.h"
 #include "VulkanRHLSampler.h"
+
+namespace VulkanRHL {
+    [[nodiscard]] inline bool RequiresPersistentMemory(VulkanRHLBufferUpdateFrequency updateFrequency) {
+        return updateFrequency == VulkanRHLBufferUpdateFrequency::Static
+            || updateFrequency == VulkanRHLBufferUpdateFrequency::Dynamic;
+    }
+}
+
+namespace Vulkan {
+    inline vk::BufferUsageFlags RHLBufferUsageToVulkan(VulkanRHLBufferUsage bufferUsage) {
+        vk::BufferUsageFlags bufferUsageFlags{};
+
+        if (IS_FLAG_SET(VulkanRHLBufferUsage::VertexBuffer, bufferUsage))
+            bufferUsageFlags |= vk::BufferUsageFlagBits::eVertexBuffer;
+
+        if (IS_FLAG_SET(VulkanRHLBufferUsage::IndexBuffer, bufferUsage))
+            bufferUsageFlags |= vk::BufferUsageFlagBits::eIndexBuffer;
+
+        if (IS_FLAG_SET(VulkanRHLBufferUsage::UniformBuffer, bufferUsage))
+            bufferUsageFlags |= vk::BufferUsageFlagBits::eUniformBuffer;
+
+        return bufferUsageFlags;
+    }
+}
 
 class VulkanDevice;
 class VulkanRHLCommandWorkContext;
@@ -32,9 +55,8 @@ public:
     ~VulkanRHLBuffer() override;
     static VulkanRHLBuffer* Create(const VulkanRHLBufferCreateInfo& createInfo,
         InOutCreateParams<Photon::Result>* inOutCreateParams = nullptr);
-    void* BeginWrite(VulkanRHLCommandWorkContext* workContext, uint64_t writeOffset, uint64_t writeSize);
-    void EndWrite(VulkanRHLCommandWorkContext* workContext);
-    void Clear();
+    void* BeginWrite(VulkanRHLCommandWorkContext* workContext, const VulkanRHLBufferWriteInfo& writeInfo);
+    void EndWrite(VulkanRHLCommandWorkContext* workContext, const VulkanRHLBufferWriteInfo& writeInfo);
     [[nodiscard]] uint64_t GetSize() const;
     [[nodiscard]] VulkanBufferSlice GetBackingHandle() const;
     [[nodiscard]] uint64_t GetElementSize() const;
@@ -49,14 +71,8 @@ private:
 
     IVulkanRHLBufferUpdateStrategy* m_bufferUpdateStrategy = nullptr;
 
-    vk::MemoryPropertyFlags m_cachedVulkanMemoryProperties{};
-    vk::BufferUsageFlags m_cachedVulkanBufferUsage{};
-
-    ObjectFunc<VulkanRHLBuffer, VulkanBufferSliceAllocation> m_bufferSliceAllocationFunc{this, &VulkanRHLBuffer::AllocateBufferSlice};
-
-    void ResolveBufferFlagsFromUpdateFrequency(VulkanRHLBufferUpdateFrequency updateFrequency);
+    [[nodiscard]] static vk::MemoryPropertyFlags ResolveMemoryProperties(VulkanRHLBufferUpdateFrequency updateFrequency);
     void CreateUpdateStrategy();
-    VulkanBufferSliceAllocation AllocateBufferSlice();
 };
 
 struct RHLUniformBufferCreateInfo {
@@ -118,7 +134,6 @@ public:
 
     void Write(VulkanRHLCommandWorkContext* workContext, const void* data,
         const VulkanRHLUniformResourceTableWrite& resourceTableWrite);
-    void Clear();
     [[nodiscard]] VulkanBufferSlice GetBackingHandle() const;
     [[nodiscard]] const VulkanRHLUniformBufferLayout* GetBufferLayout() const;
 
@@ -135,13 +150,8 @@ private:
     VulkanBufferSliceAllocation m_activeBufferAllocation{};
     IVulkanRHLBufferUpdateStrategy* m_bufferUpdateStrategy = nullptr;
 
-    vk::MemoryPropertyFlags m_cachedVulkanMemoryProperties{};
-    vk::BufferUsageFlags m_cachedVulkanBufferUsage{};
     std::vector<VulkanRHLResource*> m_resourceTable;
 
-    ObjectFunc<VulkanRHLUniformBuffer, VulkanBufferSliceAllocation> m_bufferSliceAllocationFunc{this, &VulkanRHLUniformBuffer::AllocateBufferSlice};
-
-    void ResolveBufferFlagsFromUpdateFrequency(VulkanRHLBufferUpdateFrequency updateFrequency);
+    [[nodiscard]] static vk::MemoryPropertyFlags ResolveMemoryProperties(VulkanRHLBufferUpdateFrequency updateFrequency);
     void CreateUpdateStrategy();
-    VulkanBufferSliceAllocation AllocateBufferSlice();
 };
