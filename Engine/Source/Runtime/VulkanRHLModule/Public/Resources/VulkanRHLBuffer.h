@@ -79,6 +79,11 @@ struct RHLUniformBufferCreateInfo {
     VulkanRHLBufferUpdateFrequency m_updateFrequency;
 };
 
+struct RHLUniformBufferExplicitCreateInfo {
+    VulkanRHLBufferUpdateFrequency m_updateFrequency;
+    const VulkanRHLUniformBufferLayout* m_bufferLayout;
+};
+
 struct VulkanRHLUniformBufferCreateInfo {
     VulkanDevice* m_vulkanDevice;
     const VulkanRHLUniformBufferLayout* m_bufferLayout;
@@ -123,7 +128,13 @@ private:
 template<LayoutableUniformStruct TUniformStruct>
 class VulkanRHLUniformResourceTableTypedWrite : public VulkanRHLUniformResourceTableWrite {
 public:
-    VulkanRHLUniformResourceTableTypedWrite() : VulkanRHLUniformResourceTableWrite(TUniformStruct::GetBufferLayout()) { }
+    VulkanRHLUniformResourceTableTypedWrite()
+    : VulkanRHLUniformResourceTableWrite(TUniformStruct::GetBufferLayout()) { }
+
+    VulkanRHLUniformResourceTableTypedWrite(const VulkanRHLUniformResourceTableWrite& other)
+    : VulkanRHLUniformResourceTableWrite(other) {
+        assert(other.GetBufferLayout() == TUniformStruct::GetBufferLayout());
+    }
 };
 
 class VulkanRHLUniformBuffer : public VulkanRHLViewableResource {

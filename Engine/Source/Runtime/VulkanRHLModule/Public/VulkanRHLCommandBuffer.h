@@ -59,8 +59,8 @@ public:
     void BeginRenderPass(const VulkanRHLRenderPassBeginInfo& passBeginInfo);
     void EndRenderPass();
 
-    void* BeginWriteBuffer(VulkanRHLBuffer* rhlBuffer, uint64_t offset, uint64_t size);
-    void EndWriteBuffer(VulkanRHLBuffer* rhlBuffer);
+    void* BeginWriteBuffer(VulkanRHLBuffer* rhlBuffer, const VulkanRHLBufferWriteInfo& writeInfo);
+    void EndWriteBuffer(VulkanRHLBuffer* rhlBuffer, const VulkanRHLBufferWriteInfo& writeInfo);
     void WriteUniformBuffer(VulkanRHLUniformBuffer* rhlUniformBuffer, const void* data,
         const VulkanRHLUniformResourceTableWrite& resourceTableWrite = {});
     VulkanRHLTextureWrite BeginWriteTexture(VulkanRHLTexture* rhlTexture, const VulkanRHLTextureWriteInfo& writeInfo);

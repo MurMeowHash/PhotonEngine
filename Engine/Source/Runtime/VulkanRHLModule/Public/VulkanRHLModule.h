@@ -4,6 +4,7 @@
 #include "ModuleBase.h"
 #include "VulkanDynamicRHL.h"
 #include "Shaders/VulkanRHLShaderCompiler.h"
+#include "VulkanRHLCommandBufferImmediate.h"
 
 class GlobalShadersBlob;
 
@@ -14,9 +15,11 @@ public:
 
     [[nodiscard]] VulkanDynamicRHL* GetVulkanDynamicRHL() const;
     [[nodiscard]] GlobalShadersBlob* GetGlobalShadersBlob() const;
+    [[nodiscard]] VulkanRHLCommandBufferImmediate* GetCommandBufferImmediate() const;
 private:
     IVulkanRHLFactory* m_vulkanRHLFactory = nullptr;
     VulkanDynamicRHL* m_vulkanDynamicRHL = nullptr;
+    VulkanRHLCommandBufferImmediate* m_vulkanRHLCommandBufferImmediate = nullptr;
     VulkanRHLShaderCompiler* m_vulkanRHLShaderCompiler = nullptr;
     GlobalShadersBlob* m_globalShadersBlob = nullptr;
 

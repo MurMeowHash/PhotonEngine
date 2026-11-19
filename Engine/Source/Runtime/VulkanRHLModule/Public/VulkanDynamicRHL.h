@@ -47,6 +47,9 @@ public:
         return VulkanRHLUniformBuffer::Create(vulkanCreateInfo, inOutCreateParams);
     }
 
+    [[nodiscard]] VulkanRHLUniformBuffer* CreateRHLUniformBuffer(const RHLUniformBufferExplicitCreateInfo& createInfo,
+        InOutCreateParams<Photon::Result>* inOutCreateParams = nullptr) const;
+
     [[nodiscard]] VulkanRHLTexture* CreateRHLTexture(const RHLTextureCreateInfo& createInfo,
         InOutCreateParams<Photon::Result>* inOutCreateParams = nullptr) const;
 

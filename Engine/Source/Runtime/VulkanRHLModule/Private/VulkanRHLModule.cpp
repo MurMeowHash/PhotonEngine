@@ -14,6 +14,11 @@ Photon::Result VulkanRHLModule::StartUp() {
 
     g_vulkanDynamicRHL = m_vulkanDynamicRHL;
 
+    InOutCreateParams<Photon::Result> commandBufferInOut{};
+    m_vulkanRHLCommandBufferImmediate = VulkanRHLCommandBufferImmediate::Create({}, &commandBufferInOut);
+    if (commandBufferInOut.m_result != Photon::Result::Success)
+        return commandBufferInOut.m_result;
+
     Photon::Result shaderCompilerResult = CreateShaderCompiler();
     if (shaderCompilerResult != Photon::Result::Success)
         return shaderCompilerResult;
@@ -24,10 +29,11 @@ Photon::Result VulkanRHLModule::StartUp() {
 }
 
 void VulkanRHLModule::Terminate() {
-    delete m_vulkanRHLFactory;
     delete m_globalShadersBlob;
     delete m_vulkanRHLShaderCompiler;
+    delete m_vulkanRHLCommandBufferImmediate;
     delete m_vulkanDynamicRHL;
+    delete m_vulkanRHLFactory;
 
     Photon::Vulkan::g_vulkanRHLModule = nullptr;
 }
@@ -38,6 +44,10 @@ VulkanDynamicRHL * VulkanRHLModule::GetVulkanDynamicRHL() const {
 
 GlobalShadersBlob * VulkanRHLModule::GetGlobalShadersBlob() const {
     return m_globalShadersBlob;
+}
+
+VulkanRHLCommandBufferImmediate* VulkanRHLModule::GetCommandBufferImmediate() const {
+    return m_vulkanRHLCommandBufferImmediate;
 }
 
 Photon::Result VulkanRHLModule::CreateShaderCompiler() {

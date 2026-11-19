@@ -21,17 +21,17 @@ void VulkanVertexStreamPipelineStateProperty::Record(VulkanPipelineStateRecordCo
     VulkanPipelineVertexInputState* activeVertexInputState = m_graphicsPipelineStateProperty->GetProperty()->GetVertexInputState();
     const uint32_t bindingsCount = activeVertexInputState->GetBindingsCount();
 
-    std::array<vk::Buffer, VULKAN_MAX_VERTEX_STREAMS> bufferHandles{nullptr};
-    std::array<vk::DeviceSize, VULKAN_MAX_VERTEX_STREAMS> bufferOffsets{0};
+    std::array<vk::Buffer, Photon::Vulkan::LimitsConfiguration::g_maxVertexStreams> bufferHandles{nullptr};
+    std::array<vk::DeviceSize, Photon::Vulkan::LimitsConfiguration::g_maxVertexStreams> bufferOffsets{0};
     for (uint32_t bindingIndex = 0; bindingIndex < bindingsCount; bindingIndex++) {
         uint32_t streamSource = activeVertexInputState->GetStreamForBinding(bindingIndex);
         auto streamIterator = m_streams.find(streamSource);
         if (streamIterator == m_streams.end())
             return;
 
-        VulkanBufferSlice bufferBackingHandle = streamIterator->second->GetBackingHandle();
+        VulkanBufferSlice bufferBackingHandle = streamIterator->second.m_vertexStream->GetBackingHandle();
         bufferHandles[bindingIndex] = bufferBackingHandle.GetBuffer()->GetHandle();
-        bufferOffsets[bindingIndex] = bufferBackingHandle.GetOffset();
+        bufferOffsets[bindingIndex] = bufferBackingHandle.GetOffset() + streamIterator->second.m_streamOffset;
     }
 
     if (bindingsCount == 0 ||
@@ -51,6 +51,6 @@ void VulkanVertexStreamPipelineStateProperty::InjectProperties(VulkanGraphicsPip
     m_graphicsPipelineStateProperty = graphicsPipelineStateProperty;
 }
 
-void VulkanVertexStreamPipelineStateProperty::SetVertexStream(uint32_t streamSource, VulkanRHLBuffer *vertexBuffer) {
-    m_streams[streamSource] = vertexBuffer;
+void VulkanVertexStreamPipelineStateProperty::SetVertexStream(uint32_t streamSource, VulkanRHLBuffer *vertexBuffer, vk::DeviceSize bufferOffset) {
+    m_streams[streamSource] = VulkanPipelineVertexStreamSource(vertexBuffer, bufferOffset);
 }

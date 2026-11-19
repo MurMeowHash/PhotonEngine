@@ -64,12 +64,12 @@ void VulkanRHLCommandBuffer::EndRenderPass() {
     m_rhlGraphicsWorkContext->EndRenderPass();
 }
 
-void* VulkanRHLCommandBuffer::BeginWriteBuffer(VulkanRHLBuffer *rhlBuffer, uint64_t offset, uint64_t size) {
-    return rhlBuffer->BeginWrite(m_rhlGraphicsWorkContext, offset, size);
+void* VulkanRHLCommandBuffer::BeginWriteBuffer(VulkanRHLBuffer *rhlBuffer, const VulkanRHLBufferWriteInfo& writeInfo) {
+    return rhlBuffer->BeginWrite(m_rhlGraphicsWorkContext, writeInfo);
 }
 
-void VulkanRHLCommandBuffer::EndWriteBuffer(VulkanRHLBuffer *rhlBuffer) {
-    return rhlBuffer->EndWrite(m_rhlGraphicsWorkContext);
+void VulkanRHLCommandBuffer::EndWriteBuffer(VulkanRHLBuffer *rhlBuffer, const VulkanRHLBufferWriteInfo& writeInfo) {
+    return rhlBuffer->EndWrite(m_rhlGraphicsWorkContext, writeInfo);
 }
 
 void VulkanRHLCommandBuffer::WriteUniformBuffer(VulkanRHLUniformBuffer *rhlUniformBuffer, const void *data,

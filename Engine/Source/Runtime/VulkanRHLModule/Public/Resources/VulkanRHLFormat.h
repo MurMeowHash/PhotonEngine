@@ -14,14 +14,15 @@ enum VulkanRHLFormat : uint32_t {
 
     // Explicit formats, up to client to check compatability
     FE_B8G8R8A8_Srgb = 1,
-    FE_R32G32_Float = 2,
-    FE_R32G32B32_Float = 3,
-    FE_R8B8G8A8_Srgb = 4,
+    FE_R32G32_SFloat = 2,
+    FE_R32G32B32_SFloat = 3,
+    FE_R8G8B8A8_Srgb = 4,
+    FE_R8G8B8A8_UNorm = 5,
 
     // Implicit formats, API chooses the best format device gives
-    FI_DepthOnly = 5,
+    FI_DepthOnly = 6,
 
-    F_Count = 6,
+    F_Count = 7,
 };
 
 enum class VulkanRHLFormatFeatures : uint32_t {

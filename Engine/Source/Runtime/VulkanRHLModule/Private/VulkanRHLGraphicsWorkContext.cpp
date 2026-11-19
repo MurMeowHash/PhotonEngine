@@ -51,7 +51,7 @@ void VulkanRHLGraphicsWorkContext::BindPipeline(const VulkanRHLGraphicsPipelineD
 
 void VulkanRHLGraphicsWorkContext::BindVertexInput(VulkanRHLVertexInput* vertexInput) {
     for (const VulkanRHLVertexStream& vertexStream : vertexInput->GetStreams())
-        m_pendingGFXState->SetVertexStream(vertexStream.m_streamSource, vertexStream.m_streamBuffer);
+        m_pendingGFXState->SetVertexStream(vertexStream.m_streamSource, vertexStream.m_streamBuffer, vertexStream.m_streamOffset);
 }
 
 void VulkanRHLGraphicsWorkContext::DrawPrimitive(uint32_t vertexCount) {

@@ -8,6 +8,7 @@ class VulkanRHLBuffer;
 struct VulkanRHLVertexStream {
     uint32_t m_streamSource;
     VulkanRHLBuffer* m_streamBuffer;
+    uint64_t m_streamOffset;
 };
 
 struct VulkanRHLVertexInputInitializeInfo {

@@ -225,11 +225,11 @@ void ViewportInteractor::CreateDummyRenderObject(VulkanRHLCommandBufferImmediate
     layoutDescriptor.AddStreamDescription({2, dummyColorsDataStride, VulkanRHLVertexInputRate::PerVertex});
 
     layoutDescriptor.AddVertexDescription({VulkanRHLShaderSemantic(VulkanRHLShaderSemanticType::Position, 0),
-        VulkanRHLFormat::FE_R32G32B32_Float, 0, 0});
+        VulkanRHLFormat::FE_R32G32B32_SFloat, 0, 0});
     layoutDescriptor.AddVertexDescription({VulkanRHLShaderSemantic(VulkanRHLShaderSemanticType::TexCoord, 0),
-        VulkanRHLFormat::FE_R32G32_Float, 1, 0});
+        VulkanRHLFormat::FE_R32G32_Sfloat, 1, 0});
     layoutDescriptor.AddVertexDescription({VulkanRHLShaderSemantic(VulkanRHLShaderSemanticType::Color, 0),
-        VulkanRHLFormat::FE_R32G32B32_Float, 2, 0});
+        VulkanRHLFormat::FE_R32G32B32_SFloat, 2, 0});
 
     std::vector<VulkanRHLVertexStream> vertexStreams = {
         {0, m_dummyObjectVertexBuffer},
@@ -248,7 +248,7 @@ void ViewportInteractor::CreateDummyRenderObject(VulkanRHLCommandBufferImmediate
 
     RHLTextureCreateInfo baseColorTexCreateInfo{
         VulkanRHLTextureType::T_2D,
-        VulkanRHLFormat::FE_R8B8G8A8_Srgb,
+        VulkanRHLFormat::FE_R8G8B8A8_Srgb,
         VulkanRHLTextureUsage::Sampled,
         glm::u32vec3(containerResX, containerResY, 1u),
         1,
@@ -290,7 +290,7 @@ void ViewportInteractor::CreateDummyRenderObject(VulkanRHLCommandBufferImmediate
 
     RHLTextureCreateInfo skyboxTexCreateInfo{
         VulkanRHLTextureType::T_Cube,
-        VulkanRHLFormat::FE_R8B8G8A8_Srgb,
+        VulkanRHLFormat::FE_R8G8B8A8_Srgb,
         VulkanRHLTextureUsage::Sampled,
         glm::u32vec3(skyboxFaceResX, skyboxFaceResY, 1u),
         1,

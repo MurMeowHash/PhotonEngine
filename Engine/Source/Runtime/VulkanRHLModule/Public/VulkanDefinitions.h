@@ -2,8 +2,6 @@
 
 #include <cstdint>
 
-#define VULKAN_MAX_VERTEX_STREAMS 16
-
 enum class VulkanRHLVertexInputRate {
     PerVertex = 0,
     PerInstance = 1,

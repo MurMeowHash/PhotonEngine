@@ -23,7 +23,6 @@ target_include_directories(ViewportModule
 target_link_libraries(ViewportModule
         PUBLIC
         VulkanRHLModule
-        RendererModule
         PRIVATE
         FactoryModule
         CoreModule

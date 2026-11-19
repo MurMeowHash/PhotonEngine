@@ -17,6 +17,7 @@ target_link_libraries(ModuleBaseModule.Engine
         DebugModule
         VulkanRHLModule
         EngineModule.Core
+        RenderCoreModule
 )
 
 if(PHOTON_ENVIRONMENT_GAME)

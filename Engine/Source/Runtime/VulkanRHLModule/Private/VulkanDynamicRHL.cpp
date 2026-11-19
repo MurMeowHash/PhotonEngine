@@ -34,8 +34,17 @@ VulkanRHLBuffer * VulkanDynamicRHL::CreateRHLBuffer(const RHLBufferCreateInfo &c
     return VulkanRHLBuffer::Create(vulkanCreateInfo, inOutCreateParams);
 }
 
-VulkanRHLTexture* VulkanDynamicRHL::CreateRHLTexture(const RHLTextureCreateInfo &createInfo,
+VulkanRHLUniformBuffer* VulkanDynamicRHL::CreateRHLUniformBuffer(const RHLUniformBufferExplicitCreateInfo &createInfo,
     InOutCreateParams<Photon::Result> *inOutCreateParams) const {
+    VulkanRHLUniformBufferCreateInfo vulkanCreateInfo{};
+    vulkanCreateInfo.m_vulkanDevice = m_vulkanDevice;
+    vulkanCreateInfo.m_rhlInfo.m_updateFrequency = createInfo.m_updateFrequency;
+    vulkanCreateInfo.m_bufferLayout = createInfo.m_bufferLayout;
+    return VulkanRHLUniformBuffer::Create(vulkanCreateInfo, inOutCreateParams);
+}
+
+VulkanRHLTexture* VulkanDynamicRHL::CreateRHLTexture(const RHLTextureCreateInfo &createInfo,
+                                                     InOutCreateParams<Photon::Result> *inOutCreateParams) const {
     VulkanRHLTextureCreateInfo vulkanCreateInfo{m_vulkanDevice, createInfo};
     return VulkanRHLTexture::Create(vulkanCreateInfo, inOutCreateParams);
 }

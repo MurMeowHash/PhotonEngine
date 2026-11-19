@@ -33,8 +33,8 @@ public:
         m_scissor.SetProperty(scissor);
     }
 
-    void SetVertexStream(uint32_t streamSource, VulkanRHLBuffer* vertexBuffer) {
-        m_vertexStream.SetVertexStream(streamSource, vertexBuffer);
+    void SetVertexStream(uint32_t streamSource, VulkanRHLBuffer* vertexBuffer, vk::DeviceSize bufferOffset) {
+        m_vertexStream.SetVertexStream(streamSource, vertexBuffer, bufferOffset);
     }
 
     void SetUniformBuffer(VulkanRHLShaderStage shaderStage, VulkanRHLUniformBuffer* rhlUniformBuffer, uint32_t bindingIndex) {
