@@ -422,9 +422,14 @@ void VulkanDevice::QueryFormatInfo(VulkanRHLFormat rhlFormat) {
             if (vulkanFormatInfo[featureProvider].m_supported)
                 continue;
 
+            const VulkanRHLStaticFormatInfo& staticFormatInfo = VulkanRHL::g_rhlStaticFormatInfo[rhlFormat];
             vulkanFormatInfo[featureProvider].m_staticInfo = &VulkanRHL::g_rhlStaticFormatInfo[rhlFormat];
             vulkanFormatInfo[featureProvider].m_nativeFormat = vulkanFormat;
-            vulkanFormatInfo[featureProvider].m_blockSize = vulkanFormat == vk::Format::eUndefined ? 0 : vk::blockSize(vulkanFormat);
+            uint8_t vulkanBlockSize = vk::blockSize(vulkanFormat);
+            if (staticFormatInfo.m_blockSize != 0u)
+                assert(staticFormatInfo.m_blockSize == vulkanBlockSize);
+
+            vulkanFormatInfo[featureProvider].m_blockSize = vulkanFormat == vk::Format::eUndefined ? 0 : vulkanBlockSize;
 
             if (HAS_ALL_FLAGS(vulkanFormatInfo[featureProvider].m_features, VulkanRHL::g_rhlStaticFormatInfo[rhlFormat].m_requiredFeatures))
                 vulkanFormatInfo[featureProvider].m_supported = true;

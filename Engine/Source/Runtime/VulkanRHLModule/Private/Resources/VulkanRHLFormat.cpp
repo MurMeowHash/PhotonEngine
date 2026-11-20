@@ -3,13 +3,13 @@
 
 namespace VulkanRHL {
     std::array<VulkanRHLStaticFormatInfo, VulkanRHLFormat::F_Count> g_rhlStaticFormatInfo = {
-        VulkanRHLStaticFormatInfo(0, VulkanRHLNumericType::Undefined), // FE_None
-        VulkanRHLStaticFormatInfo(4, VulkanRHLNumericType::Float), // FE_B8G8R8A8_Srgb
-        VulkanRHLStaticFormatInfo(2, VulkanRHLNumericType::Float), // FE_R32G32_Float
-        VulkanRHLStaticFormatInfo(3, VulkanRHLNumericType::Float), // FE_R32G32B32_Float
-        VulkanRHLStaticFormatInfo(4, VulkanRHLNumericType::Float), // FE_R8G8B8A8_Srgb
-        VulkanRHLStaticFormatInfo(4, VulkanRHLNumericType::Float), // FE_R8G8B8A8_UNorm
-        VulkanRHLStaticFormatInfo(1, VulkanRHLNumericType::Float, VulkanRHLFormatFeatures::DepthStencilTarget), // FI_DepthOnly
+        VulkanRHLStaticFormatInfo(0, VulkanRHLNumericType::Undefined, 0u), // FE_None
+        VulkanRHLStaticFormatInfo(4, VulkanRHLNumericType::Float, 4u), // FE_B8G8R8A8_Srgb
+        VulkanRHLStaticFormatInfo(2, VulkanRHLNumericType::Float, 8u), // FE_R32G32_Float
+        VulkanRHLStaticFormatInfo(3, VulkanRHLNumericType::Float, 12u), // FE_R32G32B32_Float
+        VulkanRHLStaticFormatInfo(4, VulkanRHLNumericType::Float, 4u), // FE_R8G8B8A8_Srgb
+        VulkanRHLStaticFormatInfo(4, VulkanRHLNumericType::Float, 4u), // FE_R8G8B8A8_UNorm
+        VulkanRHLStaticFormatInfo(1, VulkanRHLNumericType::Float, 0u, VulkanRHLFormatFeatures::DepthStencilTarget), // FI_DepthOnly
     };
 }
 

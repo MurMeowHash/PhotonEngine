@@ -85,6 +85,10 @@ VulkanRHLVertexLayout* VulkanDynamicRHL::PoolRHLVertexLayout(const VulkanRHLVert
     return m_vertexLayoutCache->Pool(desc);
 }
 
+const VulkanRHLFormatInfo& VulkanDynamicRHL::QueryTextureFormatInfo(VulkanRHLFormat rhlFormat, VulkanRHLTextureUsage rhlUsage) const {
+    return m_vulkanDevice->QueryTextureFormatInfo(rhlFormat, rhlUsage);
+}
+
 Photon::Result VulkanDynamicRHL::Create([[maybe_unused]] const VulkanDynamicRHLCreateInfo &createInfo) {
     Photon::Result createResult = CreateVulkanInstance();
     if (createResult != Photon::Result::Success)

@@ -10,12 +10,16 @@ target_sources(RenderCoreModule
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/Proxy/RenderCommon.h
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/RenderCoreModule.h
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/RenderCoreCommon.h
+            ${CMAKE_CURRENT_SOURCE_DIR}/Public/Proxy/RenderView.h
+            ${CMAKE_CURRENT_SOURCE_DIR}/Public/Proxy/RenderTexture.h
         PRIVATE
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/Proxy/RenderScene.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/Proxy/RenderObject.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/Proxy/RenderMesh.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/Proxy/RenderMaterial.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/RenderCoreModule.cpp
+            ${CMAKE_CURRENT_SOURCE_DIR}/Private/Proxy/RenderView.cpp
+            ${CMAKE_CURRENT_SOURCE_DIR}/Private/Proxy/RenderTexture.cpp
 )
 
 target_include_directories(RenderCoreModule

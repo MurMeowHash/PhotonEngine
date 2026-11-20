@@ -116,7 +116,7 @@ private:
     uint32_t m_vertexCount = UINT32_MAX;
 };
 
-struct RenderMeshBuildDataCreateInfo {
+struct RenderMeshBakeDataCreateInfo {
     const RenderMeshDescription* m_meshDescription;
 };
 
@@ -132,9 +132,9 @@ struct RenderMeshIndexData {
     uint32_t m_elementSize;
 };
 
-class RenderMeshBuildData {
+class RenderMeshBakeData {
 public:
-    explicit RenderMeshBuildData(const RenderMeshBuildDataCreateInfo& createInfo);
+    explicit RenderMeshBakeData(const RenderMeshBakeDataCreateInfo& createInfo);
     [[nodiscard]] const std::vector<RenderMeshStreamData>& GetMeshStreams() const;
     [[nodiscard]] const RenderMeshIndexData& GetMeshIndices() const;
 
@@ -144,7 +144,7 @@ private:
 };
 
 struct RenderMeshCreateInfo {
-    const RenderMeshBuildData* m_meshBuildData;
+    const RenderMeshBakeData* m_meshBakeData;
 };
 
 class VulkanRHLVertexLayoutDescriptor;

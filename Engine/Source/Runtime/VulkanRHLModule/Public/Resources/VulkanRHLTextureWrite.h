@@ -46,52 +46,48 @@ struct VulkanRHLTexturePendingWrite {
     }
 };
 
-template<typename TTexel>
 struct VulkanRHLTextureWriteAccessRowView {
-    TTexel* m_writeDest;
+    std::byte* m_writeDest;
     uint64_t m_blockStride;
 
-    TTexel* operator[](uint64_t x) {
+    std::byte* operator[](uint64_t x) const {
         return m_writeDest + x * m_blockStride;
     }
 };
 
-template<typename TTexel>
 struct VulkanRHLTextureWriteAccessSliceView {
-    TTexel* m_writeDest;
+    std::byte* m_writeDest;
     uint64_t m_blockStride;
     uint64_t m_rowStride;
 
-    VulkanRHLTextureWriteAccessRowView<TTexel> operator[](uint64_t y) {
-        return VulkanRHLTextureWriteAccessRowView<TTexel>(m_writeDest + y * m_rowStride, m_blockStride);
+    VulkanRHLTextureWriteAccessRowView operator[](uint64_t y) const {
+        return VulkanRHLTextureWriteAccessRowView(m_writeDest + y * m_rowStride, m_blockStride);
     }
 };
 
-template<typename TTexel>
 struct VulkanRHLTextureWriteAccessMipView {
-    TTexel* m_writeDest;
+    std::byte* m_writeDest;
     uint64_t m_blockStride;
     uint64_t m_rowStride;
     uint64_t m_sliceStride;
 
-    VulkanRHLTextureWriteAccessSliceView<TTexel> operator[](uint64_t z) {
-        return VulkanRHLTextureWriteAccessSliceView<TTexel>(m_writeDest + z * m_sliceStride, m_blockStride, m_rowStride);
+    VulkanRHLTextureWriteAccessSliceView operator[](uint64_t z) const {
+        return VulkanRHLTextureWriteAccessSliceView(m_writeDest + z * m_sliceStride, m_blockStride, m_rowStride);
     }
 };
 
-template<typename TTexel>
 struct VulkanRHLTextureWriteAccessView {
-    TTexel* m_writeDest;
+    std::byte* m_writeDest;
     uint64_t m_blockStride;
     uint64_t m_rowStride;
     uint32_t m_sliceStride;
     uint64_t m_layerStride;
 
     explicit VulkanRHLTextureWriteAccessView(const VulkanRHLTextureWriteRange& writeRange)
-    : m_writeDest(static_cast<TTexel*>(writeRange.m_writeDest)), m_blockStride(writeRange.m_blockStride),
+    : m_writeDest(static_cast<std::byte*>(writeRange.m_writeDest)), m_blockStride(writeRange.m_blockStride),
     m_rowStride(writeRange.m_rowStride), m_sliceStride(writeRange.m_sliceStride), m_layerStride(writeRange.m_layerStride) { }
 
-    VulkanRHLTextureWriteAccessMipView<TTexel> operator[](uint64_t layer) {
-        return VulkanRHLTextureWriteAccessMipView<TTexel>{m_writeDest + layer * m_layerStride, m_blockStride, m_rowStride, m_sliceStride};
+    VulkanRHLTextureWriteAccessMipView operator[](uint64_t layer) const {
+        return VulkanRHLTextureWriteAccessMipView{m_writeDest + layer * m_layerStride, m_blockStride, m_rowStride, m_sliceStride};
     }
 };

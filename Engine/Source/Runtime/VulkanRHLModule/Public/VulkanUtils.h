@@ -89,18 +89,6 @@ namespace VulkanRHL {
         return g_rhlStaticFormatInfo[format].m_channelsCount >= g_rhlStaticShaderFormatInfo[shaderFormat].m_channelsCount
             && g_rhlStaticFormatInfo[format].m_channelsType == g_rhlStaticShaderFormatInfo[shaderFormat].m_channelsType;
     }
-
-    [[nodiscard]] inline uint32_t GetMipDimensionSize(uint32_t originalDimSize, uint32_t mip) {
-        return std::max(1u, originalDimSize >> mip);
-    }
-
-    [[nodiscard]] inline uint64_t CalcTextureMipSize(const glm::u32vec3& textureExtent, uint32_t mip, const VulkanRHLFormatInfo& formatInfo) {
-        const uint64_t mipWidth = GetMipDimensionSize(textureExtent.x, mip);
-        const uint64_t mipHeight = GetMipDimensionSize(textureExtent.y, mip);
-        const uint64_t mipDepth = GetMipDimensionSize(textureExtent.z, mip);
-
-        return mipWidth * mipHeight * mipDepth * formatInfo.m_blockSize;
-    }
 }
 
 namespace Vulkan {

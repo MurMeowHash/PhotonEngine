@@ -55,7 +55,7 @@ struct VulkanRHLUniformBufferLayout {
     }
 };
 
-enum class VulkanRHLTextureType {
+enum class VulkanRHLTextureType : uint32_t {
     None = 0,
     T_2D = 1,
     T_Cube = 2,
@@ -95,13 +95,13 @@ struct VulkanTransitionScope {
     m_imageLayout(translateData.m_imageLayout) { }
 };
 
-enum class VulkanRHLSampleFilter {
+enum class VulkanRHLSampleFilter : uint32_t {
     Point = 0,
     Bilinear = 1,
     Trilinear = 2,
 };
 
-enum class VulkanRHLSampleAddressMode {
+enum class VulkanRHLSampleAddressMode : uint32_t {
     Repeat = 0,
     ClampToEdge = 1,
 };

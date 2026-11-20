@@ -105,7 +105,7 @@ uint32_t RenderMeshDescription::GetMeshIndexElementSize() const {
      return m_meshIndexElementSize;
 }
 
-RenderMeshBuildData::RenderMeshBuildData(const RenderMeshBuildDataCreateInfo &createInfo) {
+RenderMeshBakeData::RenderMeshBakeData(const RenderMeshBakeDataCreateInfo &createInfo) {
      assert(createInfo.m_meshDescription->GetVertexCount() != UINT32_MAX);
      assert(!createInfo.m_meshDescription->GetMeshIndices().empty());
 
@@ -170,11 +170,11 @@ RenderMeshBuildData::RenderMeshBuildData(const RenderMeshBuildDataCreateInfo &cr
      m_meshIndices.m_elementSize = createInfo.m_meshDescription->GetMeshIndexElementSize();
 }
 
-const std::vector<RenderMeshStreamData> & RenderMeshBuildData::GetMeshStreams() const {
+const std::vector<RenderMeshStreamData> & RenderMeshBakeData::GetMeshStreams() const {
      return m_meshStreams;
 }
 
-const RenderMeshIndexData& RenderMeshBuildData::GetMeshIndices() const {
+const RenderMeshIndexData& RenderMeshBakeData::GetMeshIndices() const {
      return m_meshIndices;
 }
 
@@ -198,8 +198,8 @@ RenderMesh* RenderMesh::Create(const RenderMeshCreateInfo &createInfo, InOutCrea
      vertexBuffers.reserve(RenderMeshChannelType::RMC_Count);
 
      uint32_t streamSource{};
-     for (uint32_t i = 0u; i < createInfo.m_meshBuildData->GetMeshStreams().size(); i++) {
-          const RenderMeshStreamData& meshStream = createInfo.m_meshBuildData->GetMeshStreams()[i];
+     for (uint32_t i = 0u; i < createInfo.m_meshBakeData->GetMeshStreams().size(); i++) {
+          const RenderMeshStreamData& meshStream = createInfo.m_meshBakeData->GetMeshStreams()[i];
           if (meshStream.m_hasChannelsData) {
                RHLBufferCreateInfo vertexBufferCreateInfo{meshStream.m_channelsAccumulatedData.size(),meshStream.m_channelsAccumulatedElementSize,
                     VulkanRHLBufferUpdateFrequency::Static, VulkanRHLBufferUsage::VertexBuffer};
@@ -242,7 +242,7 @@ RenderMesh* RenderMesh::Create(const RenderMeshCreateInfo &createInfo, InOutCrea
           }
      }
 
-     const RenderMeshIndexData& meshIndices = createInfo.m_meshBuildData->GetMeshIndices();
+     const RenderMeshIndexData& meshIndices = createInfo.m_meshBakeData->GetMeshIndices();
      RHLBufferCreateInfo indexBufferCreateInfo{meshIndices.m_data.size(),meshIndices.m_elementSize,
           VulkanRHLBufferUpdateFrequency::Static, VulkanRHLBufferUsage::IndexBuffer};
      InOutCreateParams<Photon::Result> indexBufferInOut{};

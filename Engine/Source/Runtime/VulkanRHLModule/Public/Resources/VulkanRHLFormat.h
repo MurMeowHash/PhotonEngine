@@ -36,6 +36,7 @@ enum class VulkanRHLFormatFeatures : uint32_t {
 struct VulkanRHLStaticFormatInfo {
     uint8_t m_channelsCount;
     VulkanRHLNumericType m_channelsType;
+    uint32_t m_blockSize;
     VulkanRHLFormatFeatures m_requiredFeatures;
 };
 

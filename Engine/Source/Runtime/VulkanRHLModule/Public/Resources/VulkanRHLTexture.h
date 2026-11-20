@@ -17,6 +17,21 @@ class VulkanDevice;
 class VulkanRHLCommandWorkContext;
 class VulkanCommandBuffer;
 
+namespace VulkanRHL {
+    [[nodiscard]] inline uint32_t GetMipDimensionSize(uint32_t originalDimSize, uint32_t mip) {
+        return std::max(1u, originalDimSize >> mip);
+    }
+
+    [[nodiscard]] inline uint64_t CalcTextureMipSize(const glm::u32vec3& textureExtent, uint32_t mip, uint32_t blockSize) {
+        assert(blockSize != 0u);
+        const uint64_t mipWidth = GetMipDimensionSize(textureExtent.x, mip);
+        const uint64_t mipHeight = GetMipDimensionSize(textureExtent.y, mip);
+        const uint64_t mipDepth = GetMipDimensionSize(textureExtent.z, mip);
+
+        return mipWidth * mipHeight * mipDepth * blockSize;
+    }
+}
+
 struct VulkanExternalImageCreateInfo {
     VulkanDevice* m_vulkanDevice;
     vk::Image m_imageHandle;
