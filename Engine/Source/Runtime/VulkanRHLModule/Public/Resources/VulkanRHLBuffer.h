@@ -90,18 +90,28 @@ struct VulkanRHLUniformBufferCreateInfo {
     RHLUniformBufferCreateInfo m_rhlInfo;
 };
 
+struct VulkanRHLResourceWritePointer {
+    VulkanRHLResource* m_resource;
+    uint32_t m_resourceMemberIndex;
+};
+
 class VulkanRHLUniformResourceTableWrite {
 public:
     VulkanRHLUniformResourceTableWrite() = default;
     explicit VulkanRHLUniformResourceTableWrite(const VulkanRHLUniformBufferLayout* bufferLayout)
-    : m_bufferLayout(bufferLayout), m_resources(bufferLayout->m_resources.size(), nullptr) { }
+    : m_bufferLayout(bufferLayout), m_resources(bufferLayout->m_resourceIndices.size(), nullptr) { }
 
-    void WriteTexture(std::string_view memberName, VulkanRHLTexture* rhlTexture) {
-        WriteResource(memberName, rhlTexture, VulkanRHLUniformBufferMemberType::Texture);
+    template<LayoutableUniformStruct TUniformStruct>
+    static VulkanRHLUniformResourceTableWrite Create() {
+        return VulkanRHLUniformResourceTableWrite(TUniformStruct::GetBufferLayout());
     }
 
-    void WriteSampler(std::string_view memberName, VulkanRHLSampler* rhlSampler) {
-        WriteResource(memberName, rhlSampler, VulkanRHLUniformBufferMemberType::Sampler);
+    void WriteTexture(uint32_t memberIndex, VulkanRHLTexture* rhlTexture) {
+        WriteResource(memberIndex, rhlTexture, VulkanRHLUniformBufferMemberType::Texture);
+    }
+
+    void WriteSampler(uint32_t memberIndex, VulkanRHLSampler* rhlSampler) {
+        WriteResource(memberIndex, rhlSampler, VulkanRHLUniformBufferMemberType::Sampler);
     }
 
     [[nodiscard]] const VulkanRHLUniformBufferLayout* GetBufferLayout() const {
@@ -114,26 +124,11 @@ public:
 
 private:
     const VulkanRHLUniformBufferLayout* m_bufferLayout;
-    std::vector<VulkanRHLResource*> m_resources;
+    std::vector<VulkanRHLResource*> m_resources{};
 
-    void WriteResource(std::string_view memberName, VulkanRHLResource* rhlResource, VulkanRHLUniformBufferMemberType resourceType) {
-        uint32_t resourceIndex{};
-        const bool isMemberFound = m_bufferLayout->TryFindResourceMemberIndex(memberName, resourceIndex);
-        assert(isMemberFound);
-        assert(m_bufferLayout->m_resources[resourceIndex].m_type == resourceType);
-        m_resources[resourceIndex] = rhlResource;
-    }
-};
-
-template<LayoutableUniformStruct TUniformStruct>
-class VulkanRHLUniformResourceTableTypedWrite : public VulkanRHLUniformResourceTableWrite {
-public:
-    VulkanRHLUniformResourceTableTypedWrite()
-    : VulkanRHLUniformResourceTableWrite(TUniformStruct::GetBufferLayout()) { }
-
-    VulkanRHLUniformResourceTableTypedWrite(const VulkanRHLUniformResourceTableWrite& other)
-    : VulkanRHLUniformResourceTableWrite(other) {
-        assert(other.GetBufferLayout() == TUniformStruct::GetBufferLayout());
+    void WriteResource(uint32_t memberIndex, VulkanRHLResource* rhlResource, VulkanRHLUniformBufferMemberType resourceType) {
+        assert(m_bufferLayout->GetResourceMember(memberIndex).m_type == resourceType);
+        m_resources[m_bufferLayout->GetResourceIndexListIndex(memberIndex)] = rhlResource;
     }
 };
 
@@ -146,11 +141,11 @@ public:
     void Write(VulkanRHLCommandWorkContext* workContext, const void* data,
         const VulkanRHLUniformResourceTableWrite& resourceTableWrite);
     [[nodiscard]] VulkanBufferSlice GetBackingHandle() const;
-    [[nodiscard]] const VulkanRHLUniformBufferLayout* GetBufferLayout() const;
+    [[nodiscard]] const VulkanRHLUniformBufferLayout* GetLayout() const;
 
-    [[nodiscard]] VulkanRHLResource* GetResourceFromTable(uint32_t subUniformIndex) const {
-        assert(subUniformIndex < m_resourceTable.size());
-        return m_resourceTable[subUniformIndex];
+    [[nodiscard]] VulkanRHLResource* GetResourceFromTable(uint32_t resourceIndexListIndex) const {
+        assert(resourceIndexListIndex < m_resourceTable.size());
+        return m_resourceTable[resourceIndexListIndex];
     }
 
 private:

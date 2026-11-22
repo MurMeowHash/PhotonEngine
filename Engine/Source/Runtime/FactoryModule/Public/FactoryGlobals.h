@@ -3,6 +3,8 @@
 #include <type_traits>
 #include <new>
 
+#define MOCK_CREATE_INFO [[maybe_unused]]
+
 template<typename TResult> requires std::is_enum_v<TResult>
 struct InOutCreateParams {
     TResult m_result;

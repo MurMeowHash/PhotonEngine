@@ -73,7 +73,7 @@ VulkanTemporaryDescriptorSetAllocator* VulkanRHLCommandWorkContext::GetDescripto
 }
 
 void VulkanRHLCommandWorkContext::SetGlobalUniformBuffer(VulkanRHLUniformBuffer *rhlUniformBuffer) {
-    uint32_t globalSlot = rhlUniformBuffer->GetBufferLayout()->m_globalSlot;
+    uint32_t globalSlot = rhlUniformBuffer->GetLayout()->m_globalSlot;
     assert(globalSlot != UINT32_MAX && globalSlot < m_globalUniformBuffers.size());
     m_globalUniformBuffers[globalSlot] = rhlUniformBuffer;
 }

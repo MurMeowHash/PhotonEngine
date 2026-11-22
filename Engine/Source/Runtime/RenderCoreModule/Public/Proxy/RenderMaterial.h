@@ -6,6 +6,7 @@
 #include "Resources/VulkanRHLBuffer.h"
 #include <vector>
 #include "RenderCommon.h"
+#include "RenderShaderResource.h"
 
 class VulkanRHLVertexShader;
 class VulkanRHLFragmentShader;
@@ -13,66 +14,22 @@ class VulkanRHLUniformBuffer;
 class VulkanDynamicRHL;
 struct VulkanRHLUniformBufferLayout;
 class VulkanRHLCommandBuffer;
+class RenderMaterial;
 
-struct RenderMaterialBasePassShaders {
-    VulkanRHLVertexShader* m_vertexShader;
-    VulkanRHLFragmentShader* m_fragmentShader;
+enum class RenderMaterialResourceParameterType : uint32_t {
+    None = 0u,
+    Texture = 1u,
 };
 
-template<LayoutableUniformStruct TUniformStruct>
-struct RenderMaterialParameters {
-    const TUniformStruct* m_constants;
-    VulkanRHLUniformResourceTableTypedWrite<TUniformStruct> m_resourceTable;
-};
+namespace RenderCore {
+    template<std::derived_from<RenderShaderResource> TResource>
+    [[nodiscard]] RenderMaterialResourceParameterType ResolveResourceParameterType() {
+        if constexpr (std::is_convertible_v<TResource, RenderTexture*>)
+            return RenderMaterialResourceParameterType::Texture;
 
-template<LayoutableUniformStruct TUniformStruct>
-struct RenderMaterialCreateInfo {
-    RenderMaterialBasePassShaders m_basePassShaders;
-    const RenderMaterialParameters<TUniformStruct>* m_parameters;
-};
-
-class RenderMaterial final : public RenderResource {
-public:
-    ~RenderMaterial() override;
-
-    template<LayoutableUniformStruct TUniformStruct>
-    static RenderMaterial* Create(const RenderMaterialCreateInfo<TUniformStruct>& createInfo,
-        InOutCreateParams<Photon::Result>* inOutCreateParams = nullptr) {
-        RenderMaterial* instance = CreateInternal(createInfo.m_basePassShaders, TUniformStruct::GetBufferLayout(), inOutCreateParams);
-        instance->SetParameters(*createInfo.m_parameters);
-        return instance;
+        return RenderMaterialResourceParameterType::None;
     }
-
-    template<LayoutableUniformStruct TUniformStruct>
-    void SetParameters(const RenderMaterialParameters<TUniformStruct>& parameters) {
-        assert(TUniformStruct::GetBufferLayout() == m_materialLayout);
-        SetParametersInternal(parameters.m_constants, parameters.m_resourceTable);
-    }
-
-    template<LayoutableUniformStruct TUniformStruct>
-    RenderMaterialParameters<TUniformStruct> GetParameters() const {
-        assert(TUniformStruct::GetBufferLayout() == m_materialLayout);
-        return RenderMaterialParameters<TUniformStruct>(reinterpret_cast<const TUniformStruct*>(m_constants),
-            VulkanRHLUniformResourceTableTypedWrite<TUniformStruct>(m_resourceTable));
-    }
-
-    void Commit(VulkanRHLCommandBuffer* rhlCommandBuffer) override;
-
-private:
-    RenderMaterialBasePassShaders m_basePassShaders{};
-
-    const VulkanRHLUniformBufferLayout* m_materialLayout = nullptr;
-    VulkanRHLUniformBuffer* m_materialUniformBuffer = nullptr;
-
-    std::byte* m_constants = nullptr;
-    size_t m_constantsSize{};
-    VulkanRHLUniformResourceTableWrite m_resourceTable{};
-
-    static RenderMaterial* CreateInternal(const RenderMaterialBasePassShaders& basePassShaders,
-        const VulkanRHLUniformBufferLayout* materialLayout, InOutCreateParams<Photon::Result>* inOutCreateParams);
-
-    void SetParametersInternal(const void* constants, const VulkanRHLUniformResourceTableWrite& resources);
-};
+}
 
 class RenderMaterialFlusher {
 public:
@@ -86,4 +43,81 @@ public:
     void Commit(VulkanRHLCommandBuffer* rhlCommandBuffer);
 private:
     std::vector<RenderMaterial*> m_dirtyMaterials;
+};
+
+struct RenderMaterialBasePassShaders {
+    VulkanRHLVertexShader* m_vertexShader;
+    VulkanRHLFragmentShader* m_fragmentShader;
+};
+
+struct RenderMaterialCreateInfo {
+    RenderMaterialBasePassShaders m_basePassShaders;
+    const VulkanRHLUniformBufferLayout* m_materialLayout;
+};
+
+struct RenderMaterialResourceParameter {
+    RenderShaderResource* m_shaderResource;
+    RenderMaterialResourceParameterType m_resourceType;
+
+    static RenderMaterialResourceParameter Invalid() {
+        return RenderMaterialResourceParameter(nullptr, RenderMaterialResourceParameterType::None);
+    }
+
+    [[nodiscard]] bool IsValid() const {
+        return m_resourceType != RenderMaterialResourceParameterType::None;
+    }
+};
+
+class RenderMaterial final : public RenderResource {
+public:
+    ~RenderMaterial() override;
+
+    [[nodiscard]] static RenderMaterial* Create(const RenderMaterialCreateInfo& createInfo, InOutCreateParams<Photon::Result>* inOutCreateParams);
+
+    [[nodiscard]] const VulkanRHLUniformBufferLayout* GetLayout() const {
+        return m_materialLayout;
+    }
+
+    template<typename T>
+    void SetParameter(uint32_t parameterIndex, T value) {
+        assert(parameterIndex < m_materialLayout->m_members.size());
+
+        if constexpr (std::is_convertible_v<T, RenderShaderResource*>) {
+            m_resources[m_materialLayout->GetResourceIndexListIndex(parameterIndex)] =
+                RenderMaterialResourceParameter(value, RenderCore::ResolveResourceParameterType<T>());
+        }
+        else {
+            const VulkanRHLUniformBufferMember& member = m_materialLayout->m_members[parameterIndex];
+            assert(member.m_type == VulkanRHL::DeduceUniformMemberType<T>());
+            std::memcpy(m_constants.data() + member.m_offset, &value, sizeof(T));
+        }
+
+        RenderMaterialFlusher::Get().MarkMaterialDirty(this);
+    }
+
+    template<typename T>
+    T GetParameter(uint32_t parameterIndex) const {
+        assert(parameterIndex < m_materialLayout->m_members.size());
+
+        if constexpr (std::is_convertible_v<T, RenderShaderResource*>) {
+            return static_cast<T>(m_resources[m_materialLayout->GetResourceIndexListIndex(parameterIndex)].m_shaderResource);
+        }
+
+        const VulkanRHLUniformBufferMember& member = m_materialLayout->m_members[parameterIndex];
+        assert(member.m_type == VulkanRHL::DeduceUniformMemberType<T>());
+        T constant;
+        std::memcpy(&constant, m_constants.data() + member.m_offset, sizeof(T));
+        return constant;
+    }
+
+    void Commit(VulkanRHLCommandBuffer* rhlCommandBuffer) override;
+
+private:
+    RenderMaterialBasePassShaders m_basePassShaders{};
+
+    const VulkanRHLUniformBufferLayout* m_materialLayout = nullptr;
+    VulkanRHLUniformBuffer* m_materialUniformBuffer = nullptr;
+
+    std::vector<std::byte> m_constants{};
+    std::vector<RenderMaterialResourceParameter> m_resources{};
 };

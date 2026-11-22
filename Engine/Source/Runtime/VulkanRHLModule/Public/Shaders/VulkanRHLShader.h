@@ -79,7 +79,7 @@ struct VulkanReflectionResult {
 
 struct VulkanRHLShaderBinding {
     uint32_t m_bindingIndex;
-    uint32_t m_subUniformIndex;
+    uint32_t m_resourceIndexListIndex;
     VulkanRHLShaderBindingType m_bindingType;
 };
 

@@ -3,48 +3,6 @@
 #include "VulkanRHLCommandBuffer.h"
 #include "RenderCoreCommon.h"
 
-RenderMaterial::~RenderMaterial() {
-    RenderMaterialFlusher::Get().UnmarkMaterialDirty(this);
-    delete m_materialUniformBuffer;
-    if (m_constantsSize != 0)
-        std::free(m_constants);
-}
-
-void RenderMaterial::Commit(VulkanRHLCommandBuffer *rhlCommandBuffer) {
-    RenderResource::Commit(rhlCommandBuffer);
-    rhlCommandBuffer->WriteUniformBuffer(m_materialUniformBuffer, m_constants, m_resourceTable);
-}
-
-RenderMaterial* RenderMaterial::CreateInternal(const RenderMaterialBasePassShaders& basePassShaders,
-    const VulkanRHLUniformBufferLayout *bufferLayout, InOutCreateParams<Photon::Result> *inOutCreateParams) {
-    RHLUniformBufferExplicitCreateInfo bufferCreateInfo{VulkanRHLBufferUpdateFrequency::Dynamic, bufferLayout};
-    InOutCreateParams<Photon::Result> bufferInOut{};
-    VulkanRHLUniformBuffer* materialUniformBuffer = GET_DYNAMIC_RHL()->CreateRHLUniformBuffer(bufferCreateInfo, &bufferInOut);
-    if (bufferInOut.m_result != Photon::Result::Success) {
-        Photon::PushResult(bufferInOut.m_result, inOutCreateParams);
-        return nullptr;
-    }
-
-    RenderMaterial* instance = Photon::AllocateObject<RenderMaterial>(inOutCreateParams);
-    instance->m_basePassShaders = basePassShaders;
-    instance->m_materialLayout = bufferLayout;
-    instance->m_materialUniformBuffer = materialUniformBuffer;
-    const size_t constantsSize = bufferLayout->m_constantBufferSize * sizeof(std::byte);
-    if (constantsSize != 0)
-        instance->m_constants = static_cast<std::byte*>(std::malloc(constantsSize));
-    instance->m_constantsSize = constantsSize;
-    Photon::PushResult(Photon::Result::Success, inOutCreateParams);
-    return instance;
-}
-
-void RenderMaterial::SetParametersInternal(const void* constants, const VulkanRHLUniformResourceTableWrite& resources) {
-    if (constants != nullptr)
-        memcpy(m_constants, constants, m_constantsSize);
-
-    m_resourceTable = resources;
-    RenderMaterialFlusher::Get().MarkMaterialDirty(this);
-}
-
 void RenderMaterialFlusher::MarkMaterialDirty(RenderMaterial *material) {
     if (material->IsDirty())
         return;
@@ -68,4 +26,54 @@ void RenderMaterialFlusher::Commit(VulkanRHLCommandBuffer *rhlCommandBuffer) {
         dirtyMaterial->Commit(rhlCommandBuffer);
 
     m_dirtyMaterials.clear();
+}
+
+RenderMaterial::~RenderMaterial() {
+    RenderMaterialFlusher::Get().UnmarkMaterialDirty(this);
+    delete m_materialUniformBuffer;
+}
+
+RenderMaterial* RenderMaterial::Create(const RenderMaterialCreateInfo& createInfo, InOutCreateParams<Photon::Result>* inOutCreateParams) {
+    RHLUniformBufferExplicitCreateInfo bufferCreateInfo{VulkanRHLBufferUpdateFrequency::Dynamic, createInfo.m_materialLayout};
+    InOutCreateParams<Photon::Result> bufferInOut{};
+    VulkanRHLUniformBuffer* materialUniformBuffer = GET_DYNAMIC_RHL()->CreateRHLUniformBuffer(bufferCreateInfo, &bufferInOut);
+    if (bufferInOut.m_result != Photon::Result::Success) {
+        Photon::PushResult(bufferInOut.m_result, inOutCreateParams);
+        return nullptr;
+    }
+
+    RenderMaterial* instance = Photon::AllocateObject<RenderMaterial>(inOutCreateParams);
+    instance->m_basePassShaders = createInfo.m_basePassShaders;
+    instance->m_materialLayout = createInfo.m_materialLayout;
+    instance->m_materialUniformBuffer = materialUniformBuffer;
+    instance->m_constants.resize(createInfo.m_materialLayout->m_constantBufferSize);
+    instance->m_resources.resize(createInfo.m_materialLayout->m_resourceIndices.size(), RenderMaterialResourceParameter::Invalid());
+    Photon::PushResult(Photon::Result::Success, inOutCreateParams);
+    return instance;
+}
+
+void RenderMaterial::Commit(VulkanRHLCommandBuffer *rhlCommandBuffer) {
+    RenderResource::Commit(rhlCommandBuffer);
+
+    VulkanRHLUniformResourceTableWrite resourceWrite{};
+    for (uint32_t i = 0u; i < m_resources.size(); i++) {
+        if (!m_resources[i].IsValid())
+            continue;
+
+        const uint32_t memberIndex = m_materialLayout->m_resourceIndices[i];
+        switch (m_resources[i].m_resourceType) {
+            case RenderMaterialResourceParameterType::Texture:
+                {
+                    RenderTexture* renderTexture = static_cast<RenderTexture*>(m_resources[i].m_shaderResource);
+                    resourceWrite.WriteTexture(memberIndex, renderTexture->GetRHLTexture());
+                    resourceWrite.WriteSampler(memberIndex + 1, renderTexture->GetRHLSampler());
+                }
+                break;
+            default:
+                throw std::runtime_error("");
+
+        }
+    }
+
+    rhlCommandBuffer->WriteUniformBuffer(m_materialUniformBuffer, m_constants.data(), resourceWrite);
 }

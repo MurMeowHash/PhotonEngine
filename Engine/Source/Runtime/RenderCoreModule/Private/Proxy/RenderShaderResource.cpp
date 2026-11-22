@@ -1,4 +1,4 @@
-#include "../../Public/Proxy/RenderTexture.h"
+#include "../../Public/Proxy/RenderShaderResource.h"
 #include "RenderCoreCommon.h"
 #include "Resources/VulkanRHLTexture.h"
 #include "CoreUtils.h"

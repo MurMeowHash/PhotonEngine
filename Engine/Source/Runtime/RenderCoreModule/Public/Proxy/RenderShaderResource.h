@@ -10,6 +10,7 @@
 
 class VulkanRHLTexture;
 class VulkanRHLSampler;
+class VulkanRHLUniformResourceTableWrite;
 
 enum class RenderTextureShape : uint32_t {
     T_2D = static_cast<uint32_t>(VulkanRHLTextureType::T_2D),
@@ -67,6 +68,7 @@ struct RenderTextureDescription {
     RenderTextureShape m_shape;
     RenderTextureSourceFormat m_sourceFormat;
     glm::u32vec2 m_extent;
+    uint32_t m_depth;
     uint32_t m_mipsCount;
     uint32_t m_layersCount;
     bool m_useSrgb;
@@ -120,9 +122,15 @@ struct RenderTextureSampleDescription {
     RenderTextureSampleAddressMode m_addressV;
     RenderTextureSampleAddressMode m_addressW;
 };
-class RenderTexture {
+
+class RenderShaderResource {
 public:
-    virtual ~RenderTexture();
+    virtual ~RenderShaderResource() = default;
+};
+
+class RenderTexture : public RenderShaderResource {
+public:
+    ~RenderTexture() override;
 
     [[nodiscard]] VulkanRHLTexture* GetRHLTexture() const {
         return m_rhlTexture;

@@ -4,8 +4,12 @@
 #include <vulkan/vulkan.hpp>
 #include "VulkanRHLFormat.h"
 #include "CoreUtils.h"
+#include <glm/glm.hpp>
 
 #define VULKAN_RHL_MAX_GLOBAL_UNIFORM_BINDINGS 255
+
+class VulkanRHLTexture;
+class VulkanRHLSampler;
 
 enum class VulkanRHLBufferUpdateFrequency {
     None = 0,
@@ -25,29 +29,76 @@ enum class VulkanRHLBufferUsage : uint32_t {
 
 enum class VulkanRHLUniformBufferMemberType : uint32_t {
     None = 0,
-    Texture = 1u,
-    Sampler = 2u,
+    Float = 1u,
+    Float3 = 2u,
+    Float4x4 = 3u,
+    Texture = 4u,
+    Sampler = 5u,
 };
 
-struct VulkanRHLUniformBufferResource {
+struct VulkanRHLUniformBufferMember {
     std::string_view m_name;
     VulkanRHLUniformBufferMemberType m_type;
+    uint32_t m_offset;
+    uint32_t m_resourceIndexListIndex;
 };
+
+namespace VulkanRHL {
+    template<typename T>
+    [[nodiscard]] constexpr VulkanRHLUniformBufferMemberType DeduceUniformMemberType() {
+        if constexpr (std::is_same_v<T, float>)
+            return VulkanRHLUniformBufferMemberType::Float;
+        else if constexpr (std::is_same_v<T, glm::vec3>)
+            return VulkanRHLUniformBufferMemberType::Float3;
+        else if constexpr (std::is_same_v<T, glm::mat4>)
+            return VulkanRHLUniformBufferMemberType::Float4x4;
+        else if constexpr (std::is_same_v<T, VulkanRHLTexture*>)
+            return VulkanRHLUniformBufferMemberType::Texture;
+        else if constexpr (std::is_same_v<T, VulkanRHLSampler*>)
+            return VulkanRHLUniformBufferMemberType::Sampler;
+
+        return VulkanRHLUniformBufferMemberType::None;
+    }
+}
 
 struct VulkanRHLUniformBufferLayout {
     uint32_t m_constantBufferSize;
     uint32_t m_globalSlot;
-    std::span<const VulkanRHLUniformBufferResource> m_resources;
+    std::span<const VulkanRHLUniformBufferMember> m_members;
+    std::span<const uint32_t> m_resourceIndices;
 
-    bool TryFindResourceMemberIndex(std::string_view memberName, uint32_t& memberIndex) const {
-        for (uint32_t i = 0u; i < m_resources.size(); i++) {
-            if (m_resources[i].m_name == memberName) {
-                memberIndex = i;
-                return true;
+    uint32_t FindResourceIndex(std::string_view memberName) const {
+        for (uint32_t memberIndex = 0u; memberIndex < m_members.size(); memberIndex++) {
+            if (m_members[memberIndex].m_name == memberName) {
+                return memberIndex;
             }
         }
 
-        return false;
+        return UINT32_MAX;
+    }
+
+    bool TryFindResourceIndex(std::string_view memberName, uint32_t& resourceIndex) const {
+        resourceIndex = FindResourceIndex(memberName);
+        return resourceIndex != UINT32_MAX;
+    }
+
+    bool TryFindResourceIndexListIndex(std::string_view memberName, uint32_t& indexListIndex) const {
+        uint32_t resourceIndex{};
+        if (!TryFindResourceIndex(memberName, resourceIndex))
+            return false;
+
+        indexListIndex = GetResourceIndexListIndex(resourceIndex);
+        return true;
+    }
+
+    [[nodiscard]] VulkanRHLUniformBufferMember GetResourceMember(uint32_t resourceIndexListIndex) const {
+        assert(resourceIndexListIndex < m_resourceIndices.size());
+        return m_members[m_resourceIndices[resourceIndexListIndex]];
+    }
+
+    [[nodiscard]] uint32_t GetResourceIndexListIndex(uint32_t memberIndex) const {
+        assert(m_members[memberIndex].m_resourceIndexListIndex != UINT32_MAX);
+        return m_members[memberIndex].m_resourceIndexListIndex;
     }
 
     [[nodiscard]] bool HasGlobalSlot() const {

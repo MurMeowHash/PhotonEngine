@@ -124,14 +124,14 @@ void VulkanRHLGraphicsWorkContext::SetUniformBuffer(VulkanRHLShader *rhlShader, 
             case VulkanRHLShaderBindingType::Sampler:
                 m_pendingGFXState->SetSampler(
                     shaderStage,
-                    static_cast<VulkanRHLSampler*>(rhlUniformBuffer->GetResourceFromTable(binding.m_subUniformIndex)),
+                    static_cast<VulkanRHLSampler*>(rhlUniformBuffer->GetResourceFromTable(binding.m_resourceIndexListIndex)),
                     binding.m_bindingIndex
                     );
                 break;
             case VulkanRHLShaderBindingType::Texture:
                 m_pendingGFXState->SetTexture(
                     shaderStage,
-                    static_cast<VulkanRHLTexture*>(rhlUniformBuffer->GetResourceFromTable(binding.m_subUniformIndex)),
+                    static_cast<VulkanRHLTexture*>(rhlUniformBuffer->GetResourceFromTable(binding.m_resourceIndexListIndex)),
                     binding.m_bindingIndex
                     );
                 break;
@@ -153,7 +153,7 @@ void VulkanRHLGraphicsWorkContext::SetPipelineUniformBuffer(VulkanRHLUniformBuff
     VulkanGraphicsPipeline* gfxPipeline = m_pendingGFXState->GetGraphicsPipeline();
     assert(gfxPipeline);
     for (VulkanRHLShader* pipelineShader : gfxPipeline->GetShaderPipeline().GetShaderList()) {
-        uint32_t uniformBufferIndex = pipelineShader->ResolveResourceIndex(rhlUniformBuffer->GetBufferLayout());
+        uint32_t uniformBufferIndex = pipelineShader->ResolveResourceIndex(rhlUniformBuffer->GetLayout());
         if (uniformBufferIndex != UINT32_MAX)
             SetUniformBuffer(pipelineShader, rhlUniformBuffer, uniformBufferIndex);
     }

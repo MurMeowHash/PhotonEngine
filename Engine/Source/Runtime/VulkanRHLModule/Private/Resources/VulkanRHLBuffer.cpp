@@ -122,7 +122,7 @@ VulkanBufferSlice VulkanRHLUniformBuffer::GetBackingHandle() const {
     return m_activeBufferAllocation.m_bufferSlice;
 }
 
-const VulkanRHLUniformBufferLayout * VulkanRHLUniformBuffer::GetBufferLayout() const {
+const VulkanRHLUniformBufferLayout * VulkanRHLUniformBuffer::GetLayout() const {
     return m_bufferLayout;
 }
 

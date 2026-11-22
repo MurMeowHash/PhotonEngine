@@ -65,7 +65,7 @@ Photon::Result VulkanRHLShader::CreateInternal(const VulkanRHLShaderCreateInfo &
         Vulkan::UniformResourceName uniformResourceName = Vulkan::ParseUniformResourceName(resourceInterface.m_resourceName);
         const VulkanRHLUniformBufferLayout* uniformBufferLayout = FIND_UNIFORM_STRUCT(uniformResourceName.m_resourceName);
         std::string_view resourceName = uniformResourceName.m_resourceName;
-        uint32_t subUniformIndex = UINT32_MAX;
+        uint32_t resourceIndexListIndex = UINT32_MAX;
         VulkanRHLShaderBindingType rhlBindingType = Vulkan::TranslateVulkanDescriptorTypeToRHL(resourceInterface.m_resourceType);
         if (uniformBufferLayout == nullptr) {
             resourceName = resourceInterface.m_resourceName;
@@ -74,14 +74,14 @@ Photon::Result VulkanRHLShader::CreateInternal(const VulkanRHLShaderCreateInfo &
             assert(rhlBindingType == VulkanRHLShaderBindingType::UniformBuffer);
         }
         else {
-            [[maybe_unused]] const bool isMemberFound = uniformBufferLayout->TryFindResourceMemberIndex(uniformResourceName.m_memberName, subUniformIndex);
+            [[maybe_unused]] const bool isMemberFound = uniformBufferLayout->TryFindResourceIndexListIndex(uniformResourceName.m_memberName, resourceIndexListIndex);
             assert(isMemberFound && Vulkan::CheckBindingTypeCorrespondsUniformResourceType(rhlBindingType,
-                uniformBufferLayout->m_resources[subUniformIndex].m_type));
+                uniformBufferLayout->GetResourceMember(resourceIndexListIndex).m_type));
         }
 
         uint32_t resourceIndex = m_resourceTable.AddResourceBinding(resourceName, uniformBufferLayout, {
             resourceInterface.m_bindingIndex,
-            subUniformIndex,
+            resourceIndexListIndex,
             rhlBindingType
         });
 
