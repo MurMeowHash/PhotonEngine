@@ -2,18 +2,16 @@ add_library(MemoryModule STATIC)
 
 target_sources(MemoryModule
         PUBLIC
-            ${CMAKE_CURRENT_SOURCE_DIR}/Public/AllocatorConcepts.h
-            ${CMAKE_CURRENT_SOURCE_DIR}/Public/LinearAllocator.h
-            ${CMAKE_CURRENT_SOURCE_DIR}/Public/PageAllocator.h
+            ${CMAKE_CURRENT_SOURCE_DIR}/Public/Allocator.h
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/HostMemory.h
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/MemoryOperationsCommon.h
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/MemoryRange.h
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/MemoryPage.h
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/Memory.h
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/MemoryChunk.h
+            ${CMAKE_CURRENT_SOURCE_DIR}/Public/Configurations/MemoryAllocationConfiguration.h
         PRIVATE
-            ${CMAKE_CURRENT_SOURCE_DIR}/Private/LinearAllocator.cpp
-            ${CMAKE_CURRENT_SOURCE_DIR}/Private/PageAllocator.cpp
+            ${CMAKE_CURRENT_SOURCE_DIR}/Private/Allocator.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/HostMemory.cpp
 )
 
@@ -27,6 +25,7 @@ target_include_directories(MemoryModule
 target_link_libraries(MemoryModule
         PUBLIC
         MathModule
+        FactoryModule
 )
 
 if(MSVC)

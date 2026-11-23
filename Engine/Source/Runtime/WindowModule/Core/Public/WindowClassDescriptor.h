@@ -2,7 +2,7 @@
 
 #include <functional>
 #include <string_view>
-#include "Caches/CacheDescriptor.h"
+#include "Pooling/CacheDescriptor.h"
 
 class WindowClassDescriptor : public CacheDescriptorImmutable {
 public:

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <concepts>
 #include <cstddef>
 #include "CacheHasher.h"
 
@@ -30,4 +31,11 @@ protected:
 private:
     mutable size_t m_identifier{};
     mutable bool m_isIdentifierGenerated = false;
+};
+
+template<std::derived_from<CacheDescriptor> TDescriptor>
+struct DescriptorHasher {
+    size_t operator()(const TDescriptor& desc) const {
+        return desc.GetIdentifier();
+    }
 };

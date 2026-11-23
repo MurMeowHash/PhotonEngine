@@ -1,5 +1,5 @@
 #pragma once
-#include "Caches/CacheProvider.h"
+#include "Pooling/CacheProvider.h"
 #include "VulkanRHLPipelineDescriptor.h"
 #include "VulkanGraphicsPipeline.h"
 
@@ -14,7 +14,7 @@ public:
     static VulkanGraphicsPipelineProvider* Create(const VulkanGraphicsPipelineProviderCreateInfo& createInfo,
         InOutCreateParams<Photon::Result>* inOutCreateParams = nullptr);
 protected:
-    VulkanGraphicsPipeline* CreateCached(const VulkanRHLGraphicsPipelineDescriptor &desc, void *allocatedMemory) override;
+    VulkanGraphicsPipeline* CreateCached(const VulkanRHLGraphicsPipelineDescriptor &desc, InOutCreateParams<Photon::Result>* inOutCreateParams) override;
 
 private:
     VulkanDevice* m_vulkanDevice = nullptr;

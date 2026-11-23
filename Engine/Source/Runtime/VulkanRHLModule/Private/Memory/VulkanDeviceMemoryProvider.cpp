@@ -1,19 +1,15 @@
 #include "../../Public/Memory/VulkanDeviceMemoryProvider.h"
 #include "CoreUtils.h"
-#include "LinearAllocator.h"
 #include "Device/VulkanDevice.h"
 
 VulkanDeviceMemoryProvider::VulkanDeviceMemoryProvider(const VulkanDeviceMemoryProviderCreateInfo &createInfo)
 : m_vulkanDevice(createInfo.m_vulkanDevice), m_releaseEmptyPages(createInfo.m_releaseEmptyPages) {
-    m_allocator = new LinearAllocator(CHUNK_SIZE_FOR_DEVICE_ALLOCATORS);
     m_memoryProperties = m_vulkanDevice->GetMemoryProperties();
     InitializeMemoryHeaps(createInfo.m_vulkanAllocationPresetDefinition);
 }
 
 VulkanDeviceMemoryProvider::~VulkanDeviceMemoryProvider() {
     VulkanDeviceMemoryProvider::FreeAllMemory();
-    m_allocator->FreeMemory();
-    delete m_allocator;
 }
 
 VulkanDeviceMemoryAllocation VulkanDeviceMemoryProvider::AllocateMemory(vk::DeviceSize memorySize, vk::DeviceSize alignment,
@@ -178,7 +174,6 @@ VulkanDeviceMemoryProvider::InitializeAllocatorsCollection(VulkanResourceTilingT
             m_vulkanDevice,
             i,
             m_vulkanMemoryHeaps[m_memoryProperties.memoryTypes[i].heapIndex],
-            m_allocator,
             m_releaseEmptyPages
         };
 

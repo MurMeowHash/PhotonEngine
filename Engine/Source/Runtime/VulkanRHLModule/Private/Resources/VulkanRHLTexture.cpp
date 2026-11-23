@@ -243,7 +243,7 @@ void VulkanRHLTexture::PoolDefaultImageView(vk::Format vulkanFormat) {
         m_layersCount
         );
 
-    m_defaultImageView = m_imageViewCache->Pool(VulkanImageViewDescriptor(
+    m_defaultImageView = m_imageViewCache->GetOrCreate(VulkanImageViewDescriptor(
         GetDefaultImageViewType(),
         vulkanFormat,
         defaultComponentMapping,

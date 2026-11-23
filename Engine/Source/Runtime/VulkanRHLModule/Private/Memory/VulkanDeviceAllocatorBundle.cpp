@@ -1,18 +1,21 @@
 #include "../../Public/Memory/VulkanDeviceAllocatorBundle.h"
-#include "IAllocator.h"
 #include "Memory/DefaultVulkanSeparateDeviceAllocator.h"
 #include "Memory/DefaultVulkanDeviceAllocator.h"
 
+VulkanDeviceAllocatorBundle::~VulkanDeviceAllocatorBundle() {
+    delete m_deviceAllocator;
+    delete m_separateDeviceAllocator;
+}
+
 VulkanDeviceAllocatorBundle::VulkanDeviceAllocatorBundle(const VulkanDeviceAllocatorBundleCreateInfo &createInfo)
 : m_vulkanDevice(createInfo.m_vulkanDevice), m_memoryTypeIndex(createInfo.m_memoryTypeIndex),
-m_vulkanMemoryHeap(createInfo.m_vulkanMemoryHeap), m_allocator(createInfo.m_allocator),
+m_vulkanMemoryHeap(createInfo.m_vulkanMemoryHeap),
 m_releaseEmptyPages(createInfo.m_releaseEmptyPages) { }
 
 IVulkanDeviceAllocator* VulkanDeviceAllocatorBundle::GetDeviceAllocator() {
     if (m_deviceAllocator == nullptr) {
-        void* memory = m_allocator->AllocateMemory(sizeof(DefaultVulkanDeviceAllocator));
         DefaultVulkanDeviceAllocatorCreateInfo createInfo{m_vulkanDevice, m_vulkanMemoryHeap, m_memoryTypeIndex, m_releaseEmptyPages};
-        m_deviceAllocator = new (memory) DefaultVulkanDeviceAllocator(createInfo);
+        m_deviceAllocator = new DefaultVulkanDeviceAllocator(createInfo);
     }
 
     return m_deviceAllocator;
@@ -20,9 +23,8 @@ IVulkanDeviceAllocator* VulkanDeviceAllocatorBundle::GetDeviceAllocator() {
 
 IVulkanSeparateDeviceAllocator* VulkanDeviceAllocatorBundle::GetSeparateDeviceAllocator() {
     if (m_separateDeviceAllocator == nullptr) {
-        void* memory = m_allocator->AllocateMemory(sizeof(DefaultVulkanSeparateDeviceAllocator));
         DefaultVulkanSeparateDeviceAllocatorCreateInfo createInfo{m_vulkanDevice, m_memoryTypeIndex};
-        m_separateDeviceAllocator = new (memory) DefaultVulkanSeparateDeviceAllocator(createInfo);
+        m_separateDeviceAllocator = new DefaultVulkanSeparateDeviceAllocator(createInfo);
     }
 
     return m_separateDeviceAllocator;

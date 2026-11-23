@@ -2,7 +2,7 @@
 
 #define VULKAN_HPP_NO_EXCEPTIONS
 #include <vulkan/vulkan_raii.hpp>
-#include "Caches/CacheProvider.h"
+#include "Pooling/CacheProvider.h"
 #include "FactoryGlobals.h"
 #include "CoreGlobals.h"
 #include "Descriptors/VulkanDescriptorSet.h"
@@ -45,7 +45,7 @@ struct VulkanPipelineLayoutCacheCreateInfo {
 
 class VulkanPipelineLayoutCache : public CacheProvider<VulkanPipelineLayout, VulkanPipelineLayoutDescriptor> {
 protected:
-    VulkanPipelineLayout* CreateCached(const VulkanPipelineLayoutDescriptor &desc, void *allocatedMemory) override;
+    VulkanPipelineLayout* CreateCached(const VulkanPipelineLayoutDescriptor &desc, InOutCreateParams<Photon::Result>* inOutCreateParams) override;
 
 public:
     static VulkanPipelineLayoutCache* Create(const VulkanPipelineLayoutCacheCreateInfo& createInfo,

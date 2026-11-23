@@ -5,8 +5,8 @@
 #include <vector>
 #include "CoreGlobals.h"
 #include "FactoryGlobals.h"
-#include "Caches/CacheDescriptor.h"
-#include "Caches/CacheProvider.h"
+#include "Pooling/CacheDescriptor.h"
+#include "Pooling/CacheProvider.h"
 #include <Resources/VulkanRHLFormat.h>
 
 struct VulkanRHLVertexDescription {
@@ -60,5 +60,5 @@ private:
 
 class VulkanRHLVertexLayoutCache : public CacheProvider<VulkanRHLVertexLayout, VulkanRHLVertexLayoutDescriptor> {
 protected:
-    VulkanRHLVertexLayout* CreateCached(const VulkanRHLVertexLayoutDescriptor &desc, void *allocatedMemory) override;
+    VulkanRHLVertexLayout* CreateCached(const VulkanRHLVertexLayoutDescriptor &desc, InOutCreateParams<Photon::Result>* inOutCreateParams) override;
 };

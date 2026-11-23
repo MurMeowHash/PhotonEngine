@@ -7,7 +7,6 @@
 #include "VulkanDeviceAllocatorBundle.h"
 #include "VulkanMemoryHeap.h"
 
-class IAllocator;
 class VulkanDevice;
 
 struct VulkanAllocatorsCollection {
@@ -35,10 +34,7 @@ public:
     void FreeMemory(VulkanDeviceMemoryAllocation& allocation) override;
     void FreeAllMemory() override;
 private:
-    static constexpr uint32_t CHUNK_SIZE_FOR_DEVICE_ALLOCATORS = 2048;
-
     VulkanDevice* m_vulkanDevice;
-    IAllocator* m_allocator;
     vk::PhysicalDeviceMemoryProperties m_memoryProperties;
     bool m_releaseEmptyPages;
     std::unordered_map<VulkanResourceTilingType, VulkanAllocatorsCollection> m_vulkanAllocators;

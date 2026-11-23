@@ -86,9 +86,7 @@ const std::vector<VulkanRHLStreamDescription> & VulkanRHLVertexLayout::GetStream
     return m_streamDescriptions;
 }
 
-VulkanRHLVertexLayout* VulkanRHLVertexLayoutCache::CreateCached(const VulkanRHLVertexLayoutDescriptor &desc, void *allocatedMemory) {
+VulkanRHLVertexLayout* VulkanRHLVertexLayoutCache::CreateCached(const VulkanRHLVertexLayoutDescriptor &desc, InOutCreateParams<Photon::Result>* inOutCreateParams) {
     VulkanRHLVertexLayoutCreateInfo createInfo{desc};
-    InOutCreateParams<Photon::Result> inOut{};
-    inOut.m_preAllocatedMemory = allocatedMemory;
-    return VulkanRHLVertexLayout::Create(createInfo, &inOut);
+    return VulkanRHLVertexLayout::Create(createInfo, inOutCreateParams);
 }

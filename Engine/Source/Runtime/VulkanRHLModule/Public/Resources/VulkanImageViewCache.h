@@ -1,7 +1,7 @@
 #pragma once
 #include "VulkanImageView.h"
 #include "VulkanImageViewDescriptor.h"
-#include "Caches/CacheProvider.h"
+#include "Pooling/CacheProvider.h"
 
 class VulkanDevice;
 class VulkanRHLTexture;
@@ -11,7 +11,7 @@ public:
     VulkanImageViewCache(VulkanDevice* vulkanDevice, VulkanRHLTexture* vulkanImage);
 
 protected:
-    VulkanImageView* CreateCached(const VulkanImageViewDescriptor &desc, void *allocatedMemory) override;
+    VulkanImageView* CreateCached(const VulkanImageViewDescriptor &desc, InOutCreateParams<Photon::Result>* inOutCreateParams) override;
 
 private:
     VulkanDevice* m_vulkanDevice;

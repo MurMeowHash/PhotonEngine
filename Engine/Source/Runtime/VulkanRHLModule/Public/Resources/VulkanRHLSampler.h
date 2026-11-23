@@ -5,7 +5,7 @@
 #include "CoreGlobals.h"
 #include "FactoryGlobals.h"
 #include "VulkanRHLResourceDefinitions.h"
-#include "Caches/CacheProvider.h"
+#include "Pooling/CacheProvider.h"
 #include "VulkanRHLResource.h"
 
 namespace Vulkan {
@@ -94,7 +94,7 @@ struct VulkanRHLSamplerCacheCreateInfo {
 
 class VulkanRHLSamplerCache : public CacheProvider<VulkanRHLSampler, VulkanRHLSamplerDescriptor> {
 protected:
-    VulkanRHLSampler* CreateCached(const VulkanRHLSamplerDescriptor &desc, void *allocatedMemory) override;
+    VulkanRHLSampler* CreateCached(const VulkanRHLSamplerDescriptor &desc, InOutCreateParams<Photon::Result>* inOutCreateParams) override;
 public:
     static VulkanRHLSamplerCache* Create(const VulkanRHLSamplerCacheCreateInfo& createInfo,
         InOutCreateParams<Photon::Result>* inOutCreateParams = nullptr);

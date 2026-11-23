@@ -1,6 +1,6 @@
 #include "../../Public/Device/VulkanDevice.h"
 #include "CoreUtils.h"
-#include "LinearAllocator.h"
+#include "Allocator.h"
 #include "Memory/VulkanDeviceMemoryProviderFactory.h"
 #include "Memory/Configurations/VulkanAllocationConfiguration.h"
 #include "Configurations/VulkanResourceConfiguration.h"
@@ -91,7 +91,6 @@ VulkanDevice* VulkanDevice::Create(const VulkanDeviceCreateInfo &createInfo, InO
     instance->InitializeBufferAllocators();
     instance->InitializeDescriptorAllocators();
 
-    queueInitializationInfo.m_prioritiesAllocator->FreeMemory();
     delete queueInitializationInfo.m_prioritiesAllocator;
     Photon::PushResult(queueObtainResult, inOutCreateParams);
     return instance;
@@ -159,15 +158,15 @@ VulkanTemporaryDescriptorSetAllocatorPool* VulkanDevice::GetTemporaryDescriptorS
 }
 
 VulkanGraphicsPipeline* VulkanDevice::GetGFXPipeline(const VulkanRHLGraphicsPipelineDescriptor &desc) const {
-    return m_gfxPipelineProvider->Pool(desc);
+    return m_gfxPipelineProvider->GetOrCreate(desc);
 }
 
 VulkanDescriptorSetLayout* VulkanDevice::GetDescriptorSetLayout(const VulkanDescriptorSetLayoutDescriptor &desc) const {
-    return m_descriptorSetLayoutCache->Pool(desc);
+    return m_descriptorSetLayoutCache->GetOrCreate(desc);
 }
 
 VulkanPipelineLayout* VulkanDevice::GetPipelineLayout(const VulkanPipelineLayoutDescriptor &desc) const {
-    return m_pipelineLayoutCache->Pool(desc);
+    return m_pipelineLayoutCache->GetOrCreate(desc);
 }
 
 void VulkanDevice::WaitIdle() const {
@@ -244,14 +243,14 @@ QueueInitializeInfo VulkanDevice::InitializeDeviceQueues(VulkanRHLPipeline reque
         candidateQueueFamilies.clear();
     }
 
-    LinearAllocator* prioritiesAllocator = new LinearAllocator(totalRequestedQueues * sizeof(float));
+    LinearAllocator* prioritiesAllocator = new LinearAllocator(LinearAllocatorCreateInfo::FromEmptyThreshold(totalRequestedQueues * sizeof(float)));
 
     QueueInitializeInfo queueInitializeInfo;
     queueInitializeInfo.m_vulkanCreateInfo.reserve(queueFamilyRequestProperties.size());
 
     for (const std::pair<const uint32_t, uint32_t> &queueFamilyRequest: queueFamilyRequestProperties) {
         uint32_t queueCount = std::min(queueFamilyRequest.second, deviceQueueFamilies[queueFamilyRequest.first].queueFamilyProperties.queueCount);
-        float* queuePriorityMemory = static_cast<float*>(prioritiesAllocator->AllocateMemory(queueCount * sizeof(float)));
+        float* queuePriorityMemory = static_cast<float*>(*MemoryModule::AllocateMemory<LinearAllocator, float>(*prioritiesAllocator, queueCount).m_memory);
         std::fill_n(queuePriorityMemory, queueCount, 1.0f);
         vk::DeviceQueueCreateInfo queueInfo{{}, queueFamilyRequest.first, queueCount, queuePriorityMemory};
         queueInitializeInfo.m_vulkanCreateInfo.emplace_back(queueInfo);

@@ -10,27 +10,34 @@ HostMemory::HostMemory(const HostMemoryInitializeInfo& initializeInfo) {
 }
 
 void HostMemory::Initialize(const HostMemoryInitializeInfo& initializeInfo) {
-    m_memoryHandle = initializeInfo.m_memoryHandle;
+    m_baseHandle = initializeInfo.m_baseHandle;
+    m_baseOffset = initializeInfo.m_baseOffset;
     InitializeMemory(initializeInfo.m_memInfo);
 }
 
 void HostMemory::InvalidateMemory() {
-    m_memoryHandle = nullptr;
+    m_baseHandle = nullptr;
+    m_baseOffset = 0ull;
     InitializeMemory({0, 0, 0});
 }
 
 bool HostMemory::IsValid() const {
-    return m_memoryHandle != nullptr;
+    return m_baseHandle != nullptr;
 }
 
-std::byte* HostMemory::GetMemoryHandle() const {
-    return m_memoryHandle;
+std::byte* HostMemory::GetBaseHandle() const {
+    return m_baseHandle;
+}
+
+void* HostMemory::GetPointer() const {
+    return m_baseHandle + (GetOffset() - m_baseOffset);
 }
 
 HostMemoryPage::HostMemoryPage(const HostMemoryPageCreateInfo& createInfo) {
     m_memoryHandle = static_cast<std::byte*>(std::malloc(createInfo.m_pageSize));
     const size_t pageSize = m_memoryHandle != nullptr ? createInfo.m_pageSize : 0;
-    m_memory.Initialize({m_memoryHandle, {pageSize, reinterpret_cast<uintptr_t>(m_memoryHandle), 0}});
+    m_memoryOffset = reinterpret_cast<uintptr_t>(m_memoryHandle);
+    m_memory.Initialize({m_memoryHandle, m_memoryOffset, {pageSize, m_memoryOffset, 0}});
     InvalidateMemory();
 }
 
@@ -39,7 +46,7 @@ HostMemoryPage::~HostMemoryPage() {
 }
 
 bool HostMemoryPage::OwnsMemory(const HostMemory& memory) const {
-    return m_memoryHandle != nullptr && memory.GetMemoryHandle() == m_memoryHandle;
+    return m_memoryHandle != nullptr && memory.GetBaseHandle() == m_memoryHandle;
 }
 
 std::byte* HostMemoryPage::GetMemoryHandle() const {
@@ -47,7 +54,7 @@ std::byte* HostMemoryPage::GetMemoryHandle() const {
 }
 
 void HostMemoryPage::InitializeMemoryObject(HostMemory& memoryObject, const MemoryInitializeInfo<size_t>& memInitializeInfo) {
-    memoryObject.Initialize({m_memoryHandle, memInitializeInfo});
+    memoryObject.Initialize({m_memoryHandle, m_memoryOffset, memInitializeInfo});
 }
 
 HostPagesAllocator::HostPagesAllocator(const HostPagesAllocatorCreateInfo& createInfo)
@@ -64,7 +71,8 @@ std::unique_ptr<HostMemoryPage> HostPagesAllocatorSeparate::AllocatePage(size_t 
 HostMemoryChunk::HostMemoryChunk(const HostMemoryChunkCreateInfo& createInfo) {
     m_memoryHandle = static_cast<std::byte*>(std::malloc(createInfo.m_chunkSize));
     const size_t chunkSize = m_memoryHandle != nullptr ? createInfo.m_chunkSize : 0;
-    m_memory.Initialize({m_memoryHandle, {chunkSize, reinterpret_cast<uintptr_t>(m_memoryHandle), 0}});
+    m_memoryOffset = reinterpret_cast<uintptr_t>(m_memoryHandle);
+    m_memory.Initialize({m_memoryHandle, m_memoryOffset, {chunkSize, m_memoryOffset, 0}});
     HostMemoryChunk::Reset();
 }
 
@@ -73,7 +81,7 @@ HostMemoryChunk::~HostMemoryChunk() {
 }
 
 void HostMemoryChunk::InitializeMemoryObject(HostMemory& memoryObject, const MemoryInitializeInfo<size_t>& memInitializeInfo) {
-    memoryObject.Initialize({m_memoryHandle, memInitializeInfo});
+    memoryObject.Initialize({m_memoryHandle, m_memoryOffset, memInitializeInfo});
 }
 
 HostChunksAllocator::HostChunksAllocator(const HostChunksAllocatorCreateInfo& createInfo)

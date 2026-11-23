@@ -8,12 +8,11 @@ target_sources(CoreModule
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/CoreUtils.h
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/EngineDataConfiguration.h
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/BuildConfiguration.h
-            ${CMAKE_CURRENT_SOURCE_DIR}/Public/Caches/CacheDescriptor.h
-            ${CMAKE_CURRENT_SOURCE_DIR}/Public/Caches/CacheHasher.h
-            ${CMAKE_CURRENT_SOURCE_DIR}/Public/Caches/CacheProvider.h
+            ${CMAKE_CURRENT_SOURCE_DIR}/Public/Pooling/CacheDescriptor.h
+            ${CMAKE_CURRENT_SOURCE_DIR}/Public/Pooling/CacheHasher.h
+            ${CMAKE_CURRENT_SOURCE_DIR}/Public/Pooling/CacheProvider.h
+            ${CMAKE_CURRENT_SOURCE_DIR}/Public/Pooling/Pools.h
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/PhotonGlobals.h
-            ${CMAKE_CURRENT_SOURCE_DIR}/Public/Pools/PhotonPool.h
-            ${CMAKE_CURRENT_SOURCE_DIR}/Public/Pools/PhotonSafePool.h
         PRIVATE
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/CoreGlobals.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/PlatformInteractor.cpp

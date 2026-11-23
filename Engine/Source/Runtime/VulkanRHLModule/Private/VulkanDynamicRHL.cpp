@@ -50,7 +50,7 @@ VulkanRHLTexture* VulkanDynamicRHL::CreateRHLTexture(const RHLTextureCreateInfo 
 }
 
 VulkanRHLSampler* VulkanDynamicRHL::PoolRHLSampler(const VulkanRHLSamplerDescriptor &desc) const {
-    return m_samplerCache->Pool(desc);
+    return m_samplerCache->GetOrCreate(desc);
 }
 
 void VulkanDynamicRHL::Tick() const {
@@ -82,7 +82,7 @@ VulkanRHLVertexInput* VulkanDynamicRHL::CreateVertexInput(const VulkanRHLVertexI
 }
 
 VulkanRHLVertexLayout* VulkanDynamicRHL::PoolRHLVertexLayout(const VulkanRHLVertexLayoutDescriptor &desc) const {
-    return m_vertexLayoutCache->Pool(desc);
+    return m_vertexLayoutCache->GetOrCreate(desc);
 }
 
 const VulkanRHLFormatInfo& VulkanDynamicRHL::QueryTextureFormatInfo(VulkanRHLFormat rhlFormat, VulkanRHLTextureUsage rhlUsage) const {

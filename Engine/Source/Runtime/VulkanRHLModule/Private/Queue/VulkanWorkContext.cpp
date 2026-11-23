@@ -2,7 +2,7 @@
 #include "Queue/VulkanQueue.h"
 #include "Queue/VulkanWorkPools.h"
 #include "Device/VulkanDevice.h"
-#include "LinearAllocator.h"
+#include "Allocator.h"
 
 void VulkanWorkSubmitInfo::FinishBatch(size_t batchIndex) {
     if (batchIndex >= m_workBatches.size())
@@ -133,7 +133,7 @@ VulkanWorkBatch* VulkanWorkContext::CreateWorkBatch() {
     }
 
     InOutCreateParams<Photon::Result> inOutCreateParams{};
-    inOutCreateParams.m_preAllocatedMemory = m_workAllocator->AllocateMemory(sizeof(VulkanWorkBatch));
+    inOutCreateParams.m_preAllocatedMemory = m_workAllocator->Allocate(sizeof(VulkanWorkBatch), alignof(VulkanWorkBatch));
     VulkanWorkBatch* workBatch = Photon::AllocateObject<VulkanWorkBatch>(&inOutCreateParams);
     workBatch->m_batchStatus = VulkanWorkBatchStatus::Recorded;
     m_workBatches.emplace_back(workBatch);

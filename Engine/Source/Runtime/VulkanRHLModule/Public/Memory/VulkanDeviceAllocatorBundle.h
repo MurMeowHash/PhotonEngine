@@ -4,19 +4,18 @@
 #include "IVulkanDeviceAllocator.h"
 #include "VulkanMemoryHeap.h"
 
-class IAllocator;
 class VulkanDevice;
 
 struct VulkanDeviceAllocatorBundleCreateInfo {
     VulkanDevice* m_vulkanDevice;
     uint32_t m_memoryTypeIndex;
     const VulkanMemoryHeap& m_vulkanMemoryHeap;
-    IAllocator* m_allocator;
     bool m_releaseEmptyPages;
 };
 
 class VulkanDeviceAllocatorBundle {
 public:
+    ~VulkanDeviceAllocatorBundle();
     explicit VulkanDeviceAllocatorBundle(const VulkanDeviceAllocatorBundleCreateInfo& createInfo);
     IVulkanDeviceAllocator* GetDeviceAllocator();
     IVulkanSeparateDeviceAllocator* GetSeparateDeviceAllocator();
@@ -27,7 +26,6 @@ private:
     VulkanDevice* m_vulkanDevice;
     uint32_t m_memoryTypeIndex;
     const VulkanMemoryHeap& m_vulkanMemoryHeap;
-    IAllocator* m_allocator;
     bool m_releaseEmptyPages;
 
     IVulkanDeviceAllocator* m_deviceAllocator = nullptr;

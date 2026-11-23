@@ -1,6 +1,6 @@
 #pragma once
 
-#include "Caches/CacheDescriptor.h"
+#include "Pooling/CacheDescriptor.h"
 #include "Shaders/VulkanRHLShader.h"
 #include "VertexFactory/VulkanRHLVertexLayout.h"
 #include <Resources/VulkanRHLFormat.h>

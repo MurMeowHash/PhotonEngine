@@ -34,11 +34,9 @@ vk::Sampler VulkanRHLSampler::GetHandle() const {
     return m_handle;
 }
 
-VulkanRHLSampler* VulkanRHLSamplerCache::CreateCached(const VulkanRHLSamplerDescriptor &desc, void *allocatedMemory) {
+VulkanRHLSampler* VulkanRHLSamplerCache::CreateCached(const VulkanRHLSamplerDescriptor &desc, InOutCreateParams<Photon::Result>* inOutCreateParams) {
     VulkanRHLSamplerCreateInfo createInfo{m_vulkanDevice, &desc};
-    InOutCreateParams<Photon::Result> inOut{};
-    inOut.m_preAllocatedMemory = allocatedMemory;
-    return VulkanRHLSampler::Create(createInfo, &inOut);
+    return VulkanRHLSampler::Create(createInfo, inOutCreateParams);
 }
 
 VulkanRHLSamplerCache* VulkanRHLSamplerCache::Create(const VulkanRHLSamplerCacheCreateInfo &createInfo,

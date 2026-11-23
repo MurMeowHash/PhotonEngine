@@ -1,5 +1,5 @@
 #pragma once
-#include "Caches/CacheDescriptor.h"
+#include "Pooling/CacheDescriptor.h"
 #include "vulkan/vulkan.hpp"
 
 class VulkanImageViewDescriptor : public CacheDescriptorImmutable {

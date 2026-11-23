@@ -9,7 +9,7 @@ VulkanGraphicsPipelineProvider* VulkanGraphicsPipelineProvider::Create(const Vul
     return instance;
 }
 
-VulkanGraphicsPipeline* VulkanGraphicsPipelineProvider::CreateCached(const VulkanRHLGraphicsPipelineDescriptor &desc, void *allocatedMemory) {
+VulkanGraphicsPipeline* VulkanGraphicsPipelineProvider::CreateCached(const VulkanRHLGraphicsPipelineDescriptor &desc, InOutCreateParams<Photon::Result>* inOutCreateParams) {
     VulkanGraphicsPipelineCreateInfo createInfo(
         m_vulkanDevice,
         VulkanShaderPipeline({
@@ -23,7 +23,5 @@ VulkanGraphicsPipeline* VulkanGraphicsPipelineProvider::CreateCached(const Vulka
         desc.m_presentationStage.m_depthAttachment
     );
 
-    InOutCreateParams<Photon::Result> inOut{};
-    inOut.m_preAllocatedMemory = allocatedMemory;
-    return VulkanGraphicsPipeline::Create(createInfo, &inOut);
+    return VulkanGraphicsPipeline::Create(createInfo, inOutCreateParams);
 }

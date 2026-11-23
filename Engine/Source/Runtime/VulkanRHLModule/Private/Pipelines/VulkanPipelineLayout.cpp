@@ -61,13 +61,11 @@ const VulkanDescriptorSetLayoutList& VulkanPipelineLayout::GetDescriptorSetLayou
     return m_descriptorSetLayoutList;
 }
 
-VulkanPipelineLayout* VulkanPipelineLayoutCache::CreateCached(const VulkanPipelineLayoutDescriptor &desc, void *allocatedMemory) {
+VulkanPipelineLayout* VulkanPipelineLayoutCache::CreateCached(const VulkanPipelineLayoutDescriptor &desc, InOutCreateParams<Photon::Result>* inOutCreateParams) {
     VulkanPipelineLayoutCreateInfo createInfo{};
     createInfo.m_vulkanDevice = m_vulkanDevice;
     createInfo.m_descriptor = &desc;
-    InOutCreateParams<Photon::Result> inOut{};
-    inOut.m_preAllocatedMemory = allocatedMemory;
-    return VulkanPipelineLayout::Create(createInfo, &inOut);
+    return VulkanPipelineLayout::Create(createInfo, inOutCreateParams);
 }
 
 VulkanPipelineLayoutCache* VulkanPipelineLayoutCache::Create(const VulkanPipelineLayoutCacheCreateInfo &createInfo,

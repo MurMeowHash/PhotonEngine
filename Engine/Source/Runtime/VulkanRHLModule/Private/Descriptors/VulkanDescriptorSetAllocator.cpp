@@ -34,7 +34,10 @@ void VulkanTemporaryDescriptorSetAllocator::Invalidate() {
         descriptorPool.Invalidate();
 }
 
-void VulkanTemporaryDescriptorSetAllocatorPool::DisposeObject(VulkanTemporaryDescriptorSetAllocator *object) {
+VulkanTemporaryDescriptorSetAllocatorPool::VulkanTemporaryDescriptorSetAllocatorPool()
+: BulkPool(PoolLimits::Unlimited()) { }
+
+void VulkanTemporaryDescriptorSetAllocatorPool::ResetObject(VulkanTemporaryDescriptorSetAllocator *object) {
     object->Invalidate();
 }
 
@@ -49,7 +52,6 @@ VulkanTemporaryDescriptorSetAllocatorPool* VulkanTemporaryDescriptorSetAllocator
     InOutCreateParams<Photon::Result> *inOutCreateParams) {
     VulkanTemporaryDescriptorSetAllocatorPool* instance = Photon::AllocateObject<VulkanTemporaryDescriptorSetAllocatorPool>(inOutCreateParams);
     instance->m_vulkanDevice = createInfo.m_vulkanDevice;
-    instance->Initialize(0, UINT32_MAX);
     Photon::PushResult(Photon::Result::Success, inOutCreateParams);
     return instance;
 }

@@ -3,7 +3,7 @@
 #include "VulkanWorkContext.h"
 #include "CoreGlobals.h"
 #include "FactoryGlobals.h"
-#include "Pools/PhotonPool.h"
+#include "Pooling/Pools.h"
 
 class VulkanQueue;
 class LinearAllocator;
@@ -12,12 +12,14 @@ struct VulkanWorkAllocatorPoolCreateInfo {
 
 };
 
-class VulkanWorkAllocatorPool : public PhotonPool<LinearAllocator> {
+class VulkanWorkAllocatorPool : public BulkPool<LinearAllocator> {
 protected:
     LinearAllocator* CreateObject(InOutCreateParams<Photon::Result> *inOutCreateParams) override;
-    void DisposeObject(LinearAllocator *object) override;
+    void ResetObject(LinearAllocator *object) override;
 
 public:
+    VulkanWorkAllocatorPool();
+
     static VulkanWorkAllocatorPool* Create([[maybe_unused]] const VulkanWorkAllocatorPoolCreateInfo& createInfo,
         InOutCreateParams<Photon::Result>* inOutCreateParams = nullptr);
 };

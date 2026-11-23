@@ -23,7 +23,7 @@ struct VulkanCommandBufferPoolCreateInfo {
     uint32_t m_initialPoolSize;
 };
 
-//TODO: Should implement PhotonPool
+//TODO: Should implement BulkPool
 class VulkanCommandBufferPool {
 public:
     ~VulkanCommandBufferPool();

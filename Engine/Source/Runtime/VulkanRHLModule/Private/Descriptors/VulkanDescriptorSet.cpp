@@ -105,13 +105,11 @@ const std::vector<vk::DescriptorSetLayoutBinding>& VulkanDescriptorSetLayout::Ge
     return m_bindings;
 }
 
-VulkanDescriptorSetLayout* VulkanDescriptorSetLayoutCache::CreateCached(const VulkanDescriptorSetLayoutDescriptor &desc, void *allocatedMemory) {
+VulkanDescriptorSetLayout* VulkanDescriptorSetLayoutCache::CreateCached(const VulkanDescriptorSetLayoutDescriptor &desc, InOutCreateParams<Photon::Result>* inOutCreateParams) {
     VulkanDescriptorSetLayoutCreateInfo createInfo{};
     createInfo.m_vulkanDevice = m_vulkanDevice;
     createInfo.m_descriptor = &desc;
-    InOutCreateParams<Photon::Result> inOut{};
-    inOut.m_preAllocatedMemory = allocatedMemory;
-    return VulkanDescriptorSetLayout::Create(createInfo, &inOut);
+    return VulkanDescriptorSetLayout::Create(createInfo, inOutCreateParams);
 }
 
 VulkanDescriptorSetLayoutCache* VulkanDescriptorSetLayoutCache::Create(const VulkanDescriptorSetLayoutCacheCreateInfo &createInfo,

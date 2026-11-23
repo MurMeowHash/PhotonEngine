@@ -7,7 +7,8 @@
 #include "MemoryPage.h"
 
 struct HostMemoryInitializeInfo {
-    std::byte* m_memoryHandle;
+    std::byte* m_baseHandle;
+    size_t m_baseOffset;
     MemoryInitializeInfo<size_t> m_memInfo;
 };
 
@@ -20,10 +21,16 @@ public:
     void InvalidateMemory() override;
 
     [[nodiscard]] bool IsValid() const;
-    [[nodiscard]] std::byte* GetMemoryHandle() const;
+    [[nodiscard]] std::byte* GetBaseHandle() const;
+    [[nodiscard]] void* GetPointer() const;
+
+    void* operator*() const {
+        return GetPointer();
+    }
 
 private:
-    std::byte* m_memoryHandle = nullptr;
+    std::byte* m_baseHandle = nullptr;
+    size_t m_baseOffset{};
 };
 
 struct HostMemoryAllocation {
@@ -56,6 +63,7 @@ protected:
 
 private:
     std::byte* m_memoryHandle = nullptr;
+    size_t m_memoryOffset{};
 };
 
 struct HostPagesAllocatorCreateInfo {
@@ -90,6 +98,7 @@ protected:
 
 private:
     std::byte* m_memoryHandle = nullptr;
+    size_t m_memoryOffset{};
 };
 
 struct HostChunksAllocatorCreateInfo {

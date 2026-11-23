@@ -45,11 +45,11 @@ struct VulkanFeatureNative {
     vk::Bool32 m_isSupported;
 };
 
-class IAllocator;
+class LinearAllocator;
 
 struct QueueInitializeInfo {
     std::vector<vk::DeviceQueueCreateInfo> m_vulkanCreateInfo;
-    IAllocator* m_prioritiesAllocator;
+    LinearAllocator* m_prioritiesAllocator;
     std::unordered_map<uint32_t, uint32_t> m_queueFamilyRequestProperties;
     std::unordered_map<VulkanRHLPipeline, uint32_t> m_queueFamilyRequestInfo;
 };

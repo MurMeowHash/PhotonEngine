@@ -2,10 +2,10 @@
 
 #define VULKAN_HPP_NO_EXCEPTIONS
 #include <vulkan/vulkan_raii.hpp>
-#include "Caches/CacheDescriptor.h"
+#include "Pooling/CacheDescriptor.h"
 #include "FactoryGlobals.h"
 #include "CoreGlobals.h"
-#include "Caches/CacheProvider.h"
+#include "Pooling/CacheProvider.h"
 #include "Shaders/VulkanShaderDefinitions.h"
 #include "VulkanDescriptorBindingType.h"
 #include "StaticDelegate.h"
@@ -60,7 +60,7 @@ struct VulkanDescriptorSetLayoutCacheCreateInfo {
 
 class VulkanDescriptorSetLayoutCache : public CacheProvider<VulkanDescriptorSetLayout, VulkanDescriptorSetLayoutDescriptor> {
 protected:
-    VulkanDescriptorSetLayout* CreateCached(const VulkanDescriptorSetLayoutDescriptor &desc, void *allocatedMemory) override;
+    VulkanDescriptorSetLayout* CreateCached(const VulkanDescriptorSetLayoutDescriptor &desc, InOutCreateParams<Photon::Result>* inOutCreateParams) override;
 
 public:
     static VulkanDescriptorSetLayoutCache* Create(const VulkanDescriptorSetLayoutCacheCreateInfo& createInfo,

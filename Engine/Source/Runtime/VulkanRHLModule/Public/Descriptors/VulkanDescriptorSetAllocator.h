@@ -5,7 +5,7 @@
 #include "FactoryGlobals.h"
 #include "CoreGlobals.h"
 #include <Descriptors/VulkanDescriptorPool.h>
-#include "Pools/PhotonPool.h"
+#include "Pooling/Pools.h"
 
 class VulkanDevice;
 
@@ -30,12 +30,14 @@ struct VulkanTemporaryDescriptorSetAllocatorPoolCreateInfo {
     VulkanDevice* m_vulkanDevice;
 };
 
-class VulkanTemporaryDescriptorSetAllocatorPool final : public PhotonPool<VulkanTemporaryDescriptorSetAllocator> {
+class VulkanTemporaryDescriptorSetAllocatorPool final : public BulkPool<VulkanTemporaryDescriptorSetAllocator> {
 protected:
-    void DisposeObject(VulkanTemporaryDescriptorSetAllocator *object) override;
+    void ResetObject(VulkanTemporaryDescriptorSetAllocator *object) override;
     VulkanTemporaryDescriptorSetAllocator* CreateObject(InOutCreateParams<Photon::Result> *inOutCreateParams) override;
 
 public:
+    VulkanTemporaryDescriptorSetAllocatorPool();
+
     static VulkanTemporaryDescriptorSetAllocatorPool* Create(const VulkanTemporaryDescriptorSetAllocatorPoolCreateInfo& createInfo,
         InOutCreateParams<Photon::Result>* inOutCreateParams = nullptr);
 
