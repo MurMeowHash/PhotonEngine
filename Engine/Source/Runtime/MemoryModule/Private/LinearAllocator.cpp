@@ -1,72 +1,31 @@
 #include "../Public/LinearAllocator.h"
-#include <cassert>
-#include "MemoryOperationsCommon.h"
 
-LinearAllocator::~LinearAllocator() {
-    LinearAllocator::FreeMemory();
+LinearAllocator::LinearAllocator()
+: LinearAllocator(LinearAllocatorCreateInfo{}) { }
+
+LinearAllocator::LinearAllocator(const LinearAllocatorCreateInfo& createInfo)
+: m_pooledChunks({createInfo.m_chunkSize}),
+m_dedicatedThreshold(createInfo.m_dedicatedThreshold) { }
+
+HostMemoryAllocation LinearAllocator::Allocate(size_t size, size_t alignment) {
+    HostMemoryAllocation allocation{};
+    allocation.m_isDedicated = size > m_dedicatedThreshold;
+
+    const MemoryAllocationRequest<size_t> request{size, alignment};
+    if (allocation.m_isDedicated)
+        allocation.m_memory = m_dedicatedChunks.Allocate(request);
+    else
+        allocation.m_memory = m_pooledChunks.Allocate(request);
+
+    return allocation;
 }
 
-LinearAllocator::LinearAllocator(size_t uniformChunkSize)
-: AllocatorBase(typeid(LinearAllocator)), m_uniformChunkSize(uniformChunkSize) { }
-
-void *LinearAllocator::AllocateMemory(size_t memorySize) {
-    assert(memorySize <= m_uniformChunkSize);
-
-    if (m_rootChunk == nullptr) {
-        m_rootChunk = new MemoryBlock(m_uniformChunkSize);
-        m_tailChunk = m_rootChunk;
-    }
-
-    size_t alignment = alignof(std::max_align_t);
-    size_t alignedOffset = Photon::MemoryOperationsCommon::AlignForward(m_tailChunk->m_size, alignment);
-
-    if(alignedOffset + memorySize > m_tailChunk->m_capacity) {
-        if (m_tailChunk->m_next == nullptr) {
-            m_tailChunk->m_next = new MemoryBlock(m_uniformChunkSize);
-        }
-
-        m_tailChunk = m_tailChunk->m_next;
-        alignedOffset = Photon::MemoryOperationsCommon::AlignForward<size_t>(0, alignment);
-    }
-
-    if(!m_tailChunk->IsChunkValid())
-        return nullptr;
-
-    void* allocatedMemory = m_tailChunk->m_memory + alignedOffset;
-    m_tailChunk->m_size = alignedOffset + memorySize;
-    return allocatedMemory;
+void LinearAllocator::Reset() {
+    m_pooledChunks.Invalidate();
+    m_dedicatedChunks.Release();
 }
 
-void LinearAllocator::FreeMemory() {
-    MemoryBlock* currentChunk = m_rootChunk;
-    while(currentChunk != nullptr) {
-        currentChunk->FreeChunk();
-        MemoryBlock* inspectedChunk = currentChunk;
-        currentChunk = currentChunk->m_next;
-        delete inspectedChunk;
-    }
-
-    ClearChunkReferences();
-}
-
-void LinearAllocator::InvalidateAllocator() {
-    m_tailChunk = m_rootChunk;
-    m_tailChunk->InvalidateChunk();
-}
-
-size_t LinearAllocator::GetAllocatedMemorySize() const {
-    size_t totalMemorySize = 0;
-
-    MemoryBlock* currentChunk = m_rootChunk;
-    while (currentChunk != nullptr) {
-        totalMemorySize += currentChunk->m_size;
-        currentChunk = currentChunk->m_next;
-    }
-
-    return totalMemorySize;
-}
-
-void LinearAllocator::ClearChunkReferences() {
-    m_rootChunk = nullptr;
-    m_tailChunk = nullptr;
+void LinearAllocator::FreeAll() {
+    m_pooledChunks.FreeAll();
+    m_dedicatedChunks.Release();
 }

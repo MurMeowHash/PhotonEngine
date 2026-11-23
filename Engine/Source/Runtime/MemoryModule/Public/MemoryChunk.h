@@ -152,7 +152,7 @@ public:
     }
 
     void Reset() override {
-        m_offset = 0;
+        m_offset = m_memory.GetOffset();
     }
 
 protected:

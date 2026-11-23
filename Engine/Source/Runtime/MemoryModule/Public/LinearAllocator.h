@@ -1,32 +1,24 @@
 #pragma once
 
-#include "AllocatorBase.h"
-#include <cstdlib>
-#include "MemoryBlock.h"
+#include <cstddef>
+#include "HostMemory.h"
 
-class LinearToLinearAllocatorAdopter;
-class LinearToSimpleAllocatorAdopter;
-class SimpleToLinearAllocatorAdopter;
+struct LinearAllocatorCreateInfo {
+    size_t m_chunkSize;
+    size_t m_dedicatedThreshold;
+};
 
-class LinearAllocator : public AllocatorBase {
+class LinearAllocator {
 public:
-    ~LinearAllocator() override;
-    explicit LinearAllocator(size_t uniformChunkSize);
+    LinearAllocator();
+    explicit LinearAllocator(const LinearAllocatorCreateInfo& createInfo);
 
-    void* AllocateMemory(size_t memorySize) override;
-    void FreeMemory() override;
-    void InvalidateAllocator() override;
-    [[nodiscard]] size_t GetAllocatedMemorySize() const override;
+    [[nodiscard]] HostMemoryAllocation Allocate(size_t size, size_t alignment);
+    void Reset();
+    void FreeAll();
 
 private:
-    MemoryBlock* m_rootChunk = nullptr;
-    MemoryBlock* m_tailChunk = nullptr;
-
-    size_t m_uniformChunkSize;
-
-    void ClearChunkReferences();
-
-    friend class LinearToLinearAllocatorAdopter;
-    friend class LinearToSimpleAllocatorAdopter;
-    friend class SimpleToLinearAllocatorAdopter;
+    HostChunksAllocator m_pooledChunks;
+    HostChunksAllocatorSeparate m_dedicatedChunks;
+    size_t m_dedicatedThreshold;
 };
