@@ -8,7 +8,7 @@ struct VulkanBinarySemaphorePoolCreateInfo {
     VulkanDevice* m_vulkanDevice;
 };
 
-class VulkanBinarySemaphorePool : public SafeBulkPool<VulkanBinarySemaphore> {
+class VulkanBinarySemaphorePool : public Pool<VulkanBinarySemaphore> {
 protected:
     VulkanBinarySemaphore* CreateObject(InOutCreateParams<Photon::Result> *inOutCreateParams) override;
 

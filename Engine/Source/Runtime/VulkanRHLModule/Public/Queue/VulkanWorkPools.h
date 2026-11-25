@@ -4,15 +4,15 @@
 #include "CoreGlobals.h"
 #include "FactoryGlobals.h"
 #include "Pooling/Pools.h"
+#include "Allocator.h"
 
 class VulkanQueue;
-class LinearAllocator;
 
 struct VulkanWorkAllocatorPoolCreateInfo {
 
 };
 
-class VulkanWorkAllocatorPool : public BulkPool<LinearAllocator> {
+class VulkanWorkAllocatorPool : public Pool<LinearAllocator> {
 protected:
     LinearAllocator* CreateObject(InOutCreateParams<Photon::Result> *inOutCreateParams) override;
     void ResetObject(LinearAllocator *object) override;

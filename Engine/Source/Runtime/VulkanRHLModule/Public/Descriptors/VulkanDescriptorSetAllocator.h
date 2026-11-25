@@ -30,7 +30,7 @@ struct VulkanTemporaryDescriptorSetAllocatorPoolCreateInfo {
     VulkanDevice* m_vulkanDevice;
 };
 
-class VulkanTemporaryDescriptorSetAllocatorPool final : public BulkPool<VulkanTemporaryDescriptorSetAllocator> {
+class VulkanTemporaryDescriptorSetAllocatorPool final : public Pool<VulkanTemporaryDescriptorSetAllocator> {
 protected:
     void ResetObject(VulkanTemporaryDescriptorSetAllocator *object) override;
     VulkanTemporaryDescriptorSetAllocator* CreateObject(InOutCreateParams<Photon::Result> *inOutCreateParams) override;

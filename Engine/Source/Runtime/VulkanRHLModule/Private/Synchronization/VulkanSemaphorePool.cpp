@@ -1,7 +1,7 @@
 #include "../../Public/Synchronization/VulkanSemaphorePool.h"
 
 VulkanBinarySemaphorePool::VulkanBinarySemaphorePool()
-: SafeBulkPool(PoolLimits::Unlimited()) { }
+: Pool(PoolLimits::Unlimited()) { }
 
 VulkanBinarySemaphore* VulkanBinarySemaphorePool::CreateObject(InOutCreateParams<Photon::Result> *inOutCreateParams) {
     VulkanBinarySemaphoreCreateInfo createInfo{};

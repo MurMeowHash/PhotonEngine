@@ -243,7 +243,7 @@ QueueInitializeInfo VulkanDevice::InitializeDeviceQueues(VulkanRHLPipeline reque
         candidateQueueFamilies.clear();
     }
 
-    LinearAllocator* prioritiesAllocator = new LinearAllocator(LinearAllocatorCreateInfo::FromEmptyThreshold(totalRequestedQueues * sizeof(float)));
+    LinearAllocator* prioritiesAllocator = new LinearAllocator(LinearAllocatorCreateInfo::DedicateOnlyOversized(totalRequestedQueues * sizeof(float)));
 
     QueueInitializeInfo queueInitializeInfo;
     queueInitializeInfo.m_vulkanCreateInfo.reserve(queueFamilyRequestProperties.size());

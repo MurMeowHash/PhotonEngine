@@ -34,7 +34,7 @@ protected:
 
     void ResetGlobalUniformBuffers();
 private:
-    VulkanTemporaryDescriptorSetAllocator* m_descriptorSetAllocator = nullptr;
+    PoolAllocation<VulkanTemporaryDescriptorSetAllocator*> m_descriptorSetAllocator{};
     std::array<VulkanRHLUniformBuffer*, Photon::Vulkan::LimitsConfiguration::g_maxGlobalUniformBuffersSlots> m_globalUniformBuffers{};
 
     [[nodiscard]] static VulkanTransitionScope CreateResourcePipelineTransitionScope(const VulkanTransitionTranslateData& scopeData,

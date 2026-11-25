@@ -78,9 +78,12 @@ public:
     template<std::derived_from<VulkanSemaphore> TSemaphore>
     [[nodiscard]] Photon::Result TryAllocateSemaphore(std::shared_ptr<TSemaphore>& outSema) {
         if constexpr (std::is_same_v<TSemaphore, VulkanBinarySemaphore>) {
-            Photon::Result popResult;
-            outSema = m_binarySemaphorePool->PopObjectSafe(popResult);
-            return popResult;
+            PoolAllocation<std::shared_ptr<VulkanBinarySemaphore>> semaphoreAllocation = m_binarySemaphorePool->PopSafeShared();
+            if (!semaphoreAllocation.IsValid())
+                return Photon::Result::UnknownFailure;
+
+            outSema = std::move(semaphoreAllocation.m_object.m_handle);
+            return Photon::Result::Success;
         }
         else if constexpr (std::is_same_v<TSemaphore, VulkanTimelineSemaphore>) {
             VulkanTimelineSemaphoreCreateInfo createInfo{};

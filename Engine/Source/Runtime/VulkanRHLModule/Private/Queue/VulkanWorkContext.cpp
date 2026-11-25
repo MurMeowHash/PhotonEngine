@@ -39,7 +39,7 @@ void VulkanWorkSubmitInfo::Dispose(VulkanQueue *vulkanQueue, VulkanWorkAllocator
         workBatch->~VulkanWorkBatch();
 
     m_workBatches.clear();
-    workAllocatorPool->ReturnObject(m_workAllocator);
+    workAllocatorPool->Return(m_workAllocator);
 }
 
 uint64_t VulkanWorkSubmitInfo::GetBatchMaxTimelineValue(VulkanWorkBatchStatus batchStatus) const {
@@ -53,7 +53,7 @@ uint64_t VulkanWorkSubmitInfo::GetBatchMaxTimelineValue(VulkanWorkBatchStatus ba
 }
 
 VulkanWorkContext::~VulkanWorkContext() {
-    m_vulkanDevice->GetWorkAllocatorPool()->ReturnObject(m_workAllocator);
+    m_vulkanDevice->GetWorkAllocatorPool()->Return(m_workAllocator);
     m_workQueue->ReturnCommandBufferPool(m_commandBufferPool);
 }
 
@@ -122,18 +122,17 @@ Photon::Result VulkanWorkContext::PackWorkBatches(VulkanWorkSubmitInfo& workSubm
 void VulkanWorkContext::Reset() {
     m_workBatches.clear();
     m_commandBufferPool = nullptr;
-    m_workAllocator = nullptr;
+    m_workAllocator.Invalidate();
     m_currentStage = VulkanWorkStage::Wait;
 }
 
 VulkanWorkBatch* VulkanWorkContext::CreateWorkBatch() {
-    if (m_workAllocator == nullptr) {
-        Photon::Result allocatorAcquireResult;
-        m_workAllocator = m_vulkanDevice->GetWorkAllocatorPool()->PopObject(allocatorAcquireResult);
-    }
+    if (!m_workAllocator.IsValid())
+        m_workAllocator = m_vulkanDevice->GetWorkAllocatorPool()->Pop();
 
+    HostMemoryAllocation batchAllocation = MemoryModule::AllocateMemory<LinearAllocator, VulkanWorkBatch>(*m_workAllocator.m_object.m_handle, 1ull);
     InOutCreateParams<Photon::Result> inOutCreateParams{};
-    inOutCreateParams.m_preAllocatedMemory = m_workAllocator->Allocate(sizeof(VulkanWorkBatch), alignof(VulkanWorkBatch));
+    inOutCreateParams.m_preAllocatedMemory = *batchAllocation.m_memory;
     VulkanWorkBatch* workBatch = Photon::AllocateObject<VulkanWorkBatch>(&inOutCreateParams);
     workBatch->m_batchStatus = VulkanWorkBatchStatus::Recorded;
     m_workBatches.emplace_back(workBatch);

@@ -27,10 +27,11 @@ VulkanRHLPipeline VulkanRHLCommandWorkContext::GetRHLPipeline() const {
 Photon::Result VulkanRHLCommandWorkContext::Execute() {
     AddSyncEvent(VulkanWorkSyncEvent(StaticDelegate(
         [device = m_vulkanDevice, contextDescriptorSetAllocator = m_descriptorSetAllocator]() {
-            device->GetTemporaryDescriptorSetAllocatorPool()->ReturnObject(contextDescriptorSetAllocator);
+            PoolAllocation<VulkanTemporaryDescriptorSetAllocator*> returnedAllocator = contextDescriptorSetAllocator;
+            device->GetTemporaryDescriptorSetAllocatorPool()->Return(returnedAllocator);
     })));
 
-    m_descriptorSetAllocator = nullptr;
+    m_descriptorSetAllocator.Invalidate();
 
     VulkanWorkSubmitInfo submitInfo;
     Photon::Result packResult = PackWorkBatches(submitInfo);
@@ -64,12 +65,10 @@ void VulkanRHLCommandWorkContext::ExecMonoTransition(const VulkanRHLPendingTrans
 }
 
 VulkanTemporaryDescriptorSetAllocator* VulkanRHLCommandWorkContext::GetDescriptorSetAllocator() {
-    if (m_descriptorSetAllocator == nullptr) {
-        Photon::Result popResult;
-        m_descriptorSetAllocator = m_vulkanDevice->GetTemporaryDescriptorSetAllocatorPool()->PopObject(popResult);
-    }
+    if (!m_descriptorSetAllocator.IsValid())
+        m_descriptorSetAllocator = m_vulkanDevice->GetTemporaryDescriptorSetAllocatorPool()->Pop();
 
-    return m_descriptorSetAllocator;
+    return m_descriptorSetAllocator.m_object.m_handle;
 }
 
 void VulkanRHLCommandWorkContext::SetGlobalUniformBuffer(VulkanRHLUniformBuffer *rhlUniformBuffer) {

@@ -2,7 +2,7 @@
 #include "Allocator.h"
 
 VulkanWorkAllocatorPool::VulkanWorkAllocatorPool()
-: BulkPool(PoolLimits::Unlimited()) { }
+: Pool(PoolLimits::Unlimited()) { }
 
 void VulkanWorkAllocatorPool::ResetObject(LinearAllocator *object) {
     object->Reset();
@@ -16,7 +16,8 @@ VulkanWorkAllocatorPool* VulkanWorkAllocatorPool::Create([[maybe_unused]] const 
 }
 
 LinearAllocator* VulkanWorkAllocatorPool::CreateObject(InOutCreateParams<Photon::Result> *inOutCreateParams) {
-    LinearAllocator* allocator = Photon::AllocateObject<LinearAllocator>(inOutCreateParams, sizeof(VulkanWorkBatch) * 8ull);
+    LinearAllocator* allocator = Photon::AllocateObject<LinearAllocator>(inOutCreateParams,
+        LinearAllocatorCreateInfo::WithChunkSize(sizeof(VulkanWorkBatch) * 8ull));
     Photon::PushResult(Photon::Result::Success, inOutCreateParams);
     return allocator;
 }

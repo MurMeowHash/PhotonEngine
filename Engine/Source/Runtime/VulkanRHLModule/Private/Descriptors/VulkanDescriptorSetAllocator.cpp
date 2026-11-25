@@ -35,7 +35,7 @@ void VulkanTemporaryDescriptorSetAllocator::Invalidate() {
 }
 
 VulkanTemporaryDescriptorSetAllocatorPool::VulkanTemporaryDescriptorSetAllocatorPool()
-: BulkPool(PoolLimits::Unlimited()) { }
+: Pool(PoolLimits::Unlimited()) { }
 
 void VulkanTemporaryDescriptorSetAllocatorPool::ResetObject(VulkanTemporaryDescriptorSetAllocator *object) {
     object->Invalidate();

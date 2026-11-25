@@ -5,6 +5,7 @@
 #include "CoreGlobals.h"
 #include "CommandBuffers/VulkanCommandBufferPool.h"
 #include <memory>
+#include "Pooling/Pools.h"
 
 class VulkanQueue;
 class LinearAllocator;
@@ -20,7 +21,7 @@ enum class VulkanWorkStage : uint8_t {
 struct VulkanWorkSubmitInfo {
     std::vector<VulkanWorkBatch*> m_workBatches;
     VulkanCommandBufferPool* m_commandBufferPool = nullptr;
-    LinearAllocator* m_workAllocator = nullptr;
+    PoolAllocation<LinearAllocator*> m_workAllocator{};
     size_t m_finishedBatches{};
 
     void FinishBatch(size_t batchIndex);
@@ -52,7 +53,7 @@ private:
     std::vector<VulkanWorkBatch*> m_workBatches;
     VulkanWorkStage m_currentStage{};
     VulkanCommandBufferPool* m_commandBufferPool = nullptr;
-    LinearAllocator* m_workAllocator = nullptr;
+    PoolAllocation<LinearAllocator*> m_workAllocator{};
 
     VulkanWorkBatch* CreateWorkBatch();
     [[nodiscard]] Photon::Result StartCommandBuffer(VulkanWorkBatch* vulkanWorkBatch, VulkanCommandBuffer*& commandBuffer);
