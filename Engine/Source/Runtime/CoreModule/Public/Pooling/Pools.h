@@ -12,25 +12,14 @@
 #include "FactoryGlobals.h"
 #include "Allocator.h"
 #include "CacheDescriptor.h"
-
-// All pools live here:
-// - BulkPool:       never shrinks. For small pools of objects that are reused constantly (allocators, semaphores).
-// - ShrinkablePool: Tick() destroys objects that stayed unused for too long.
-// - SafeBulkPool:   BulkPool that hands out shared_ptrs which return the object when released.
-// - CachePool:      one shrinkable sub-pool per descriptor (render targets and other described resources).
-//
-// Subclasses implement CreateObject (construct in inOutCreateParams->m_preAllocatedMemory, e.g. with
-// Photon::AllocateObject, and push a result) and optionally ResetObject, which runs when an object is returned.
-// Pools are not thread-safe.
+#include "ObjectFunc.h"
 
 struct PoolLimits {
-    // Objects created up front on the first PopObject (or Prewarm). For a CachePool: per descriptor.
-    uint32_t m_initialCount = 0;
-    // The pool never holds more live objects than this. For a CachePool: per descriptor.
-    uint32_t m_maxCount = UINT32_MAX;
+    size_t m_initialPoolSize = 0;
+    size_t m_maxPoolSize = SIZE_MAX;
 
-    [[nodiscard]] static constexpr PoolLimits Unlimited(uint32_t initialCount = 0) {
-        return PoolLimits{initialCount, UINT32_MAX};
+    [[nodiscard]] static constexpr PoolLimits Unlimited(size_t initialCount = 0) {
+        return PoolLimits{initialCount, SIZE_MAX};
     }
 
     [[nodiscard]] static constexpr PoolLimits UpTo(uint32_t maxCount, uint32_t initialCount = 0) {
@@ -42,395 +31,443 @@ struct PoolLimits {
     }
 };
 
-struct ShrinkPolicy {
-    // An object returned more than this many Tick() calls ago is destroyed on the next Tick().
-    uint32_t m_maxUnusedTicks = 60;
-    // Never shrink below this many live objects. For a CachePool: per descriptor.
-    uint32_t m_minRetained = 0;
+struct PoolShrinkPolicy {
+    uint64_t m_maxUnusedDeltaStamp;
 
-    [[nodiscard]] static constexpr ShrinkPolicy AfterTicks(uint32_t maxUnusedTicks, uint32_t minRetained = 0) {
-        return ShrinkPolicy{maxUnusedTicks, minRetained};
+    [[nodiscard]] static constexpr PoolShrinkPolicy WithDeltaStamp(uint64_t maxUnusedDeltaStamp) {
+        return PoolShrinkPolicy(maxUnusedDeltaStamp);
     }
 
-    [[nodiscard]] static constexpr ShrinkPolicy Never() {
-        return ShrinkPolicy{UINT32_MAX, 0};
+    [[nodiscard]] static constexpr PoolShrinkPolicy Never() {
+        return PoolShrinkPolicy(UINT64_MAX);
     }
 };
 
-// Allocator tag for objects that allocate their own memory: CreateObject gets no pre-allocated memory and objects are
-// destroyed with delete. Use it when an object's destruction has to be deferred (GPU resources handed to a deletion
-// queue), since then the pool can't reuse the object's memory right away.
-struct SelfAllocated {};
+template<typename TObject>
+struct PoolObject {
+    TObject m_handle;
+    HostMemoryAllocation m_boundAllocation;
+};
 
-template<typename TAllocator>
-concept PoolAllocator = RawAllocator<TAllocator> || std::same_as<TAllocator, SelfAllocated>;
+template<typename TObject>
+struct PoolEntry {
+    PoolObject<TObject> m_object;
+    uint64_t m_returnStamp;
+};
 
-template<typename TAllocator>
-concept ShrinkablePoolAllocator = FreeingAllocator<TAllocator> || std::same_as<TAllocator, SelfAllocated>;
+template<typename TObject>
+struct PoolAllocation {
+    PoolObject<TObject> m_object;
 
-namespace Photon::Pooling {
-    template<typename T>
-    struct PoolEntry {
-        T* m_object;
-        uint64_t m_returnedAtTick;
-    };
+    static PoolAllocation<TObject> Invalid() {
+        return PoolAllocation<TObject>({nullptr, {}});
+    }
 
-    // Owns the allocator and creates/destroys pooled objects with it.
-    template<typename T, PoolAllocator TAllocator>
-    class PoolStorage {
-    public:
-        static constexpr size_t k_defaultObjectsPerBlock = 16;
-        static constexpr bool k_isSelfAllocated = std::same_as<TAllocator, SelfAllocated>;
+    [[nodiscard]] bool IsValid() const {
+        return m_object.m_handle != nullptr && m_object.m_boundAllocation.IsValid();
+    }
 
-        PoolStorage()
-        : m_allocator(CreateDefaultAllocator()) { }
+    void Invalidate() {
+        m_object.m_handle = nullptr;
+        m_object.m_boundAllocation.Invalidate();
+    }
+};
 
-        template<typename TFirstArg, typename... TAllocatorArgs>
-        explicit PoolStorage(TFirstArg&& firstArg, TAllocatorArgs&&... allocatorArgs)
-        : m_allocator(std::forward<TFirstArg>(firstArg), std::forward<TAllocatorArgs>(allocatorArgs)...) { }
+template<typename TObject, RawAllocator TAllocator>
+class PoolCore {
+public:
+    using ObjectType = TObject;
+    using AllocatorType = TAllocator;
 
-        template<typename TCreateFunc>
-        [[nodiscard]] T* Create(TCreateFunc&& createFunc, Photon::Result& result) {
-            void* memory = nullptr;
-            if constexpr (!k_isSelfAllocated) {
-                memory = m_allocator.Allocate(sizeof(T), alignof(T));
-                if (memory == nullptr) {
-                    result = Photon::Result::UnknownFailure;
-                    return nullptr;
-                }
-            }
+    virtual ~PoolCore() {
+        DestroyFreeObjects();
+    }
 
-            InOutCreateParams<Photon::Result> inOutCreateParams{};
-            inOutCreateParams.m_result = Photon::Result::UnknownFailure;
-            inOutCreateParams.m_preAllocatedMemory = memory;
-            T* object = createFunc(&inOutCreateParams);
+    PoolAllocation<TObject*> Pop() {
+        WarmUp();
 
-            if (inOutCreateParams.m_result != Photon::Result::Success || object == nullptr) {
-                if (object != nullptr)
-                    Destroy(object);
-                else
-                    ReleaseMemory(memory);
-
-                result = Photon::Result::UnknownFailure;
-                return nullptr;
-            }
-
-            assert((k_isSelfAllocated || object == memory) && "CreateObject must construct in m_preAllocatedMemory");
-            result = Photon::Result::Success;
-            return object;
+        if (m_freeEntries.empty()) {
+            PoolAllocation<TObject*> poolAllocation = ExtendPool();
+            if (!poolAllocation.IsValid())
+                return poolAllocation;
         }
 
-        void Destroy(T* object) {
-            if constexpr (k_isSelfAllocated) {
-                delete object;
-            } else {
-                object->~T();
-                ReleaseMemory(object);
-            }
+        PoolEntry<TObject*> freeEntry = m_freeEntries.back();
+        m_freeEntries.pop_back();
+        return PoolAllocation<TObject*>(freeEntry.m_object);
+    }
+
+    PoolAllocation<std::shared_ptr<TObject>> PopSafeShared() {
+        PoolAllocation<TObject*> unsafeAllocation = this->Pop();
+        if (!unsafeAllocation.IsValid())
+            return PoolAllocation<std::shared_ptr<TObject>>::Invalid();
+
+        std::shared_ptr<TObject> sharedHandle(unsafeAllocation.m_object.m_handle,
+            [this, allocation = unsafeAllocation.m_object.m_boundAllocation](TObject* objectHandle) {
+                PoolAllocation<TObject*> returnedAllocation{PoolObject<TObject*>{objectHandle, allocation}};
+                this->Return(returnedAllocation);
+            });
+
+        return PoolAllocation<std::shared_ptr<TObject>>{
+            PoolObject<std::shared_ptr<TObject>>{std::move(sharedHandle), unsafeAllocation.m_object.m_boundAllocation}};
+    }
+
+    void Return(PoolAllocation<TObject*>& poolAllocation) {
+        if (!poolAllocation.IsValid())
+            return;
+
+        ResetObject(poolAllocation.m_object.m_handle);
+        m_freeEntries.emplace_back(poolAllocation.m_object, m_currentStamp);
+        poolAllocation.Invalidate();
+    }
+
+    void ReturnSafeShared(PoolAllocation<std::shared_ptr<TObject>>& poolAllocation) {
+        if (!poolAllocation.IsValid())
+            return;
+
+        poolAllocation.m_object.m_handle.reset();
+        poolAllocation.Invalidate();
+    }
+
+    void WarmUp() {
+        if (m_isWarmedUp)
+            return;
+
+        while (m_poolSize < m_limits.m_initialPoolSize) {
+            if (!ExtendPool().IsValid())
+                break;
         }
 
-    private:
-        TAllocator m_allocator;
+        m_isWarmedUp = true;
+    }
 
-        void ReleaseMemory(void* memory) {
-            if constexpr (FreeingAllocator<TAllocator>) {
-                if (memory != nullptr)
-                    m_allocator.Free(memory, sizeof(T));
-            }
+    virtual void Stamp() {
+        ++m_currentStamp;
+    }
+
+protected:
+    std::vector<PoolEntry<TObject*>> m_freeEntries;
+    uint64_t m_currentStamp{};
+    size_t m_poolSize{};
+
+    explicit PoolCore(const PoolLimits& limits)
+    : m_limits(limits) {}
+
+    virtual TObject* CreateObject(InOutCreateParams<Photon::Result>* inOutCreateParams) = 0;
+    virtual TAllocator& GetPoolAllocator() = 0;
+
+    virtual void ResetObject(TObject* object) {}
+
+    void DestroyFreeObjects() {
+        for (PoolEntry<TObject*>& entry : m_freeEntries)
+            entry.m_object.m_handle->~TObject();
+
+        m_poolSize -= m_freeEntries.size();
+        m_freeEntries.clear();
+    }
+
+private:
+    PoolLimits m_limits{};
+    bool m_isWarmedUp = false;
+
+    PoolAllocation<TObject*> ExtendPool() {
+        if (m_poolSize >= m_limits.m_maxPoolSize)
+            return PoolAllocation<TObject*>::Invalid();
+
+        TAllocator& poolAllocator = GetPoolAllocator();
+        HostMemoryAllocation allocation = MemoryModule::AllocateMemory<TAllocator, TObject>(poolAllocator, 1ull);
+        if (!allocation.IsValid())
+            return PoolAllocation<TObject*>::Invalid();
+
+        InOutCreateParams<Photon::Result> objectInOut{};
+        objectInOut.m_result = Photon::Result::UnknownFailure;
+        objectInOut.m_preAllocatedMemory = *allocation.m_memory;
+        TObject* poolObject = CreateObject(&objectInOut);
+        if (objectInOut.m_result != Photon::Result::Success || poolObject == nullptr) {
+            if (poolObject != nullptr)
+                poolObject->~TObject();
+
+            if constexpr (IndividualFreeingAllocator<TAllocator>)
+                poolAllocator.FreeMemory(allocation);
+
+            return PoolAllocation<TObject*>::Invalid();
         }
 
-        static TAllocator CreateDefaultAllocator() {
-            if constexpr (std::same_as<TAllocator, LinearAllocator>)
-                return LinearAllocator::ForObjects<T>(k_defaultObjectsPerBlock);
-            else
-                return TAllocator();
-        }
-    };
+        ++m_poolSize;
+        PoolObject<TObject*> extendedObject = PoolObject<TObject*>(poolObject, allocation);
+        m_freeEntries.emplace_back(extendedObject, m_currentStamp);
+        return PoolAllocation<TObject*>(extendedObject);
+    }
+};
 
-    // Free lists are used as stacks (push on return, pop on reuse), so they stay sorted by return time with the
-    // oldest entries at the front. Eviction scans from the front and stops at the first entry that is still fresh.
-    template<typename T, typename TDestroyFunc>
-    uint32_t EvictStaleEntries(std::vector<PoolEntry<T>>& freeEntries, uint64_t currentTick, const ShrinkPolicy& shrinkPolicy,
-        uint32_t liveCount, TDestroyFunc&& destroyFunc) {
-        uint32_t evictedCount = 0;
-        while (evictedCount < freeEntries.size()
-            && liveCount - evictedCount > shrinkPolicy.m_minRetained
-            && currentTick - freeEntries[evictedCount].m_returnedAtTick > shrinkPolicy.m_maxUnusedTicks) {
-            destroyFunc(freeEntries[evictedCount].m_object);
+template<typename TObject, IndividualFreeingAllocator TAllocator = SystemAllocator>
+class PoolShrinkableCore : public PoolCore<TObject, TAllocator> {
+public:
+    void Stamp() override {
+        PoolCore<TObject, TAllocator>::Stamp();
+        if (this->m_freeEntries.empty())
+            return;
+
+        TAllocator& poolAllocator = this->GetPoolAllocator();
+        size_t evictedCount = 0;
+        while (evictedCount < this->m_freeEntries.size()) {
+            PoolEntry<TObject*>& entry = this->m_freeEntries[evictedCount];
+            const uint64_t entryDeltaStamp = this->m_currentStamp - entry.m_returnStamp;
+            if (entryDeltaStamp <= m_shrinkPolicy.m_maxUnusedDeltaStamp)
+                break;
+
+            entry.m_object.m_handle->~TObject();
+            poolAllocator.FreeMemory(entry.m_object.m_boundAllocation);
             ++evictedCount;
         }
 
-        freeEntries.erase(freeEntries.begin(), freeEntries.begin() + evictedCount);
-        return evictedCount;
-    }
-}
-
-template<typename T, PoolAllocator TAllocator>
-class PoolCore {
-public:
-    virtual ~PoolCore() {
-        assert(m_freeEntries.size() == m_liveCount && "Pool destroyed while some of its objects are still in use");
-        for (const Photon::Pooling::PoolEntry<T>& entry : m_freeEntries)
-            m_storage.Destroy(entry.m_object);
-    }
-
-    PoolCore(const PoolCore&) = delete;
-    PoolCore& operator=(const PoolCore&) = delete;
-
-    [[nodiscard]] T* PopObject(Photon::Result& result) {
-        if (!m_isPrewarmed)
-            Prewarm();
-
-        if (m_freeEntries.empty())
-            return TryCreateObject(result);
-
-        T* object = m_freeEntries.back().m_object;
-        m_freeEntries.pop_back();
-        result = Photon::Result::Success;
-        return object;
-    }
-
-    void ReturnObject(T* object) {
-        if (object == nullptr)
+        if (evictedCount == 0)
             return;
 
-        ResetObject(object);
-        m_freeEntries.push_back({object, m_currentTick});
-    }
-
-    // Creates PoolLimits::m_initialCount objects now instead of on the first PopObject.
-    void Prewarm() {
-        m_isPrewarmed = true;
-        while (m_liveCount < m_limits.m_initialCount) {
-            Photon::Result createResult;
-            T* object = TryCreateObject(createResult);
-            if (object == nullptr)
-                break;
-
-            m_freeEntries.push_back({object, m_currentTick});
-        }
-    }
-
-    [[nodiscard]] uint32_t GetLiveCount() const {
-        return m_liveCount;
-    }
-
-    [[nodiscard]] uint32_t GetFreeCount() const {
-        return static_cast<uint32_t>(m_freeEntries.size());
+        this->m_freeEntries.erase(this->m_freeEntries.begin(), this->m_freeEntries.begin() + evictedCount);
+        this->m_poolSize -= evictedCount;
     }
 
 protected:
-    Photon::Pooling::PoolStorage<T, TAllocator> m_storage;
-    std::vector<Photon::Pooling::PoolEntry<T>> m_freeEntries;
-    uint64_t m_currentTick = 0;
-    uint32_t m_liveCount = 0;
-
-    template<typename... TAllocatorArgs>
-    explicit PoolCore(const PoolLimits& limits, TAllocatorArgs&&... allocatorArgs)
-    : m_storage(std::forward<TAllocatorArgs>(allocatorArgs)...), m_limits(limits) { }
-
-    virtual T* CreateObject(InOutCreateParams<Photon::Result>* inOutCreateParams) = 0;
-    virtual void ResetObject([[maybe_unused]] T* object) { }
+    PoolShrinkableCore(const PoolLimits& limits, const PoolShrinkPolicy& shrinkPolicy)
+    : PoolCore<TObject, TAllocator>(limits), m_shrinkPolicy(shrinkPolicy) {}
 
 private:
+    PoolShrinkPolicy m_shrinkPolicy;
+};
+
+template<typename TObject, RawAllocator TAllocator = SystemAllocator, auto TAllocatorCreateInfo = SystemAllocatorCreateInfo()>
+class Pool : public PoolCore<TObject, TAllocator> {
+public:
+    ~Pool() override {
+        this->DestroyFreeObjects();
+        m_poolAllocator.FreeAllMemory();
+    }
+
+protected:
+    TAllocator& GetPoolAllocator() override {
+        return m_poolAllocator;
+    }
+
+protected:
+    TAllocator m_poolAllocator;
+
+    explicit Pool(const PoolLimits& limits)
+    : PoolCore<TObject, TAllocator>(limits),
+    m_poolAllocator(TAllocatorCreateInfo) {}
+
+};
+
+template<typename TObject, IndividualFreeingAllocator TAllocator = SystemAllocator, auto TAllocatorCreateInfo = SystemAllocatorCreateInfo()>
+class PoolShrinkable : public PoolShrinkableCore<TObject, TAllocator> {
+public:
+    ~PoolShrinkable() override {
+        this->DestroyFreeObjects();
+        m_poolAllocator.FreeAllMemory();
+    }
+
+protected:
+    TAllocator& GetPoolAllocator() override {
+        return m_poolAllocator;
+    }
+
+protected:
+    TAllocator m_poolAllocator;
+
+    PoolShrinkable(const PoolLimits& limits, const PoolShrinkPolicy& shrinkPolicy)
+    : PoolShrinkableCore<TObject, TAllocator>(limits, shrinkPolicy),
+    m_poolAllocator(TAllocatorCreateInfo) {}
+
+};
+
+template<typename TPoolCore>
+concept PoolCoreType = std::derived_from<TPoolCore,
+    PoolCore<typename TPoolCore::ObjectType, typename TPoolCore::AllocatorType>>;
+
+template<ObjectDescriptor TDescriptor, PoolCoreType TPoolCore>
+class CachePoolAdaptor final : public TPoolCore {
+    using TObject = typename TPoolCore::ObjectType;
+    using TAllocator = typename TPoolCore::AllocatorType;
+    using TCreateFunc = IFunc<TObject*, const TDescriptor&, InOutCreateParams<Photon::Result>*>;
+
+protected:
+    TObject* CreateObject(InOutCreateParams<Photon::Result> *inOutCreateParams) override {
+        return m_createObjectFunc(m_objectDescriptor, inOutCreateParams);
+    }
+
+    TAllocator& GetPoolAllocator() override {
+        return m_allocator;
+    }
+
+public:
+    template<typename... TCoreArgs>
+    CachePoolAdaptor(
+        TAllocator& allocator,
+        const TDescriptor& objectDescriptor,
+        const TCreateFunc& createObjectFunc,
+        TCoreArgs&&... coreArgs)
+    : TPoolCore(std::forward<TCoreArgs>(coreArgs)...),
+    m_allocator(allocator),
+    m_objectDescriptor(objectDescriptor),
+    m_createObjectFunc(createObjectFunc)
+    {}
+
+private:
+    TAllocator& m_allocator;
+    TDescriptor m_objectDescriptor;
+    const TCreateFunc& m_createObjectFunc;
+};
+
+template<typename TObject, ObjectDescriptor TDescriptor>
+struct CachePoolAllocation : public PoolAllocation<TObject> {
+    TDescriptor m_descriptor;
+};
+
+template<typename TObject, ObjectDescriptor TDescriptor, RawAllocator TAllocator, PoolCoreType TPoolCore>
+requires std::same_as<typename TPoolCore::ObjectType, TObject> && std::same_as<typename TPoolCore::AllocatorType, TAllocator>
+class CachePoolCore {
+    using TAdaptor = CachePoolAdaptor<TDescriptor, TPoolCore>;
+
+public:
+    virtual ~CachePoolCore() = default;
+
+    CachePoolAllocation<TObject*, TDescriptor> Pop(const TDescriptor& desc) {
+        auto freeObjectsPoolIterator = m_freeObjectPools.find(desc);
+        if (freeObjectsPoolIterator == m_freeObjectPools.end())
+            freeObjectsPoolIterator = EmplaceSubPool(desc);
+
+        PoolAllocation<TObject*> adaptorPoolAllocation = freeObjectsPoolIterator->second.Pop();
+        return CachePoolAllocation<TObject*, TDescriptor>{adaptorPoolAllocation, desc};
+    }
+
+    CachePoolAllocation<std::shared_ptr<TObject>, TDescriptor> PopSafeShared(const TDescriptor& desc) {
+        CachePoolAllocation<TObject*, TDescriptor> unsafeAllocation = this->Pop(desc);
+        if (!unsafeAllocation.IsValid())
+            return CachePoolAllocation<std::shared_ptr<TObject>, TDescriptor>{PoolAllocation<std::shared_ptr<TObject>>::Invalid(), desc};
+
+        std::shared_ptr<TObject> sharedHandle(unsafeAllocation.m_object.m_handle,
+            [this, allocation = unsafeAllocation.m_object.m_boundAllocation, desc](TObject* objectHandle) {
+                CachePoolAllocation<TObject*, TDescriptor> returnedAllocation{{PoolObject<TObject*>{objectHandle, allocation}}, desc};
+                this->Return(returnedAllocation);
+            });
+
+        return CachePoolAllocation<std::shared_ptr<TObject>, TDescriptor>{
+            {PoolObject<std::shared_ptr<TObject>>{std::move(sharedHandle), unsafeAllocation.m_object.m_boundAllocation}}, desc};
+    }
+
+    void Return(CachePoolAllocation<TObject*, TDescriptor>& poolAllocation) {
+        if (!poolAllocation.IsValid())
+            return;
+
+        auto freeObjectsPoolIterator = m_freeObjectPools.find(poolAllocation.m_descriptor);
+        assert(freeObjectsPoolIterator != m_freeObjectPools.end());
+        if (freeObjectsPoolIterator == m_freeObjectPools.end())
+            return;
+
+        ResetObject(poolAllocation.m_object.m_handle);
+        freeObjectsPoolIterator->second.Return(poolAllocation);
+    }
+
+    void ReturnSafeShared(CachePoolAllocation<std::shared_ptr<TObject>, TDescriptor>& poolAllocation) {
+        if (!poolAllocation.IsValid())
+            return;
+
+        poolAllocation.m_object.m_handle.reset();
+        poolAllocation.Invalidate();
+    }
+
+    void Stamp() {
+        for (auto& [desc, subPool] : m_freeObjectPools)
+            subPool.Stamp();
+    }
+
+protected:
     PoolLimits m_limits;
-    bool m_isPrewarmed = false;
 
-    [[nodiscard]] T* TryCreateObject(Photon::Result& result) {
-        if (m_liveCount >= m_limits.m_maxCount) {
-            result = Photon::Result::UnknownFailure;
-            return nullptr;
-        }
+    virtual TAllocator& GetPoolAllocator() = 0;
+    virtual TObject* CreateObject(const TDescriptor& desc, InOutCreateParams<Photon::Result>* inOutCreateParams) = 0;
+    virtual void ResetObject(TObject* object) {}
 
-        T* object = m_storage.Create([this](InOutCreateParams<Photon::Result>* inOutCreateParams) {
-            return CreateObject(inOutCreateParams);
-        }, result);
+    using SubPoolMap = std::unordered_map<TDescriptor, TAdaptor, DescriptorHasher<TDescriptor>>;
+    using SubPoolIterator = typename SubPoolMap::iterator;
 
-        if (object != nullptr)
-            ++m_liveCount;
+    explicit CachePoolCore(const PoolLimits& limits)
+    : m_limits(limits) {}
 
-        return object;
-    }
-};
+    virtual SubPoolIterator EmplaceSubPool(const TDescriptor& desc) = 0;
 
-template<typename T, PoolAllocator TAllocator = LinearAllocator>
-class BulkPool : public PoolCore<T, TAllocator> {
-protected:
-    template<typename... TAllocatorArgs>
-    explicit BulkPool(const PoolLimits& limits, TAllocatorArgs&&... allocatorArgs)
-    : PoolCore<T, TAllocator>(limits, std::forward<TAllocatorArgs>(allocatorArgs)...) { }
-};
-
-template<typename T, ShrinkablePoolAllocator TAllocator = PageAllocator>
-class ShrinkablePool : public PoolCore<T, TAllocator> {
-public:
-    // Call once per frame (or whatever period the shrink policy is expressed in).
-    void Tick() {
-        ++this->m_currentTick;
-        const uint32_t evictedCount = Photon::Pooling::EvictStaleEntries(this->m_freeEntries, this->m_currentTick, m_shrinkPolicy,
-            this->m_liveCount, [this](T* object) { DestroyObject(object); });
-
-        this->m_liveCount -= evictedCount;
+    void DestroySubPools() {
+        m_freeObjectPools.clear();
     }
 
-protected:
-    template<typename... TAllocatorArgs>
-    ShrinkablePool(const PoolLimits& limits, const ShrinkPolicy& shrinkPolicy, TAllocatorArgs&&... allocatorArgs)
-    : PoolCore<T, TAllocator>(limits, std::forward<TAllocatorArgs>(allocatorArgs)...), m_shrinkPolicy(shrinkPolicy) { }
-
-    // Runs when Tick() evicts an object. An override that defers destruction takes ownership of the object, which is
-    // only valid with SelfAllocated. Destroying the pool itself always destroys objects immediately.
-    virtual void DestroyObject(T* object) {
-        this->m_storage.Destroy(object);
+    template<typename... TCoreArgs>
+    SubPoolIterator ConstructSubPool(const TDescriptor& desc, TCoreArgs&&... coreArgs) {
+        return m_freeObjectPools.try_emplace(desc, GetPoolAllocator(), desc, m_createObjectFunc, std::forward<TCoreArgs>(coreArgs)...).first;
     }
 
 private:
-    ShrinkPolicy m_shrinkPolicy;
+    SubPoolMap m_freeObjectPools;
+
+    ObjectFunc<CachePoolCore, TObject*, const TDescriptor&, InOutCreateParams<Photon::Result>*> m_createObjectFunc =
+        ObjectFunc<CachePoolCore, TObject*, const TDescriptor&, InOutCreateParams<Photon::Result>*>(this, &CachePoolCore::CreateObject);
 };
 
-template<typename T, PoolAllocator TAllocator = LinearAllocator>
-class SafeBulkPool : protected BulkPool<T, TAllocator> {
+template<typename TObject, ObjectDescriptor TDescriptor, RawAllocator TAllocator = SystemAllocator, auto TAllocatorCreateInfo = SystemAllocatorCreateInfo()>
+class CachePool : public CachePoolCore<TObject, TDescriptor, TAllocator, PoolCore<TObject, TAllocator>> {
+private:
+    using TCore = CachePoolCore<TObject, TDescriptor, TAllocator, PoolCore<TObject, TAllocator>>;
+
 public:
-    // The returned pointer gives the object back to the pool when its last copy is released, so it must not outlive
-    // the pool (destroying the pool with objects still out asserts).
-    [[nodiscard]] std::shared_ptr<T> PopObjectSafe(Photon::Result& result) {
-        T* object = this->PopObject(result);
-        if (object == nullptr)
-            return nullptr;
-
-        return std::shared_ptr<T>(object, [this](T* returnedObject) { this->ReturnObject(returnedObject); });
-    }
-
-    void ReturnObjectSafe(std::shared_ptr<T>& object) {
-        object.reset();
+    ~CachePool() override {
+        this->DestroySubPools();
+        m_poolAllocator.FreeAllMemory();
     }
 
 protected:
-    template<typename... TAllocatorArgs>
-    explicit SafeBulkPool(const PoolLimits& limits, TAllocatorArgs&&... allocatorArgs)
-    : BulkPool<T, TAllocator>(limits, std::forward<TAllocatorArgs>(allocatorArgs)...) { }
-};
-
-template<typename T, typename TDescriptor, ShrinkablePoolAllocator TAllocator = PageAllocator>
-requires std::is_base_of_v<CacheDescriptor, TDescriptor>
-    and std::equality_comparable<TDescriptor>
-    and std::copy_constructible<TDescriptor>
-class CachePool {
-public:
-    virtual ~CachePool() {
-        size_t freeCount = 0;
-        for (auto& [descriptor, subPool] : m_subPools) {
-            freeCount += subPool.m_freeEntries.size();
-            for (const Photon::Pooling::PoolEntry<T>& entry : subPool.m_freeEntries)
-                m_storage.Destroy(entry.m_object);
-        }
-
-        assert(freeCount == m_owners.size() && "CachePool destroyed while some of its objects are still in use");
+    TAllocator& GetPoolAllocator() override {
+        return m_poolAllocator;
     }
 
-    CachePool(const CachePool&) = delete;
-    CachePool& operator=(const CachePool&) = delete;
-
-    [[nodiscard]] T* PopObject(const TDescriptor& descriptor, Photon::Result& result) {
-        auto [subPoolIterator, isNewSubPool] = m_subPools.try_emplace(descriptor);
-        SubPool& subPool = subPoolIterator->second;
-        if (isNewSubPool)
-            Prewarm(descriptor, subPool);
-
-        if (subPool.m_freeEntries.empty())
-            return TryCreateObject(descriptor, subPool, result);
-
-        T* object = subPool.m_freeEntries.back().m_object;
-        subPool.m_freeEntries.pop_back();
-        result = Photon::Result::Success;
-        return object;
-    }
-
-    void ReturnObject(T* object) {
-        if (object == nullptr)
-            return;
-
-        auto ownerIterator = m_owners.find(object);
-        assert(ownerIterator != m_owners.end() && "Object doesn't belong to this CachePool");
-        if (ownerIterator == m_owners.end())
-            return;
-
-        ResetObject(object);
-        ownerIterator->second->m_freeEntries.push_back({object, m_currentTick});
-    }
-
-    // Call once per frame. Destroys stale objects and drops descriptors that have no objects left.
-    void Tick() {
-        ++m_currentTick;
-        for (auto subPoolIterator = m_subPools.begin(); subPoolIterator != m_subPools.end();) {
-            SubPool& subPool = subPoolIterator->second;
-            const uint32_t evictedCount = Photon::Pooling::EvictStaleEntries(subPool.m_freeEntries, m_currentTick, m_shrinkPolicy,
-                subPool.m_liveCount, [this](T* object) {
-                    m_owners.erase(object);
-                    DestroyObject(object);
-                });
-
-            subPool.m_liveCount -= evictedCount;
-            if (subPool.m_liveCount == 0)
-                subPoolIterator = m_subPools.erase(subPoolIterator);
-            else
-                ++subPoolIterator;
-        }
+    typename TCore::SubPoolIterator EmplaceSubPool(const TDescriptor& desc) override {
+        return this->ConstructSubPool(desc, this->m_limits);
     }
 
 protected:
-    template<typename... TAllocatorArgs>
-    CachePool(const PoolLimits& perDescriptorLimits, const ShrinkPolicy& shrinkPolicy, TAllocatorArgs&&... allocatorArgs)
-    : m_storage(std::forward<TAllocatorArgs>(allocatorArgs)...), m_limits(perDescriptorLimits), m_shrinkPolicy(shrinkPolicy) { }
-
-    virtual T* CreateObject(const TDescriptor& descriptor, InOutCreateParams<Photon::Result>* inOutCreateParams) = 0;
-    virtual void ResetObject([[maybe_unused]] T* object) { }
-
-    // Runs when Tick() evicts an object. See ShrinkablePool::DestroyObject.
-    virtual void DestroyObject(T* object) {
-        m_storage.Destroy(object);
-    }
+    explicit CachePool(const PoolLimits& limits)
+    : TCore(limits),
+    m_poolAllocator(TAllocatorCreateInfo) {}
 
 private:
-    struct SubPool {
-        std::vector<Photon::Pooling::PoolEntry<T>> m_freeEntries;
-        uint32_t m_liveCount = 0;
-    };
+    TAllocator m_poolAllocator;
+};
 
-    Photon::Pooling::PoolStorage<T, TAllocator> m_storage;
-    // unordered_map nodes never move, so the SubPool pointers stay valid until their sub-pool is erased.
-    std::unordered_map<TDescriptor, SubPool, DescriptorHasher<TDescriptor>> m_subPools;
-    std::unordered_map<T*, SubPool*> m_owners;
-    PoolLimits m_limits;
-    ShrinkPolicy m_shrinkPolicy;
-    uint64_t m_currentTick = 0;
+template<typename TObject, ObjectDescriptor TDescriptor, IndividualFreeingAllocator TAllocator = SystemAllocator, auto TAllocatorCreateInfo = SystemAllocatorCreateInfo()>
+class CachePoolShrinkable : public CachePoolCore<TObject, TDescriptor, TAllocator, PoolShrinkableCore<TObject, TAllocator>> {
+private:
+    using TCore = CachePoolCore<TObject, TDescriptor, TAllocator, PoolShrinkableCore<TObject, TAllocator>>;
 
-    void Prewarm(const TDescriptor& descriptor, SubPool& subPool) {
-        while (subPool.m_liveCount < m_limits.m_initialCount) {
-            Photon::Result createResult;
-            T* object = TryCreateObject(descriptor, subPool, createResult);
-            if (object == nullptr)
-                break;
-
-            subPool.m_freeEntries.push_back({object, m_currentTick});
-        }
+public:
+    ~CachePoolShrinkable() override {
+        this->DestroySubPools();
+        m_poolAllocator.FreeAllMemory();
     }
 
-    [[nodiscard]] T* TryCreateObject(const TDescriptor& descriptor, SubPool& subPool, Photon::Result& result) {
-        if (subPool.m_liveCount >= m_limits.m_maxCount) {
-            result = Photon::Result::UnknownFailure;
-            return nullptr;
-        }
-
-        T* object = m_storage.Create([this, &descriptor](InOutCreateParams<Photon::Result>* inOutCreateParams) {
-            return CreateObject(descriptor, inOutCreateParams);
-        }, result);
-
-        if (object == nullptr)
-            return nullptr;
-
-        ++subPool.m_liveCount;
-        m_owners.emplace(object, &subPool);
-        return object;
+protected:
+    TAllocator& GetPoolAllocator() override {
+        return m_poolAllocator;
     }
+
+    typename TCore::SubPoolIterator EmplaceSubPool(const TDescriptor& desc) override {
+        return this->ConstructSubPool(desc, this->m_limits, m_shrinkPolicy);
+    }
+
+protected:
+    CachePoolShrinkable(const PoolLimits& limits, const PoolShrinkPolicy& shrinkPolicy)
+    : TCore(limits),
+    m_poolAllocator(TAllocatorCreateInfo),
+    m_shrinkPolicy(shrinkPolicy) {}
+
+private:
+    TAllocator m_poolAllocator;
+    PoolShrinkPolicy m_shrinkPolicy;
 };

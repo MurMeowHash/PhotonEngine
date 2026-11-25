@@ -39,3 +39,8 @@ struct DescriptorHasher {
         return desc.GetIdentifier();
     }
 };
+
+template<typename TDescriptor>
+concept ObjectDescriptor = std::derived_from<TDescriptor, CacheDescriptor>
+    && std::equality_comparable<TDescriptor>
+    && std::copy_constructible<TDescriptor>;

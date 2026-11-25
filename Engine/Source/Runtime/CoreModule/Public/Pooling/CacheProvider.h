@@ -8,7 +8,7 @@
 #include "Allocator.h"
 #include "CacheDescriptor.h"
 
-template<typename TCached, typename TDescriptor, RawAllocator TAllocator = DefaultAllocator, auto TAllocatorCreateInfo = DefaultAllocatorCreateInfo{}>
+template<typename TCached, typename TDescriptor, RawAllocator TAllocator = SystemAllocator, auto TAllocatorCreateInfo = SystemAllocatorCreateInfo{}>
 requires std::is_base_of_v<CacheDescriptor, TDescriptor>
     and std::equality_comparable<TDescriptor>
     and std::copy_constructible<TDescriptor>

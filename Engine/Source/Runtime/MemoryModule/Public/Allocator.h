@@ -5,6 +5,7 @@
 #include "FactoryGlobals.h"
 #include "HostMemory.h"
 #include "Configurations/MemoryAllocationConfiguration.h"
+#include <unordered_set>
 
 template<typename TAllocator>
 concept RawAllocator = requires(TAllocator& allocator, size_t size, size_t alignment) {
@@ -31,53 +32,49 @@ namespace MemoryModule {
     }
 }
 
-struct DefaultAllocatorCreateInfo {
+struct SystemAllocatorCreateInfo {
 
 };
 
-class DefaultAllocator {
+class SystemAllocator {
 public:
-    explicit DefaultAllocator(MOCK_CREATE_INFO const DefaultAllocatorCreateInfo& createInfo) {}
+    ~SystemAllocator();
+    explicit SystemAllocator(MOCK_CREATE_INFO const SystemAllocatorCreateInfo& createInfo) {}
 
-    HostMemoryAllocation AllocateMemory(size_t size, size_t alignment) {
-        return HostMemoryAllocation(m_dedicatedAllocator.Allocate({size, alignment}), true);
-    }
-
-    void FreeAllMemory() {
-        m_dedicatedAllocator.FreeAll();
-    }
+    HostMemoryAllocation AllocateMemory(size_t size, size_t alignment);
+    void FreeMemory(HostMemoryAllocation& allocation);
+    void FreeAllMemory();
 
 private:
-    HostChunksAllocatorSeparate m_dedicatedAllocator{};
+    std::unordered_set<std::byte*> m_liveAllocations;
 };
 
 struct LinearAllocatorCreateInfo {
     size_t m_chunkSize;
     size_t m_dedicatedThreshold;
 
-    static LinearAllocatorCreateInfo FromValues(size_t chunkSize, size_t dedicatedThreshold) {
+    static constexpr LinearAllocatorCreateInfo Values(size_t chunkSize, size_t dedicatedThreshold) {
         return LinearAllocatorCreateInfo(chunkSize, dedicatedThreshold);
     }
 
-    static LinearAllocatorCreateInfo FromDefaults() {
+    static constexpr LinearAllocatorCreateInfo Default() {
         return LinearAllocatorCreateInfo(
             MemoryAllocationConfiguration::k_defaultMemoryChunkSize,
             MemoryAllocationConfiguration::k_defaultMemoryChunkSize / MemoryAllocationConfiguration::k_defaultMaxSharedAllocationPart
             );
     }
 
-    static LinearAllocatorCreateInfo FromSizeDefaultDedicated(size_t chunkSize) {
+    static constexpr LinearAllocatorCreateInfo WithChunkSize(size_t chunkSize) {
         return LinearAllocatorCreateInfo(chunkSize, chunkSize / MemoryAllocationConfiguration::k_defaultMaxSharedAllocationPart);
     }
 
-    static LinearAllocatorCreateInfo FromEmptyThreshold(size_t chunkSize) {
+    static constexpr LinearAllocatorCreateInfo DedicateOnlyOversized(size_t chunkSize) {
         return LinearAllocatorCreateInfo(chunkSize, chunkSize);
     }
 };
 
 class LinearAllocator {
 public:
-    LinearAllocator();
     explicit LinearAllocator(const LinearAllocatorCreateInfo& createInfo);
 
     [[nodiscard]] HostMemoryAllocation AllocateMemory(size_t size, size_t alignment);
@@ -94,11 +91,42 @@ struct PageAllocatorCreateInfo {
     size_t m_pageSize;
     size_t m_dedicatedThreshold;
     bool m_releaseEmptyPages;
+
+    static constexpr PageAllocatorCreateInfo Values(size_t pageSize, size_t dedicatedThreshold) {
+        return PageAllocatorCreateInfo{pageSize, dedicatedThreshold, MemoryAllocationConfiguration::k_defaultReleaseEmptyPages};
+    }
+
+    static constexpr PageAllocatorCreateInfo WithPageSize(size_t pageSize) {
+        return PageAllocatorCreateInfo{
+            pageSize,
+            pageSize / MemoryAllocationConfiguration::k_defaultMaxSharedAllocationPart,
+            MemoryAllocationConfiguration::k_defaultReleaseEmptyPages
+        };
+    }
+
+    static constexpr PageAllocatorCreateInfo DedicateOnlyOversized(size_t pageSize) {
+        return PageAllocatorCreateInfo{
+            pageSize,
+            pageSize,
+            MemoryAllocationConfiguration::k_defaultReleaseEmptyPages
+        };
+    }
+
+    [[nodiscard]] constexpr PageAllocatorCreateInfo KeepEmptyPages() const {
+        PageAllocatorCreateInfo createInfo = *this;
+        createInfo.m_releaseEmptyPages = false;
+        return createInfo;
+    }
+
+    [[nodiscard]] constexpr PageAllocatorCreateInfo DiscardEmptyPages() const {
+        PageAllocatorCreateInfo createInfo = *this;
+        createInfo.m_releaseEmptyPages = true;
+        return createInfo;
+    }
 };
 
 class PageAllocator {
 public:
-    PageAllocator();
     explicit PageAllocator(const PageAllocatorCreateInfo& createInfo);
 
     [[nodiscard]] HostMemoryAllocation AllocateMemory(size_t size, size_t alignment);

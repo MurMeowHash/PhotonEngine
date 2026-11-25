@@ -1,7 +1,46 @@
 #include "../Public/Allocator.h"
+#include "MemoryOperationsCommon.h"
 
-LinearAllocator::LinearAllocator()
-: LinearAllocator(LinearAllocatorCreateInfo{}) { }
+SystemAllocator::~SystemAllocator() {
+    FreeAllMemory();
+}
+
+HostMemoryAllocation SystemAllocator::AllocateMemory(size_t size, size_t alignment) {
+    AlignedAllocation allocation = Photon::MemoryOperationsCommon::AllocateAligned(size, alignment);
+    if (!allocation.IsValid())
+        return {};
+
+    std::byte* rawByteAddress = static_cast<std::byte*>(allocation.m_rawAddress);
+    std::byte* alignedByteAddress = static_cast<std::byte*>(allocation.m_alignedAddress);
+    const uintptr_t rawAddressInt = reinterpret_cast<uintptr_t>(rawByteAddress);
+    const uintptr_t alignedAddressInt = reinterpret_cast<uintptr_t>(alignedByteAddress);
+
+    HostMemoryInitializeInfo memInitializeInfo{
+        rawByteAddress,
+        rawAddressInt,
+        {size, alignedAddressInt, alignedAddressInt - rawAddressInt}};
+
+    m_liveAllocations.emplace(rawByteAddress);
+    return HostMemoryAllocation(HostMemory(memInitializeInfo), true);
+}
+
+void SystemAllocator::FreeMemory(HostMemoryAllocation &allocation) {
+    if (!allocation.IsValid())
+        return;
+
+    std::byte* rawMemory = allocation.m_memory.GetBaseHandle();
+    m_liveAllocations.erase(rawMemory);
+    std::free(rawMemory);
+    allocation.Invalidate();
+}
+
+void SystemAllocator::FreeAllMemory() {
+    for (std::byte* liveAllocation : m_liveAllocations) {
+        std::free(liveAllocation);
+    }
+
+    m_liveAllocations.clear();
+}
 
 LinearAllocator::LinearAllocator(const LinearAllocatorCreateInfo& createInfo)
 : m_pooledChunks({createInfo.m_chunkSize}),
@@ -29,9 +68,6 @@ void LinearAllocator::FreeAllMemory() {
     m_pooledChunks.FreeAll();
     m_dedicatedChunks.Release();
 }
-
-PageAllocator::PageAllocator()
-: PageAllocator(PageAllocatorCreateInfo{}) { }
 
 PageAllocator::PageAllocator(const PageAllocatorCreateInfo& createInfo)
 : m_pooledPages({createInfo.m_pageSize, createInfo.m_releaseEmptyPages}),

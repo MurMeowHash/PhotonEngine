@@ -29,6 +29,7 @@ target_link_libraries(CoreModule
         PUBLIC
         MemoryModule
         FactoryModule
+        DelegateModule
         INTERFACE
         PhotonBuildConfig
 )
