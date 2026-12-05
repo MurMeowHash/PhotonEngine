@@ -30,7 +30,7 @@ uint32_t RenderGeometryDrawCommandList::GetDrawCommandsCount() const {
 
 const RenderObject& RenderGeometryDrawCommandList::GetDrawCommandRenderObject(uint32_t commandIndex) const {
     assert(commandIndex < m_geometryDrawCommands.size());
-    return m_buildRenderScene->GetObject(m_geometryDrawCommands[commandIndex].m_renderObjectIndex);
+    return m_buildRenderScene->GetRenderObject(m_geometryDrawCommands[commandIndex].m_renderObjectIndex);
 }
 
 uint64_t RenderGeometryDrawCommandList::GenerateSortKey(const RenderObject& sceneObject, RenderGeometryPassType passType,

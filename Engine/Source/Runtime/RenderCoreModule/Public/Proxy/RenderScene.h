@@ -48,7 +48,7 @@ public:
         return m_objects.size();
     }
 
-    [[nodiscard]] const RenderObject& GetObject(uint32_t index) const {
+    [[nodiscard]] const RenderObject& GetRenderObject(uint32_t index) const {
         assert(index < m_objects.size());
         return m_objects[index].m_object;
     }

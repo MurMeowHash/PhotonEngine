@@ -14,7 +14,7 @@ struct RHLPassBeginAttachmentInfo {
     VulkanRHLAttachmentLoadOp m_loadOp;
 };
 
-namespace RenderPipeline::Photon {
+namespace RenderPipeline {
     void BeginRasterPass(VulkanRHLCommandBuffer* rhlCommandBuffer, RenderSceneTargets* renderSceneTargets,
         std::span<const RHLPassBeginAttachmentInfo> colorAttachments, const std::optional<RHLPassBeginAttachmentInfo>& depthAttachment,
         UInt32Rect viewRect);

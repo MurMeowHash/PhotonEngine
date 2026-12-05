@@ -5,11 +5,13 @@ target_sources(RenderPipelineModule.Photon
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/PhotonRenderPipeline.h
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/OpaqueGeometryPassRendering.h
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/PassRenderingCommon.h
-        ${CMAKE_CURRENT_SOURCE_DIR}/Public/PhotonRenderPrimitives.h
+            ${CMAKE_CURRENT_SOURCE_DIR}/Public/PhotonRenderPrimitives.h
+            ${CMAKE_CURRENT_SOURCE_DIR}/Public/SkyboxPassRendering.h
         PRIVATE
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/PhotonRenderPipeline.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/OpaqueGeometryPassRendering.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/PassRenderingCommon.cpp
+            ${CMAKE_CURRENT_SOURCE_DIR}/Private/SkyboxPassRendering.cpp
 )
 
 target_include_directories(RenderPipelineModule.Photon
@@ -26,6 +28,7 @@ target_link_libraries(RenderPipelineModule.Photon
         MathModule
         PRIVATE
         VulkanRHLModule
+        ModuleBaseModule.Core
 )
 
 if(MSVC)

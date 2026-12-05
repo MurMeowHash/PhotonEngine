@@ -9,11 +9,13 @@ target_sources(RenderPipelineModule.Core
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/Configurations/RenderTargetConfiguration.h
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/RenderPipelineCoreModule.h
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/RenderingCommands/RenderGeometryProcessing.h
+            ${CMAKE_CURRENT_SOURCE_DIR}/Public/ScreenPassRendering.h
         PRIVATE
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/RenderSceneTargets.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/RenderTargetPool.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/RenderPipelineCoreModule.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/RenderingCommands/RenderGeometryProcessing.cpp
+            ${CMAKE_CURRENT_SOURCE_DIR}/Private/ScreenPassRendering.cpp
 )
 
 target_include_directories(RenderPipelineModule.Core

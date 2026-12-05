@@ -1,7 +1,7 @@
 #include "../Public/PassRenderingCommon.h"
 #include "VulkanRHLCommandBuffer.h"
 
-void RenderPipeline::Photon::BeginRasterPass(VulkanRHLCommandBuffer* rhlCommandBuffer, RenderSceneTargets* renderSceneTargets,
+void RenderPipeline::BeginRasterPass(VulkanRHLCommandBuffer* rhlCommandBuffer, RenderSceneTargets* renderSceneTargets,
         std::span<const RHLPassBeginAttachmentInfo> colorAttachments, const std::optional<RHLPassBeginAttachmentInfo>& depthAttachment,
         UInt32Rect viewRect) {
     std::vector<VulkanRHLRenderPassAttachmentInput> passColorAttachments{};
@@ -45,6 +45,6 @@ void RenderPipeline::Photon::BeginRasterPass(VulkanRHLCommandBuffer* rhlCommandB
     rhlCommandBuffer->SetScissor(viewRect);
 }
 
-void RenderPipeline::Photon::EndRasterPass(VulkanRHLCommandBuffer *rhlCommandBuffer) {
+void RenderPipeline::EndRasterPass(VulkanRHLCommandBuffer *rhlCommandBuffer) {
     rhlCommandBuffer->EndRenderPass();
 }

@@ -2,8 +2,9 @@
 #include "VulkanRHLCommandBuffer.h"
 #include "RenderSceneTargets.h"
 #include "RenderingCommands/RenderGeometryProcessing.h"
+#include "PassRenderingCommon.h"
 
-void RenderPipeline::Photon::RecordOpaqueGeometryPass(VulkanRHLCommandBuffer *rhlCommandBuffer, const OpaqueGeometryPassInput &input) {
+void RenderPipeline::RecordOpaqueGeometryPass(VulkanRHLCommandBuffer *rhlCommandBuffer, const OpaqueGeometryPassInput &input) {
     for (const PhotonRenderView& renderView : input.m_renderViews) {
         rhlCommandBuffer->SetGlobalUniformBuffer(renderView.m_viewState->GetViewUniformDataBuffer());
 

@@ -72,4 +72,4 @@ private:
 };
 
 #define GET_GLOBAL_SHADER(ShaderClass)    \
-    Photon::Vulkan::g_vulkanRHLModule->GetGlobalShadersBlob()->Resolve<ShaderClass>()
+    ::Photon::Vulkan::g_vulkanRHLModule->GetGlobalShadersBlob()->Resolve<ShaderClass>()

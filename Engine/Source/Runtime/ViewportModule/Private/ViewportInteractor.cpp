@@ -33,6 +33,7 @@ ViewportInteractor::~ViewportInteractor() {
 }
 
 ViewportInteractor::ViewportInteractor() {
+    m_globalShadersBlob = g_activeModuleSequence->ResolveModule<VulkanRHLModule>()->GetGlobalShadersBlob();
     CreateDummyRenderScene();
 }
 
@@ -76,7 +77,8 @@ void ViewportInteractor::DrawViewport(VulkanRHLCommandBufferImmediate* rhlComman
     renderViewport.m_views = {&renderView, 1};
     RenderSceneInput renderSceneInput{
         m_dummyRenderScene,
-        &renderViewport
+        &renderViewport,
+        m_globalShadersBlob
     };
     renderPipeline->Render(rhlCommandBuffer, renderSceneInput);
     delete renderPipeline;
@@ -273,7 +275,7 @@ void ViewportInteractor::CreateDummyRenderScene() {
 
     const VulkanRHLUniformBufferLayout* unlitMaterialLayout = UnlitMaterial::GetBufferLayout();
     RenderMaterialCreateInfo dummyMaterialCreateInfo{};
-    RenderMaterialPassShaders dummyOpaqueMaterialPassShaders(GET_GLOBAL_SHADER(UnlitVS), GET_GLOBAL_SHADER(UnlitFS));
+    RenderMaterialPassShaders dummyOpaqueMaterialPassShaders(m_globalShadersBlob->Resolve<UnlitVS>(), m_globalShadersBlob->Resolve<UnlitFS>());
     dummyMaterialCreateInfo.AddPassShaders(RenderGeometryPassType::GPT_Opaque, dummyOpaqueMaterialPassShaders);
     dummyMaterialCreateInfo.m_materialLayout = unlitMaterialLayout;
     m_dummyRenderMaterial = RenderMaterial::Create(dummyMaterialCreateInfo);

@@ -11,6 +11,7 @@ class RenderMaterial;
 class RenderTexture;
 class RenderObjectIdentifier;
 class RenderViewState;
+class GlobalShadersBlob;
 
 class Viewport;
 class VulkanRHLCommandBufferImmediate;
@@ -32,6 +33,7 @@ private:
     RenderTexture* m_dummySkyboxTexture = nullptr;
     RenderEnvironmentIdentifier m_dummyEnvironmentIdentifier = RenderEnvironmentIdentifier(Photon::Result::UnknownFailure);
     RenderViewState* m_viewportViewState = nullptr;
+    GlobalShadersBlob* m_globalShadersBlob = nullptr;
     std::chrono::steady_clock::time_point m_startTime = std::chrono::steady_clock::now();
 
     void CreateDummyRenderScene();
