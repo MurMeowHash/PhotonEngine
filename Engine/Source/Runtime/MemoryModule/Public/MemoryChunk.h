@@ -138,7 +138,7 @@ class MemoryChunk : public MemoryChunkBase<MemoryAllocationRequest<TSize>, TMemo
 public:
     [[nodiscard]] bool TryAllocate(const MemoryAllocationRequest<TSize>& request, TMemory& outAllocation) override {
         TSize alignedOffset = Photon::MemoryOperationsCommon::AlignForward(m_offset, request.m_alignment);
-        if (request.m_size + alignedOffset > m_memory.GetSize())
+        if (request.m_size + alignedOffset > m_memory.GetOffset() + m_memory.GetSize())
             return false;
 
         MemoryInitializeInfo<TSize> memInitializeInfo{};

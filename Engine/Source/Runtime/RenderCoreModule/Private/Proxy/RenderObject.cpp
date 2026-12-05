@@ -9,7 +9,7 @@ RenderObject::~RenderObject() {
 
 RenderObject::RenderObject(RenderObject &&other) noexcept
 : RenderResource(std::move(other)), m_mesh(other.m_mesh), m_material(other.m_material), m_transform(other.m_transform),
-m_objectUniformDataBuffer(other.m_objectUniformDataBuffer) {
+m_objectUniformDataBuffer(other.m_objectUniformDataBuffer), m_passRasterDescriptors(std::move(other.m_passRasterDescriptors)) {
     other.m_objectUniformDataBuffer = nullptr;
 }
 
@@ -23,6 +23,7 @@ RenderObject& RenderObject::operator=(RenderObject &&other) noexcept {
     m_material = other.m_material;
     m_transform = other.m_transform;
     m_objectUniformDataBuffer = other.m_objectUniformDataBuffer;
+    m_passRasterDescriptors = std::move(other.m_passRasterDescriptors);
     other.m_objectUniformDataBuffer = nullptr;
     return *this;
 }
@@ -34,6 +35,7 @@ Photon::Result RenderObject::Create(const RenderObjectInternalCreateInfo &create
     RHLUniformBufferCreateInfo bufferCreateInfo{VulkanRHLBufferUpdateFrequency::Dynamic};
     InOutCreateParams<Photon::Result> bufferInOut{};
     outObject.m_objectUniformDataBuffer = createInfo.m_dynamicRHL->CreateRHLUniformBuffer<ObjectUniformData>(bufferCreateInfo, &bufferInOut);
+    outObject.GenerateRasterDescriptors();
     return bufferInOut.m_result;
 }
 
@@ -49,4 +51,24 @@ void RenderObject::Commit(VulkanRHLCommandBuffer *rhlCommandBuffer) {
     };
 
     rhlCommandBuffer->WriteUniformBuffer(m_objectUniformDataBuffer, &objectData);
+}
+
+void RenderObject::GenerateRasterDescriptors() {
+    for (uint32_t geometryPass = 0u; geometryPass < RenderGeometryPassType::GPT_Count; geometryPass++) {
+        const RenderMaterialPassShaders& passShaders = m_material->GetPassShaders(static_cast<RenderGeometryPassType>(geometryPass));
+        VulkanRHLRasterDescriptor passRasterDescriptor{};
+        passRasterDescriptor
+            .AddVertexStage(VulkanRHLVertexShadingStage()
+                .SetVertexShader(passShaders.m_vertexShader)
+                .SetVertexLayout(m_mesh->GetVertexInput()->GetVertexLayout())
+                )
+            .AddPrimitiveAssemblyStage(VulkanRHLPrimitiveAssemblyStage()
+                .SetPrimitiveType(Photon::Vulkan::RHLPrimitiveType::Triangle)
+                )
+            .AddFragmentStage(VulkanRHLFragmentShadingStage()
+                .SetFragmentShader(passShaders.m_fragmentShader)
+                );
+
+        m_passRasterDescriptors[geometryPass] = std::move(passRasterDescriptor);
+    }
 }

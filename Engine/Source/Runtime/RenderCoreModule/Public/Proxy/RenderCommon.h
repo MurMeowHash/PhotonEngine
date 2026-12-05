@@ -4,6 +4,11 @@
 
 class VulkanRHLCommandBuffer;
 
+enum RenderGeometryPassType : uint32_t {
+    GPT_Opaque = 0u,
+    GPT_Count = 1u,
+};
+
 class RenderResource {
 public:
     virtual ~RenderResource() = default;

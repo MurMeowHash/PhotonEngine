@@ -22,6 +22,9 @@ target_link_libraries(EngineLoopModule.Engine
         ModuleBaseModule.Core
         ModuleBaseModule.Engine
         EngineModule.Core
+        RenderPipelineModule.Core
+        VulkanRHLModule
+        WindowModule.Core
 )
 
 if(MSVC)

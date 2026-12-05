@@ -1,8 +1,7 @@
 #pragma once
 
-#include "Public/UniformBuffers/Environment.hlsl"
-#include "Public/UniformBuffers/View.hlsl"
+#include "Public/UniformBuffers/Scene.hlsl"
 
 float3 SampleSkybox(float3 worldDirection) {
-    return Environment_skyboxTexture.SampleLevel(View_sharedBilinearClampedSampler, worldDirection, 0).rgb;
+    return Scene_skyboxTexture.SampleLevel(Scene_skyboxTextureSampler, worldDirection, 0).rgb;
 }

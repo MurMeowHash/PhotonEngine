@@ -1,6 +1,6 @@
 #pragma once
 
-#include "RenderData/RenderTarget.h"
+#include "RenderTarget.h"
 #include <cstdint>
 
 class VulkanRHLCommandBufferImmediate;

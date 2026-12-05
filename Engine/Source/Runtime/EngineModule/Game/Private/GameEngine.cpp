@@ -4,16 +4,16 @@
 #include "ForwardViewport.h"
 #include "ViewportInteractor.h"
 #include "VulkanRHLCommandBufferImmediate.h"
+#include "VulkanRHLModule.h"
+
+using Photon::Module::g_activeModuleSequence;
 
 Photon::Result GameEngine::Initialize() {
     Photon::Result windowCreateResult = CreateGameWindow();
     if (windowCreateResult != Photon::Result::Success)
         return windowCreateResult;
 
-    Photon::Result cmdBufferCreateResult = CreateFrameCommandBuffer();
-    if (cmdBufferCreateResult != Photon::Result::Success)
-        return cmdBufferCreateResult;
-
+    m_rhlCommandBufferImmediate = g_activeModuleSequence->ResolveModule<VulkanRHLModule>()->GetCommandBufferImmediate();
     Photon::Result viewportCreateResult = CreateGameViewport();
     if (viewportCreateResult != Photon::Result::Success)
         return viewportCreateResult;
@@ -23,20 +23,19 @@ Photon::Result GameEngine::Initialize() {
 
 Photon::Result GameEngine::Tick() {
     RenderViewports();
-    m_rhlCommandBuffer->Reset();
+    m_rhlCommandBufferImmediate->Reset();
     return Photon::Result::Success;
 }
 
 Photon::Result GameEngine::Exit() {
     delete m_gameViewportInteractor;
     delete m_gameViewport;
-    delete m_rhlCommandBuffer;
     delete m_gameWindow;
     return Photon::Result::Success;
 }
 
 void GameEngine::RenderViewports() {
-    m_gameViewportInteractor->RenderViewport(m_rhlCommandBuffer);
+    m_gameViewportInteractor->DrawViewport(m_rhlCommandBufferImmediate);
 }
 
 Photon::Result GameEngine::CreateGameWindow() {
@@ -47,7 +46,7 @@ Photon::Result GameEngine::CreateGameWindow() {
 }
 
 Photon::Result GameEngine::CreateGameViewport() {
-    m_gameViewportInteractor = new ViewportInteractor(m_rhlCommandBuffer);
+    m_gameViewportInteractor = new ViewportInteractor();
     ForwardViewportCreateInfo viewportCreateInfo{};
     viewportCreateInfo.m_viewportWindowHandle = m_gameWindow->GetHandle();
     viewportCreateInfo.m_viewportWidth = m_gameWindow->GetWidth();
@@ -61,10 +60,4 @@ Photon::Result GameEngine::CreateGameViewport() {
     m_gameViewportInteractor->ConnectViewport(m_gameViewport);
     m_gameWindow->AttachViewport(m_gameViewportInteractor);
     return Photon::Result::Success;
-}
-
-Photon::Result GameEngine::CreateFrameCommandBuffer() {
-    InOutCreateParams<Photon::Result> inOut{};
-    m_rhlCommandBuffer = VulkanRHLCommandBufferImmediate::Create({}, &inOut);
-    return inOut.m_result;
 }

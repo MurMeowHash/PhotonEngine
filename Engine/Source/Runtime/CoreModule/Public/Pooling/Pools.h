@@ -203,7 +203,7 @@ private:
 template<typename TObject, IndividualFreeingAllocator TAllocator = SystemAllocator>
 class PoolShrinkableCore : public PoolCore<TObject, TAllocator> {
 public:
-    void Stamp() override {
+    void Stamp() final override {
         PoolCore<TObject, TAllocator>::Stamp();
         if (this->m_freeEntries.empty())
             return;
@@ -245,7 +245,7 @@ public:
     }
 
 protected:
-    TAllocator& GetPoolAllocator() override {
+    TAllocator& GetPoolAllocator() final override {
         return m_poolAllocator;
     }
 
@@ -267,7 +267,7 @@ public:
     }
 
 protected:
-    TAllocator& GetPoolAllocator() override {
+    TAllocator& GetPoolAllocator() final override {
         return m_poolAllocator;
     }
 
@@ -321,6 +321,10 @@ private:
 template<typename TObject, ObjectDescriptor TDescriptor>
 struct CachePoolAllocation : public PoolAllocation<TObject> {
     TDescriptor m_descriptor;
+
+    static CachePoolAllocation Invalid(const TDescriptor& desc) {
+        return CachePoolAllocation{PoolAllocation<TObject>::Invalid(), desc};
+    }
 };
 
 template<typename TObject, ObjectDescriptor TDescriptor, RawAllocator TAllocator, PoolCoreType TPoolCore>
@@ -424,11 +428,11 @@ public:
     }
 
 protected:
-    TAllocator& GetPoolAllocator() override {
+    TAllocator& GetPoolAllocator() final override {
         return m_poolAllocator;
     }
 
-    typename TCore::SubPoolIterator EmplaceSubPool(const TDescriptor& desc) override {
+    typename TCore::SubPoolIterator EmplaceSubPool(const TDescriptor& desc) final override {
         return this->ConstructSubPool(desc, this->m_limits);
     }
 
@@ -453,11 +457,11 @@ public:
     }
 
 protected:
-    TAllocator& GetPoolAllocator() override {
+    TAllocator& GetPoolAllocator() final override {
         return m_poolAllocator;
     }
 
-    typename TCore::SubPoolIterator EmplaceSubPool(const TDescriptor& desc) override {
+    typename TCore::SubPoolIterator EmplaceSubPool(const TDescriptor& desc) final override {
         return this->ConstructSubPool(desc, this->m_limits, m_shrinkPolicy);
     }
 

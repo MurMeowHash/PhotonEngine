@@ -13,7 +13,6 @@ target_sources(RenderCoreModule
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/Proxy/RenderView.h
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/Proxy/RenderShaderResource.h
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/Proxy/RenderEnvironment.h
-            ${CMAKE_CURRENT_SOURCE_DIR}/Public/RenderTargetPool.h
         PRIVATE
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/Proxy/RenderScene.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/Proxy/RenderObject.cpp
@@ -23,7 +22,6 @@ target_sources(RenderCoreModule
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/Proxy/RenderView.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/Proxy/RenderShaderResource.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/Proxy/RenderEnvironment.cpp
-            ${CMAKE_CURRENT_SOURCE_DIR}/Private/RenderTargetPool.cpp
 )
 
 target_include_directories(RenderCoreModule
@@ -40,6 +38,8 @@ target_link_libraries(RenderCoreModule
         FactoryModule
         CoreModule
         ModuleBaseModule.Core
+        MemoryModule
+        MathModule
         PRIVATE
 )
 

@@ -5,6 +5,8 @@
 class ModuleSequence;
 class GameWindow;
 class IEngine;
+class VulkanRHLModule;
+class WindowModule;
 
 class CoreLoop : public IEngineLoop {
 public:
@@ -14,4 +16,6 @@ public:
 
 private:
     IEngine* m_engine = nullptr;
+    VulkanRHLModule* m_vulkanRHLModule = nullptr;
+    WindowModule* m_windowModule = nullptr;
 };

@@ -32,16 +32,35 @@ void VulkanRHLCommandBuffer::Transition(VulkanRHLTextureTransition &&textureTran
     Transition(transitionBatch);
 }
 
-void VulkanRHLCommandBuffer::SetViewport(const VulkanRHLViewportRect &viewportRect) {
+void VulkanRHLCommandBuffer::SetViewport(const VulkanRHLViewportBounds &viewportRect) {
     m_rhlGraphicsWorkContext->SetViewport(viewportRect);
 }
 
-void VulkanRHLCommandBuffer::SetScissor(const VulkanRHLRect &scissorRect) {
+void VulkanRHLCommandBuffer::SetScissor(const UInt32Rect &scissorRect) {
     m_rhlGraphicsWorkContext->SetScissor(scissorRect);
 }
 
 void VulkanRHLCommandBuffer::BindPipeline(const VulkanRHLGraphicsPipelineDescriptor &pipelineDesc) {
     m_rhlGraphicsWorkContext->BindPipeline(pipelineDesc);
+}
+
+void VulkanRHLCommandBuffer::BindPipeline(const VulkanRHLRasterDescriptor &rasterDesc) {
+    assert(!m_currentRenderPassState.IsEmpty());
+
+    VulkanRHLPresentationStage pipelinePresentationStage{};
+    uint32_t passColorAttachmentsCount = m_currentRenderPassState.GetColorAttachmentsCount();
+    for (uint32_t attachmentIndex = 0u; attachmentIndex < passColorAttachmentsCount; attachmentIndex++)
+        pipelinePresentationStage.m_colorAttachments.emplace_back(m_currentRenderPassState.GetColorAttachment(attachmentIndex).m_rhlTexture->GetFormat());
+
+    if (m_currentRenderPassState.HasDepthAttachment())
+        pipelinePresentationStage.m_depthAttachment = m_currentRenderPassState.GetDepthAttachment().m_rhlTexture->GetFormat();
+
+    VulkanRHLGraphicsPipelineDescriptor pipelineDesc{};
+    pipelineDesc
+        .FromRasterDescriptor(rasterDesc)
+        .AddPresentationStage(pipelinePresentationStage);
+
+    BindPipeline(pipelineDesc);
 }
 
 void VulkanRHLCommandBuffer::BindVertexInput(VulkanRHLVertexInput* vertexInput) {
@@ -58,9 +77,17 @@ void VulkanRHLCommandBuffer::DrawMeshIndexed(VulkanRHLBuffer *indexBuffer, uint3
 
 void VulkanRHLCommandBuffer::BeginRenderPass(const VulkanRHLRenderPassBeginInfo &passBeginInfo) {
     m_rhlGraphicsWorkContext->BeginRenderPass(passBeginInfo);
+
+    m_currentRenderPassState.SetColorAttachmentsCount(passBeginInfo.m_colorAttachments.size());
+    for (const VulkanRHLRenderPassAttachmentInput& colorAttachmentInput : passBeginInfo.m_colorAttachments)
+        m_currentRenderPassState.AddColorAttachment({colorAttachmentInput.m_rhlTexture});
+
+    if (passBeginInfo.m_depthAttachment.has_value())
+        m_currentRenderPassState.SetDepthAttachment({passBeginInfo.m_depthAttachment->m_rhlTexture});
 }
 
 void VulkanRHLCommandBuffer::EndRenderPass() {
+    m_currentRenderPassState.Clear();
     m_rhlGraphicsWorkContext->EndRenderPass();
 }
 

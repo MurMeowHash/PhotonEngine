@@ -16,9 +16,8 @@ private:
     Window* m_gameWindow = nullptr;
     ViewportInteractor* m_gameViewportInteractor = nullptr;
     Viewport* m_gameViewport = nullptr;
-    VulkanRHLCommandBufferImmediate* m_rhlCommandBuffer = nullptr;
+    VulkanRHLCommandBufferImmediate* m_rhlCommandBufferImmediate = nullptr;
 
     [[nodiscard]] Photon::Result CreateGameWindow();
     [[nodiscard]] Photon::Result CreateGameViewport();
-    [[nodiscard]] Photon::Result CreateFrameCommandBuffer();
 };

@@ -33,13 +33,13 @@ VulkanRHLGraphicsWorkContext* VulkanRHLGraphicsWorkContext::Create([[maybe_unuse
     return instance;
 }
 
-void VulkanRHLGraphicsWorkContext::SetViewport(const VulkanRHLViewportRect &viewportRect) {
-    m_pendingGFXState->SetViewport(vk::Viewport(viewportRect.m_minX, viewportRect.m_minY, viewportRect.m_maxX,
-        viewportRect.m_maxY, viewportRect.m_minZ, viewportRect.m_maxZ));
+void VulkanRHLGraphicsWorkContext::SetViewport(const VulkanRHLViewportBounds &viewportRect) {
+    m_pendingGFXState->SetViewport(vk::Viewport(viewportRect.m_minX, viewportRect.m_minY, viewportRect.m_maxX - viewportRect.m_minX,
+        viewportRect.m_maxY - viewportRect.m_minY, viewportRect.m_minZ, viewportRect.m_maxZ));
 }
 
-void VulkanRHLGraphicsWorkContext::SetScissor(const VulkanRHLRect &scissorRect) {
-    m_pendingGFXState->SetScissor(RHLRectToVulkan(scissorRect));
+void VulkanRHLGraphicsWorkContext::SetScissor(const UInt32Rect &scissorRect) {
+    m_pendingGFXState->SetScissor(Vulkan::MathRectToVulkan(scissorRect));
 }
 
 void VulkanRHLGraphicsWorkContext::BindPipeline(const VulkanRHLGraphicsPipelineDescriptor &pipelineDesc) {
@@ -76,27 +76,27 @@ void VulkanRHLGraphicsWorkContext::BeginRenderPass(const VulkanRHLRenderPassBegi
     std::vector<vk::RenderingAttachmentInfo> vulkanColorAttachments;
     vulkanColorAttachments.reserve(passBeginInfo.m_colorAttachments.size());
 
-    for (const VulkanRHLRenderPassColorAttachmentInput& colorAttachmentInput : passBeginInfo.m_colorAttachments) {
+    for (const VulkanRHLRenderPassAttachmentInput& colorAttachmentInput : passBeginInfo.m_colorAttachments) {
         vk::RenderingAttachmentInfo attachmentInfo{};
         attachmentInfo.imageView = colorAttachmentInput.m_rhlTexture->GetDefaultImageView()->GetHandle();
         attachmentInfo.imageLayout = vk::ImageLayout::eColorAttachmentOptimal;
-        attachmentInfo.loadOp = vk::AttachmentLoadOp::eClear;
+        attachmentInfo.loadOp = Vulkan::RHLAttachmentLoadOpToVulkan(colorAttachmentInput.m_loadOp);
         attachmentInfo.storeOp = vk::AttachmentStoreOp::eStore;
-        attachmentInfo.clearValue = vk::ClearValue(vk::ClearColorValue(colorAttachmentInput.m_clearColor.r,
-            colorAttachmentInput.m_clearColor.g, colorAttachmentInput.m_clearColor.b, colorAttachmentInput.m_clearColor.a));
+        attachmentInfo.clearValue = Vulkan::RHLColorClearValueToVulkan(colorAttachmentInput.m_clearValue);
         vulkanColorAttachments.emplace_back(attachmentInfo);
     }
 
-    const VulkanRHLRenderPassDepthAttachmentInput& depthAttachment = passBeginInfo.m_depthAttachment;
     vk::RenderingAttachmentInfo depthAttachmentInfo{};
-    depthAttachmentInfo.imageView = depthAttachment.m_depthTexture->GetDefaultImageView()->GetHandle();
-    depthAttachmentInfo.imageLayout = vk::ImageLayout::eDepthStencilAttachmentOptimal;
-    depthAttachmentInfo.loadOp = vk::AttachmentLoadOp::eClear;
-    depthAttachmentInfo.storeOp = vk::AttachmentStoreOp::eDontCare;
-    depthAttachmentInfo.clearValue = vk::ClearValue(vk::ClearDepthStencilValue(depthAttachment.m_clearValue));
+    if (passBeginInfo.m_depthAttachment.has_value()) {
+        depthAttachmentInfo.imageView = passBeginInfo.m_depthAttachment->m_rhlTexture->GetDefaultImageView()->GetHandle();
+        depthAttachmentInfo.imageLayout = vk::ImageLayout::eDepthStencilAttachmentOptimal;
+        depthAttachmentInfo.loadOp = Vulkan::RHLAttachmentLoadOpToVulkan(passBeginInfo.m_depthAttachment->m_loadOp);
+        depthAttachmentInfo.storeOp = vk::AttachmentStoreOp::eDontCare;
+        depthAttachmentInfo.clearValue = Vulkan::RHLDepthClearValueToVulkan(passBeginInfo.m_depthAttachment->m_clearValue);
+    }
 
     vk::RenderingInfo renderingInfo{};
-    renderingInfo.renderArea = RHLRectToVulkan(passBeginInfo.m_renderAffectedRect);
+    renderingInfo.renderArea = Vulkan::MathRectToVulkan(passBeginInfo.m_renderAffectedRect);
     renderingInfo.layerCount = 1;
     renderingInfo.colorAttachmentCount = vulkanColorAttachments.size();
     renderingInfo.pColorAttachments = vulkanColorAttachments.data();
@@ -188,9 +188,4 @@ void VulkanRHLGraphicsWorkContext::ApplyGlobalUniformBuffers(VulkanRHLShaderStag
         VulkanShaderGlobalSlotEntry slotEntry = rhlShader->GetGlobalSlotEntry(slotIndex);
         SetUniformBuffer(rhlShader, GetGlobalUniformBuffer(slotEntry.m_slot), slotEntry.m_resourceIndex);
     }
-}
-
-vk::Rect2D VulkanRHLGraphicsWorkContext::RHLRectToVulkan(const VulkanRHLRect &rhlRect) {
-    return vk::Rect2D(vk::Offset2D(static_cast<int32_t>(rhlRect.m_minX), static_cast<int32_t>(rhlRect.m_minY)),
-        vk::Extent2D(rhlRect.m_maxX, rhlRect.m_maxY));
 }

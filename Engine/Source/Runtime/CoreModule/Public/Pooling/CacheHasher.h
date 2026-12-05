@@ -6,6 +6,11 @@
 
 class CacheHasher {
 public:
+    CacheHasher& FromHash(size_t hash) {
+        m_seed = hash;
+        return *this;
+    }
+
     template<typename T>
     CacheHasher& Combine(const T& value) {
         m_seed ^= std::hash<T>{}(value) + 0x9e3779b9 + (m_seed << 6) + (m_seed >> 2);

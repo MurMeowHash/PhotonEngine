@@ -35,10 +35,3 @@ namespace Photon::Vulkan {
     inline VulkanDynamicRHL* g_vulkanDynamicRHL = nullptr;
     inline VulkanRHLModule* g_vulkanRHLModule = nullptr;
 }
-
-struct VulkanRHLRect {
-    uint32_t m_minX;
-    uint32_t m_minY;
-    uint32_t m_maxX;
-    uint32_t m_maxY;
-};

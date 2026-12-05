@@ -1,10 +1,15 @@
 add_library(RenderPipelineModule.Photon STATIC)
 
 target_sources(RenderPipelineModule.Photon
-            PUBLIC
-        ${CMAKE_CURRENT_SOURCE_DIR}/Public/PhotonRenderPipeline.h
-            PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/Private/PhotonRenderPipeline.cpp
+        PUBLIC
+            ${CMAKE_CURRENT_SOURCE_DIR}/Public/PhotonRenderPipeline.h
+            ${CMAKE_CURRENT_SOURCE_DIR}/Public/OpaqueGeometryPassRendering.h
+            ${CMAKE_CURRENT_SOURCE_DIR}/Public/PassRenderingCommon.h
+        ${CMAKE_CURRENT_SOURCE_DIR}/Public/PhotonRenderPrimitives.h
+        PRIVATE
+            ${CMAKE_CURRENT_SOURCE_DIR}/Private/PhotonRenderPipeline.cpp
+            ${CMAKE_CURRENT_SOURCE_DIR}/Private/OpaqueGeometryPassRendering.cpp
+            ${CMAKE_CURRENT_SOURCE_DIR}/Private/PassRenderingCommon.cpp
 )
 
 target_include_directories(RenderPipelineModule.Photon
@@ -15,8 +20,11 @@ target_include_directories(RenderPipelineModule.Photon
 )
 
 target_link_libraries(RenderPipelineModule.Photon
-        PRIVATE
+        PUBLIC
         RenderPipelineModule.Core
+        RenderCoreModule
+        MathModule
+        PRIVATE
         VulkanRHLModule
 )
 

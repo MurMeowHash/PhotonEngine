@@ -6,6 +6,7 @@
 #include "VulkanRHLModule.h"
 #include "PhotonGlobals.h"
 #include "RenderCoreModule.h"
+#include "RenderPipelineCoreModule.h"
 
 #if PHOTON_ENVIRONMENT_IS_GAME
 #include "GameEngineModule.h"
@@ -19,6 +20,7 @@ namespace Photon::Module {
         ModuleBlueprint::Bind<WindowModule>().To<WindowModule>().Finalize(),
         ModuleBlueprint::Bind<VulkanRHLModule>().To<VulkanRHLModule>().Finalize(),
         ModuleBlueprint::Bind<RenderCoreModule>().To<RenderCoreModule>().Finalize(),
+        ModuleBlueprint::Bind<RenderPipelineCoreModule>().To<RenderPipelineCoreModule>().Finalize(),
 #if PHOTON_ENVIRONMENT_IS_GAME
         ModuleBlueprint::Bind<GameEngineModule>().To<GameEngineModule>().To<EngineModule>().Finalize(),
 #else

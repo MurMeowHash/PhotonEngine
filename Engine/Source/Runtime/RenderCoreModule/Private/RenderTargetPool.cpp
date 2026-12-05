@@ -1,2 +1,0 @@
-#include "../Public/RenderTargetPool.h"
-

@@ -5,12 +5,12 @@ target_sources(ViewportModule
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/Viewport.h
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/ViewportInteractor.h
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/ForwardViewport.h
-            ${CMAKE_CURRENT_SOURCE_DIR}/Public/Shaders/DummyTriangleShader.h
+            ${CMAKE_CURRENT_SOURCE_DIR}/Public/Shaders/UnlitShader.h
         PRIVATE
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/Viewport.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/ViewportInteractor.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/ForwardViewport.cpp
-            ${CMAKE_CURRENT_SOURCE_DIR}/Private/Shaders/DummyTriangleShader.cpp
+            ${CMAKE_CURRENT_SOURCE_DIR}/Private/Shaders/UnlitShader.cpp
 )
 
 target_include_directories(ViewportModule
@@ -23,12 +23,15 @@ target_include_directories(ViewportModule
 target_link_libraries(ViewportModule
         PUBLIC
         VulkanRHLModule
+        RenderCoreModule
         PRIVATE
         FactoryModule
         CoreModule
         ModuleBaseModule.Core
         glm
         stb
+        RenderPipelineModule.Core
+        RenderPipelineModule.Photon
 )
 
 if(MSVC)

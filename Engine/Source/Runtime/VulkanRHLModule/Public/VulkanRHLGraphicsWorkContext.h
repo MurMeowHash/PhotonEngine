@@ -7,11 +7,13 @@
 #include "PipelineState/GFX/VulkanGraphicsPipelineState.h"
 #include <glm/glm.hpp>
 #include "VulkanGlobals.h"
+#include "Rect.h"
 #include "VertexFactory/VulkanRHLVertexInput.h"
 #include "Resources/VulkanRHLSampler.h"
 #include "Resources/VulkanRHLTexture.h"
+#include <optional>
 
-struct VulkanRHLViewportRect {
+struct VulkanRHLViewportBounds {
     float m_minX;
     float m_minY;
     float m_minZ;
@@ -20,20 +22,65 @@ struct VulkanRHLViewportRect {
     float m_maxZ;
 };
 
-struct VulkanRHLRenderPassColorAttachmentInput {
-    VulkanRHLTexture* m_rhlTexture;
-    glm::vec4 m_clearColor;
+union VulkanRHLClearValue {
+    glm::vec4 m_colorValue;
+    float m_depthValue;
+
+    [[nodiscard]] static VulkanRHLClearValue CreateColor(const glm::vec4& colorValue) {
+        VulkanRHLClearValue clearValue{};
+        clearValue.m_colorValue = colorValue;
+        return clearValue;
+    }
+
+    [[nodiscard]] static VulkanRHLClearValue CreateDepth(float depthValue) {
+        VulkanRHLClearValue clearValue{};
+        clearValue.m_depthValue = depthValue;
+        return clearValue;
+    }
 };
 
-struct VulkanRHLRenderPassDepthAttachmentInput {
-    VulkanRHLTexture* m_depthTexture = nullptr;
-    float m_clearValue{};
+enum class VulkanRHLAttachmentLoadOp : uint32_t {
+    Clear = 0u,
+    Load = 1u,
+};
+
+namespace Vulkan {
+    [[nodiscard]] inline vk::ClearValue RHLColorClearValueToVulkan(const VulkanRHLClearValue& clearValue) {
+        return vk::ClearValue(vk::ClearColorValue(clearValue.m_colorValue.r, clearValue.m_colorValue.g, clearValue.m_colorValue.b, clearValue.m_colorValue.a));
+    }
+
+    [[nodiscard]] inline vk::ClearValue RHLDepthClearValueToVulkan(const VulkanRHLClearValue& clearValue) {
+        return vk::ClearValue(vk::ClearDepthStencilValue(clearValue.m_depthValue));
+    }
+
+    [[nodiscard]] inline vk::Rect2D MathRectToVulkan(const UInt32Rect& rect) {
+        return vk::Rect2D(vk::Offset2D(static_cast<int32_t>(rect.m_minX), static_cast<int32_t>(rect.m_minY)),
+            vk::Extent2D(rect.m_maxX, rect.m_maxY));
+    }
+
+    [[nodiscard]] inline vk::AttachmentLoadOp RHLAttachmentLoadOpToVulkan(VulkanRHLAttachmentLoadOp loadOp) {
+        switch (loadOp) {
+            case VulkanRHLAttachmentLoadOp::Clear:
+                return vk::AttachmentLoadOp::eClear;
+            case VulkanRHLAttachmentLoadOp::Load:
+                return vk::AttachmentLoadOp::eLoad;
+            default:
+                assert(false);
+                return vk::AttachmentLoadOp::eNone;
+        }
+    }
+}
+
+struct VulkanRHLRenderPassAttachmentInput {
+    VulkanRHLTexture* m_rhlTexture;
+    VulkanRHLClearValue m_clearValue;
+    VulkanRHLAttachmentLoadOp m_loadOp;
 };
 
 struct VulkanRHLRenderPassBeginInfo {
-    std::vector<VulkanRHLRenderPassColorAttachmentInput> m_colorAttachments;
-    VulkanRHLRenderPassDepthAttachmentInput m_depthAttachment;
-    VulkanRHLRect m_renderAffectedRect;
+    std::span<VulkanRHLRenderPassAttachmentInput> m_colorAttachments;
+    std::optional<VulkanRHLRenderPassAttachmentInput> m_depthAttachment;
+    UInt32Rect m_renderAffectedRect;
 };
 
 struct VulkanRHLGraphicsWorkContextCreateInfo {
@@ -52,8 +99,8 @@ public:
     static VulkanRHLGraphicsWorkContext* Create([[maybe_unused]] const VulkanRHLGraphicsWorkContextCreateInfo& createInfo,
                                                 InOutCreateParams<Photon::Result>* inOutCreateParams = nullptr);
 
-    void SetViewport(const VulkanRHLViewportRect& viewportRect);
-    void SetScissor(const VulkanRHLRect& scissorRect);
+    void SetViewport(const VulkanRHLViewportBounds& viewportRect);
+    void SetScissor(const UInt32Rect& scissorRect);
     void BindPipeline(const VulkanRHLGraphicsPipelineDescriptor& pipelineDesc);
     void BindVertexInput(VulkanRHLVertexInput* vertexInput);
     void DrawPrimitive(uint32_t vertexCount);
@@ -71,6 +118,4 @@ private:
     VulkanGraphicsPipelineState* m_pendingGFXState = nullptr;
 
     void ApplyGlobalUniformBuffers(VulkanRHLShaderStage shaderStage, VulkanGraphicsPipeline* gfxPipeline);
-
-    static vk::Rect2D RHLRectToVulkan(const VulkanRHLRect& rhlRect);
 };

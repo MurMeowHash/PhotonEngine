@@ -4,6 +4,7 @@ target_sources(MathModule
         PUBLIC
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/Range.h
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/Math.h
+            ${CMAKE_CURRENT_SOURCE_DIR}/Public/Rect.h
         PRIVATE
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/Range.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/Math.cpp

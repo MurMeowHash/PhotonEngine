@@ -6,6 +6,7 @@
 #include <unordered_map>
 #include "VulkanDefinitions.h"
 #include "Resources/VulkanRHLTextureWrite.h"
+#include "RenderPass/VulkanRHLRenderPassState.h"
 
 class VulkanRHLViewport;
 class VulkanRHLBuffer;
@@ -50,9 +51,10 @@ public:
     void Transition(const VulkanRHLResourceTransitionRequestBatch& transitionRequests);
     void Transition(VulkanRHLTextureTransition&& textureTransition);
 
-    void SetViewport(const VulkanRHLViewportRect& viewportRect);
-    void SetScissor(const VulkanRHLRect& scissorRect);
+    void SetViewport(const VulkanRHLViewportBounds& viewportRect);
+    void SetScissor(const UInt32Rect& scissorRect);
     void BindPipeline(const VulkanRHLGraphicsPipelineDescriptor& pipelineDesc);
+    void BindPipeline(const VulkanRHLRasterDescriptor& rasterDesc);
     void BindVertexInput(VulkanRHLVertexInput* vertexInput);
     void DrawPrimitive(uint32_t vertexCount);
     void DrawMeshIndexed(VulkanRHLBuffer* indexBuffer, uint32_t indexCount);
@@ -78,6 +80,8 @@ protected:
     std::unordered_map<VulkanRHLPipeline, VulkanRHLCommandWorkContext*> m_commandWorkContexts;
 
 private:
+    VulkanRHLRenderPassState m_currentRenderPassState{};
+
     void AddCommandWorkContext(VulkanRHLCommandWorkContext* workContext);
     [[nodiscard]] VulkanRHLCommandWorkContext* GetCommandWorkContext(VulkanRHLPipeline pipeline) const;
 };

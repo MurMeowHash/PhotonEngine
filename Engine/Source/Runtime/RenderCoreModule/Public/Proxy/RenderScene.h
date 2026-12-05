@@ -39,6 +39,20 @@ public:
     void DestroyRenderEnvironment(RenderEnvironmentIdentifier renderId);
 
     void Commit(VulkanRHLCommandBuffer* rhlCommandBuffer);
+
+    [[nodiscard]] VulkanRHLUniformBuffer* GetSceneUniformDataBuffer() const {
+        return m_sceneUniformDataBuffer;
+    }
+
+    [[nodiscard]] uint32_t GetObjectsCount() const {
+        return m_objects.size();
+    }
+
+    [[nodiscard]] const RenderObject& GetObject(uint32_t index) const {
+        assert(index < m_objects.size());
+        return m_objects[index].m_object;
+    }
+
 private:
     VulkanDynamicRHL* m_dynamicRHL = nullptr;
     VulkanRHLUniformBuffer* m_sceneUniformDataBuffer = nullptr;

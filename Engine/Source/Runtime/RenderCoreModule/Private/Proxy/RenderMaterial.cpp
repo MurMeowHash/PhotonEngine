@@ -30,7 +30,7 @@ void RenderMaterialFlusher::Commit(VulkanRHLCommandBuffer *rhlCommandBuffer) {
 
 RenderMaterial::~RenderMaterial() {
     RenderMaterialFlusher::Get().UnmarkMaterialDirty(this);
-    delete m_materialUniformBuffer;
+    delete m_materialUniformDataBuffer;
 }
 
 RenderMaterial* RenderMaterial::Create(const RenderMaterialCreateInfo& createInfo, InOutCreateParams<Photon::Result>* inOutCreateParams) {
@@ -43,9 +43,9 @@ RenderMaterial* RenderMaterial::Create(const RenderMaterialCreateInfo& createInf
     }
 
     RenderMaterial* instance = Photon::AllocateObject<RenderMaterial>(inOutCreateParams);
-    instance->m_basePassShaders = createInfo.m_basePassShaders;
+    instance->m_passShaders = createInfo.m_passShaders;
     instance->m_materialLayout = createInfo.m_materialLayout;
-    instance->m_materialUniformBuffer = materialUniformBuffer;
+    instance->m_materialUniformDataBuffer = materialUniformBuffer;
     instance->m_constants.resize(createInfo.m_materialLayout->m_constantBufferSize);
     instance->m_resources.resize(createInfo.m_materialLayout->m_resourceIndices.size(), RenderMaterialResourceParameter::Invalid());
     Photon::PushResult(Photon::Result::Success, inOutCreateParams);
@@ -55,7 +55,7 @@ RenderMaterial* RenderMaterial::Create(const RenderMaterialCreateInfo& createInf
 void RenderMaterial::Commit(VulkanRHLCommandBuffer *rhlCommandBuffer) {
     RenderResource::Commit(rhlCommandBuffer);
 
-    VulkanRHLUniformResourceTableWrite resourceWrite{};
+    VulkanRHLUniformResourceTableWrite resourceWrite{m_materialLayout};
     for (uint32_t i = 0u; i < m_resources.size(); i++) {
         if (!m_resources[i].IsValid())
             continue;
@@ -75,5 +75,5 @@ void RenderMaterial::Commit(VulkanRHLCommandBuffer *rhlCommandBuffer) {
         }
     }
 
-    rhlCommandBuffer->WriteUniformBuffer(m_materialUniformBuffer, m_constants.data(), resourceWrite);
+    rhlCommandBuffer->WriteUniformBuffer(m_materialUniformDataBuffer, m_constants.data(), resourceWrite);
 }

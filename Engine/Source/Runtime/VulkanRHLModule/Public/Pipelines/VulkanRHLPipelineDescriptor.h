@@ -48,7 +48,7 @@ struct VulkanRHLFragmentShadingStage {
 
 struct VulkanRHLPresentationStage {
     std::vector<VulkanRHLFormat> m_colorAttachments;
-    VulkanRHLFormat m_depthAttachment;
+    VulkanRHLFormat m_depthAttachment = VulkanRHLFormat::F_None;
 
     bool operator==(const VulkanRHLPresentationStage&) const = default;
 
@@ -61,6 +61,38 @@ struct VulkanRHLPresentationStage {
         m_depthAttachment = depthAttachment;
         return *this;
     }
+};
+
+class VulkanRHLRasterDescriptor : public CacheDescriptorImmutable {
+    friend class VulkanRHLGraphicsPipelineDescriptor;
+public:
+    VulkanRHLRasterDescriptor& AddVertexStage(const VulkanRHLVertexShadingStage& vertexShadingStage) {
+        m_vertexShadingStage = vertexShadingStage;
+        return *this;
+    }
+
+    VulkanRHLRasterDescriptor& AddPrimitiveAssemblyStage(const VulkanRHLPrimitiveAssemblyStage& primitiveAssemblyStage) {
+        m_primitiveAssemblyStage = primitiveAssemblyStage;
+        return *this;
+    }
+
+    VulkanRHLRasterDescriptor& AddFragmentStage(const VulkanRHLFragmentShadingStage& fragmentShadingStage) {
+        m_fragmentShadingStage = fragmentShadingStage;
+        return *this;
+    }
+
+protected:
+    void GenerateIdentifier(CacheHasher& hasher) const override {
+        hasher.Combine(static_cast<const void*>(m_vertexShadingStage.m_rhlVertexShader))
+            .Combine(static_cast<const void*>(m_vertexShadingStage.m_vertexLayout))
+            .Combine(m_primitiveAssemblyStage.m_primitiveType)
+            .Combine(static_cast<const void*>(m_fragmentShadingStage.m_rhlFragmentShader));
+    }
+
+private:
+    VulkanRHLVertexShadingStage m_vertexShadingStage;
+    VulkanRHLPrimitiveAssemblyStage m_primitiveAssemblyStage;
+    VulkanRHLFragmentShadingStage m_fragmentShadingStage;
 };
 
 class VulkanRHLGraphicsPipelineDescriptor : public CacheDescriptorImmutable {
@@ -94,13 +126,26 @@ public:
         return *this;
     }
 
+    VulkanRHLGraphicsPipelineDescriptor& FromRasterDescriptor(const VulkanRHLRasterDescriptor& rasterDescriptor) {
+        m_vertexShadingStage = rasterDescriptor.m_vertexShadingStage;
+        m_primitiveAssemblyStage = rasterDescriptor.m_primitiveAssemblyStage;
+        m_fragmentShadingStage = rasterDescriptor.m_fragmentShadingStage;
+        m_rasterHash = rasterDescriptor.GetIdentifier();
+        return *this;
+    }
+
 protected:
     void GenerateIdentifier(CacheHasher& hasher) const override {
-        hasher.Combine(static_cast<const void*>(m_vertexShadingStage.m_rhlVertexShader))
-            .Combine(static_cast<const void*>(m_vertexShadingStage.m_vertexLayout))
-            .Combine(m_primitiveAssemblyStage.m_primitiveType)
-            .Combine(static_cast<const void*>(m_fragmentShadingStage.m_rhlFragmentShader))
-            .CombineRange(m_presentationStage.m_colorAttachments)
+        if (m_rasterHash != 0ull) {
+            hasher.FromHash(m_rasterHash);
+        } else {
+            hasher.Combine(static_cast<const void*>(m_vertexShadingStage.m_rhlVertexShader))
+                .Combine(static_cast<const void*>(m_vertexShadingStage.m_vertexLayout))
+                .Combine(m_primitiveAssemblyStage.m_primitiveType)
+                .Combine(static_cast<const void*>(m_fragmentShadingStage.m_rhlFragmentShader));
+        }
+
+        hasher.CombineRange(m_presentationStage.m_colorAttachments)
             .Combine(m_presentationStage.m_depthAttachment);
     }
 
@@ -109,4 +154,6 @@ private:
     VulkanRHLPrimitiveAssemblyStage m_primitiveAssemblyStage;
     VulkanRHLFragmentShadingStage m_fragmentShadingStage;
     VulkanRHLPresentationStage m_presentationStage;
+
+    size_t m_rasterHash = 0ull;
 };

@@ -60,14 +60,14 @@ public:
 
     void InvalidateMemory() {
         m_freeRanges.clear();
-        m_freeRanges.emplace_back(m_memory.GetOffset(), m_memory.GetAllocationSize());
+        m_freeRanges.emplace_back(m_memory.GetOffset(), m_memory.GetOffset() + m_memory.GetAllocationSize());
     }
 
     [[nodiscard]] bool IsEmpty() const {
         if (m_freeRanges.empty())
             return false;
 
-        return m_freeRanges[0] == MemoryRange<TSize>(m_memory.GetOffset(), m_memory.GetAllocationSize());
+        return m_freeRanges[0] == MemoryRange<TSize>(m_memory.GetOffset(), m_memory.GetOffset() + m_memory.GetAllocationSize());
     }
 
 protected:

@@ -153,6 +153,9 @@ target_sources(VulkanRHLModule
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/Descriptors/VulkanDescriptorSet.h
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/Descriptors/VulkanDescriptorSetWriter.h
 
+        ## RenderPass
+            ${CMAKE_CURRENT_SOURCE_DIR}/Public/RenderPass/VulkanRHLRenderPassState.h
+
         PRIVATE
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/Memory/VulkanMemoryCommon.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/Memory/VulkanDeviceMemory.cpp
@@ -283,6 +286,7 @@ target_link_libraries(VulkanRHLModule
         vulkan
         CoreModule
         MemoryModule
+        MathModule
         DelegateModule
         glm
         spirv-reflect

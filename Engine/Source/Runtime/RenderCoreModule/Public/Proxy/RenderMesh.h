@@ -154,6 +154,19 @@ public:
     ~RenderMesh();
     static RenderMesh* Create(const RenderMeshCreateInfo& createInfo,
         InOutCreateParams<Photon::Result>* inOutCreateParams = nullptr);
+
+    [[nodiscard]] VulkanRHLVertexInput* GetVertexInput() const {
+        return m_vertexInput;
+    }
+
+    [[nodiscard]] VulkanRHLBuffer* GetIndexBuffer() const {
+        return m_indexBuffer;
+    }
+
+    [[nodiscard]] uint32_t GetIndexCount() const {
+        return m_indexCount;
+    }
+
 private:
     std::vector<VulkanRHLBuffer*> m_vertexBuffers{};
     VulkanRHLVertexInput* m_vertexInput = nullptr;

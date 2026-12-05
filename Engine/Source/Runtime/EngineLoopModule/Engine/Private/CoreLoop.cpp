@@ -2,9 +2,11 @@
 #include "ModuleSequence.h"
 #include "EngineModuleGlobals.h"
 #include "ModuleGlobals.h"
+#include "RenderTargetPool.h"
+#include "VulkanRHLModule.h"
+#include "WindowModule.h"
 
 using Photon::Module::g_activeModuleSequence;
-using Photon::Vulkan::g_vulkanDynamicRHL;
 
 bool CoreLoop::Initialize() {
     g_activeModuleSequence = new ModuleSequence(Photon::Module::g_prioritizedModuleSequence);
@@ -25,19 +27,20 @@ bool CoreLoop::Initialize() {
     if (engineInitializeResult != Photon::Result::Success)
         return false;
 
+    m_vulkanRHLModule = g_activeModuleSequence->ResolveModule<VulkanRHLModule>();
+    m_windowModule = g_activeModuleSequence->ResolveModule<WindowModule>();
+
     return true;
 }
 
 bool CoreLoop::Tick() {
-    WindowModule* windowModule;
-    if (!g_activeModuleSequence->TryResolveModule<WindowModule>(windowModule))
-        return false;
-
-    windowModule->GetWindowEventDispatcher()->DispatchEvents();
-    g_vulkanDynamicRHL->Tick();
+    m_windowModule->GetWindowEventDispatcher()->DispatchEvents();
+    m_vulkanRHLModule->GetVulkanDynamicRHL()->Tick();
     Photon::Result engineTickResult = m_engine->Tick();
     if (engineTickResult != Photon::Result::Success)
         return false;
+
+    RenderPipeline::g_renderTargetPool->Stamp(); // TODO: needs to tick in module related system not in core loop
 
     return true;
 }

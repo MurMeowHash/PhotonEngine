@@ -7,6 +7,7 @@
 #include "Resources/ShaderUniformStruct.h"
 #include "CoreGlobals.h"
 #include "RenderCommon.h"
+#include "Pipelines/VulkanRHLPipelineDescriptor.h"
 
 BEGIN_SHADER_UNIFORM_STRUCT(ObjectUniformData)
     SHADER_UNIFORM_MEMBER(glm::mat4, localToWorld)
@@ -47,12 +48,33 @@ public:
 
     void UpdateTransform(const RenderTransform& transform);
     void Commit(VulkanRHLCommandBuffer* rhlCommandBuffer) override;
+
+    [[nodiscard]] const VulkanRHLRasterDescriptor& GetPassRasterDescriptor(RenderGeometryPassType geometryPass) const {
+        assert(geometryPass < m_passRasterDescriptors.size());
+        return m_passRasterDescriptors[geometryPass];
+    }
+
+    [[nodiscard]] VulkanRHLUniformBuffer* GetObjectUniformDataBuffer() const {
+        return m_objectUniformDataBuffer;
+    }
+
+    [[nodiscard]] RenderMesh* GetMesh() const {
+        return m_mesh;
+    }
+
+    [[nodiscard]] RenderMaterial* GetMaterial() const {
+        return m_material;
+    }
+
 private:
     RenderMesh* m_mesh = nullptr;
     RenderMaterial* m_material = nullptr;
     RenderTransform m_transform{};
 
     VulkanRHLUniformBuffer* m_objectUniformDataBuffer = nullptr;
+    std::array<VulkanRHLRasterDescriptor, RenderGeometryPassType::GPT_Count> m_passRasterDescriptors;
+
+    void GenerateRasterDescriptors();
 };
 
 class RenderScene;

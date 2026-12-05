@@ -7,6 +7,7 @@
 #include <vector>
 #include "RenderCommon.h"
 #include "RenderShaderResource.h"
+#include <array>
 
 class VulkanRHLVertexShader;
 class VulkanRHLFragmentShader;
@@ -21,8 +22,11 @@ enum class RenderMaterialResourceParameterType : uint32_t {
     Texture = 1u,
 };
 
+template<typename TResource>
+concept ShaderResourcePointer = std::convertible_to<TResource, RenderShaderResource*>;
+
 namespace RenderCore {
-    template<std::derived_from<RenderShaderResource> TResource>
+    template<ShaderResourcePointer TResource>
     [[nodiscard]] RenderMaterialResourceParameterType ResolveResourceParameterType() {
         if constexpr (std::is_convertible_v<TResource, RenderTexture*>)
             return RenderMaterialResourceParameterType::Texture;
@@ -45,14 +49,19 @@ private:
     std::vector<RenderMaterial*> m_dirtyMaterials;
 };
 
-struct RenderMaterialBasePassShaders {
+struct RenderMaterialPassShaders {
     VulkanRHLVertexShader* m_vertexShader;
     VulkanRHLFragmentShader* m_fragmentShader;
 };
 
 struct RenderMaterialCreateInfo {
-    RenderMaterialBasePassShaders m_basePassShaders;
+    std::array<RenderMaterialPassShaders, RenderGeometryPassType::GPT_Count> m_passShaders;
     const VulkanRHLUniformBufferLayout* m_materialLayout;
+
+    void AddPassShaders(RenderGeometryPassType geometryPassType, const RenderMaterialPassShaders& passShaders) {
+        assert(geometryPassType < m_passShaders.size());
+        m_passShaders[geometryPassType] = passShaders;
+    }
 };
 
 struct RenderMaterialResourceParameter {
@@ -72,7 +81,7 @@ class RenderMaterial final : public RenderResource {
 public:
     ~RenderMaterial() override;
 
-    [[nodiscard]] static RenderMaterial* Create(const RenderMaterialCreateInfo& createInfo, InOutCreateParams<Photon::Result>* inOutCreateParams);
+    [[nodiscard]] static RenderMaterial* Create(const RenderMaterialCreateInfo& createInfo, InOutCreateParams<Photon::Result>* inOutCreateParams = nullptr);
 
     [[nodiscard]] const VulkanRHLUniformBufferLayout* GetLayout() const {
         return m_materialLayout;
@@ -112,11 +121,20 @@ public:
 
     void Commit(VulkanRHLCommandBuffer* rhlCommandBuffer) override;
 
+    [[nodiscard]] const RenderMaterialPassShaders& GetPassShaders(RenderGeometryPassType geometryPassType) const {
+        assert(geometryPassType < m_passShaders.size());
+        return m_passShaders[geometryPassType];
+    }
+
+    [[nodiscard]] VulkanRHLUniformBuffer* GetMaterialUniformDataBuffer() const {
+        return m_materialUniformDataBuffer;
+    }
+
 private:
-    RenderMaterialBasePassShaders m_basePassShaders{};
+    std::array<RenderMaterialPassShaders, RenderGeometryPassType::GPT_Count> m_passShaders{};
 
     const VulkanRHLUniformBufferLayout* m_materialLayout = nullptr;
-    VulkanRHLUniformBuffer* m_materialUniformBuffer = nullptr;
+    VulkanRHLUniformBuffer* m_materialUniformDataBuffer = nullptr;
 
     std::vector<std::byte> m_constants{};
     std::vector<RenderMaterialResourceParameter> m_resources{};
