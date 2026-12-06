@@ -1,8 +1,8 @@
 #pragma once
 
 #include <cstdint>
-#include <chrono>
 #include "Proxy/RenderObject.h"
+#include "DebugFlyCamera.h"
 #include "Proxy/RenderEnvironment.h"
 
 class RenderScene;
@@ -12,6 +12,7 @@ class RenderTexture;
 class RenderObjectIdentifier;
 class RenderViewState;
 class GlobalShadersBlob;
+class BackroomsScene;
 
 class Viewport;
 class VulkanRHLCommandBufferImmediate;
@@ -26,15 +27,12 @@ public:
 private:
     Viewport* m_viewport = nullptr;
     RenderScene* m_dummyRenderScene = nullptr;
-    RenderMesh* m_dummyRenderMesh = nullptr;
-    RenderTexture* m_dummyRenderTexture = nullptr;
-    RenderMaterial* m_dummyRenderMaterial = nullptr;
-    RenderObjectIdentifier m_dummyObjectIdentifier = RenderObjectIdentifier::Invalid();
     RenderTexture* m_dummySkyboxTexture = nullptr;
     RenderEnvironmentIdentifier m_dummyEnvironmentIdentifier = RenderEnvironmentIdentifier(Photon::Result::UnknownFailure);
     RenderViewState* m_viewportViewState = nullptr;
     GlobalShadersBlob* m_globalShadersBlob = nullptr;
-    std::chrono::steady_clock::time_point m_startTime = std::chrono::steady_clock::now();
+    BackroomsScene* m_backroomsScene = nullptr;
+    mutable DebugFlyCamera m_debugFlyCamera{glm::vec3(0.0f, 1.0f, 3.6f), 3.14159265f, -0.165f};
 
     void CreateDummyRenderScene();
     void CreateDummyRenderEnvironment();

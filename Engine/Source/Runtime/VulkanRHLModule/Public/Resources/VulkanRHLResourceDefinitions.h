@@ -31,9 +31,10 @@ enum class VulkanRHLUniformBufferMemberType : uint32_t {
     None = 0,
     Float = 1u,
     Float3 = 2u,
-    Float4x4 = 3u,
-    Texture = 4u,
-    Sampler = 5u,
+    Float4 = 3u,
+    Float4x4 = 4u,
+    Texture = 5u,
+    Sampler = 6u,
 };
 
 struct VulkanRHLUniformBufferMember {
@@ -50,6 +51,8 @@ namespace VulkanRHL {
             return VulkanRHLUniformBufferMemberType::Float;
         else if constexpr (std::is_same_v<T, glm::vec3>)
             return VulkanRHLUniformBufferMemberType::Float3;
+        else if constexpr (std::is_same_v<T, glm::vec4>)
+            return VulkanRHLUniformBufferMemberType::Float4;
         else if constexpr (std::is_same_v<T, glm::mat4>)
             return VulkanRHLUniformBufferMemberType::Float4x4;
         else if constexpr (std::is_same_v<T, VulkanRHLTexture*>)

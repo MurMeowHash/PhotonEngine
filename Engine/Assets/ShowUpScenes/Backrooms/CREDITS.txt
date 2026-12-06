@@ -1,0 +1,6 @@
+Backrooms PBR texture pack by methodical pixel
+https://opengameart.org/content/backrooms-pbr-texture-pack
+License: CC0 (public domain)
+
+Only the color, rough, normal (and pool_tiles height) maps are included here.
+The original pack also contains Blender material files, a demo scene and GIMP sources.

@@ -17,6 +17,7 @@ VulkanRHLSampler* VulkanRHLSampler::Create(const VulkanRHLSamplerCreateInfo &cre
     samplerCreateInfo.addressModeU = Vulkan::TranslateRHLAddressMode(createInfo.m_desc->m_addressModeU);
     samplerCreateInfo.addressModeV = Vulkan::TranslateRHLAddressMode(createInfo.m_desc->m_addressModeV);
     samplerCreateInfo.addressModeW = Vulkan::TranslateRHLAddressMode(createInfo.m_desc->m_addressModeW);
+    samplerCreateInfo.maxLod = vk::LodClampNone;
 
     vk::ResultValue<vk::raii::Sampler> samplerWrapper = createInfo.m_vulkanDevice->GetHandle().createSampler(samplerCreateInfo);
     if (samplerWrapper.result != vk::Result::eSuccess) {

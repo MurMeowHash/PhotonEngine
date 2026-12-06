@@ -10,6 +10,11 @@ struct UnlitVSOutput {
     float2 uv : TEXCOORD0;
 };
 
+struct MaterialUniformData {
+    float4 baseColor;
+};
+
+ConstantBuffer<MaterialUniformData> Material;
 Texture2D<float4> Material_baseColorTexture;
 SamplerState Material_baseColorTextureSampler;
 
@@ -21,5 +26,5 @@ UnlitVSOutput UnlitVS(UnlitVSInput input) {
 }
 
 float4 UnlitFS(UnlitVSOutput input) : SV_Target0 {
-    return float4(Material_baseColorTexture.Sample(Material_baseColorTextureSampler, input.uv).rgb, 1.0);
+    return float4(Material_baseColorTexture.Sample(Material_baseColorTextureSampler, input.uv).rgb * Material.baseColor.rgb, 1.0);
 }

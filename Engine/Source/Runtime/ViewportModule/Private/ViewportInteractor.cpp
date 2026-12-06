@@ -18,15 +18,13 @@
 #include "Proxy/RenderShaderResource.h"
 #include "PhotonRenderPipeline.h"
 #include "Proxy/RenderView.h"
+#include "BackroomsScene.h"
 
 using Photon::Module::g_activeModuleSequence;
 
 ViewportInteractor::~ViewportInteractor() {
     delete m_viewportViewState;
-    m_dummyRenderScene->RemoveRenderObject(m_dummyObjectIdentifier);
-    delete m_dummyRenderMaterial;
-    delete m_dummyRenderTexture;
-    delete m_dummyRenderMesh;
+    delete m_backroomsScene;
     m_dummyRenderScene->DestroyRenderEnvironment(m_dummyEnvironmentIdentifier);
     delete m_dummySkyboxTexture;
     delete m_dummyRenderScene;
@@ -35,6 +33,7 @@ ViewportInteractor::~ViewportInteractor() {
 ViewportInteractor::ViewportInteractor() {
     m_globalShadersBlob = g_activeModuleSequence->ResolveModule<VulkanRHLModule>()->GetGlobalShadersBlob();
     CreateDummyRenderScene();
+    m_backroomsScene = new BackroomsScene(m_dummyRenderScene, m_globalShadersBlob);
 }
 
 void ViewportInteractor::ConnectViewport(Viewport *viewport) {
@@ -46,13 +45,9 @@ void ViewportInteractor::DrawViewport(VulkanRHLCommandBufferImmediate* rhlComman
     if (!canRender)
         return;
 
-    const float elapsedTime = std::chrono::duration<float>(std::chrono::steady_clock::now() - m_startTime).count();
-    const float cameraOrbitAngle = elapsedTime * 0.5f;
-    const float cameraOrbitRadius = 3.6f;
-    glm::vec3 cameraPosition(cameraOrbitRadius * glm::sin(cameraOrbitAngle), 1.0f, cameraOrbitRadius * glm::cos(cameraOrbitAngle));
-    glm::vec3 target(0.0f, 0.4f, 0.0f);
-    glm::vec3 up(0.0f, 1.0f, 0.0f);
-    glm::mat4 worldToViewMatrix = glm::lookAt(cameraPosition, target, up);
+    m_debugFlyCamera.Update();
+    const glm::vec3 cameraPosition = m_debugFlyCamera.GetPosition();
+    glm::mat4 worldToViewMatrix = m_debugFlyCamera.GetWorldToViewMatrix();
     glm::mat4 viewToClipMatrix = glm::perspective(glm::radians(60.0f),
         static_cast<float>(m_viewport->GetWidth()) / m_viewport->GetHeight(), 0.1f, 100.0f);
     viewToClipMatrix[1][1] *= -1.0f;
@@ -144,147 +139,5 @@ void ViewportInteractor::CreateDummyRenderEnvironment() {
 void ViewportInteractor::CreateDummyRenderScene() {
     m_dummyRenderScene = RenderScene::Create({});
     CreateDummyRenderEnvironment();
-
-    std::array<glm::vec3, 24> dummyVertices = {
-        glm::vec3(-0.5f, 0.5f, 0.5f),
-        glm::vec3(0.5f, 0.5f, 0.5f),
-        glm::vec3(0.5f, -0.5f, 0.5f),
-        glm::vec3(-0.5f, -0.5f, 0.5f),
-
-        glm::vec3(0.5f, 0.5f, -0.5f),
-        glm::vec3(-0.5f, 0.5f, -0.5f),
-        glm::vec3(-0.5f, -0.5f, -0.5f),
-        glm::vec3(0.5f, -0.5f, -0.5f),
-
-        glm::vec3(-0.5f, 0.5f, -0.5f),
-        glm::vec3(-0.5f, 0.5f, 0.5f),
-        glm::vec3(-0.5f, -0.5f, 0.5f),
-        glm::vec3(-0.5f, -0.5f, -0.5f),
-
-        glm::vec3(0.5f, 0.5f, 0.5f),
-        glm::vec3(0.5f, 0.5f, -0.5f),
-        glm::vec3(0.5f, -0.5f, -0.5f),
-        glm::vec3(0.5f, -0.5f, 0.5f),
-
-        glm::vec3(-0.5f, 0.5f, -0.5f),
-        glm::vec3(0.5f, 0.5f, -0.5f),
-        glm::vec3(0.5f, 0.5f, 0.5f),
-        glm::vec3(-0.5f, 0.5f, 0.5f),
-
-        glm::vec3(-0.5f, -0.5f, 0.5f),
-        glm::vec3(0.5f, -0.5f, 0.5f),
-        glm::vec3(0.5f, -0.5f, -0.5f),
-        glm::vec3(-0.5f, -0.5f, -0.5f)
-    };
-
-    std::array<glm::vec2, 24> dummyUVs = {
-        glm::vec2(0.0f, 0.0f), glm::vec2(1.0f, 0.0f), glm::vec2(1.0f, 1.0f), glm::vec2(0.0f, 1.0f),
-        glm::vec2(0.0f, 0.0f), glm::vec2(1.0f, 0.0f), glm::vec2(1.0f, 1.0f), glm::vec2(0.0f, 1.0f),
-        glm::vec2(0.0f, 0.0f), glm::vec2(1.0f, 0.0f), glm::vec2(1.0f, 1.0f), glm::vec2(0.0f, 1.0f),
-        glm::vec2(0.0f, 0.0f), glm::vec2(1.0f, 0.0f), glm::vec2(1.0f, 1.0f), glm::vec2(0.0f, 1.0f),
-        glm::vec2(0.0f, 0.0f), glm::vec2(1.0f, 0.0f), glm::vec2(1.0f, 1.0f), glm::vec2(0.0f, 1.0f),
-        glm::vec2(0.0f, 0.0f), glm::vec2(1.0f, 0.0f), glm::vec2(1.0f, 1.0f), glm::vec2(0.0f, 1.0f)
-    };
-
-    std::array<glm::u8vec4, 24> dummyColors = {
-        glm::u8vec4(77, 77, 77, 255),
-        glm::u8vec4(77, 77, 204, 255),
-        glm::u8vec4(77, 77, 77, 255),
-        glm::u8vec4(179, 77, 77, 255),
-
-        glm::u8vec4(77, 77, 77, 255),
-        glm::u8vec4(26, 77, 77, 255),
-        glm::u8vec4(77, 77, 77, 255),
-        glm::u8vec4(77, 128, 77, 255),
-
-        glm::u8vec4(26, 77, 77, 255),
-        glm::u8vec4(77, 77, 77, 255),
-        glm::u8vec4(179, 77, 77, 255),
-        glm::u8vec4(77, 77, 77, 255),
-
-        glm::u8vec4(77, 77, 204, 255),
-        glm::u8vec4(77, 77, 77, 255),
-        glm::u8vec4(77, 128, 77, 255),
-        glm::u8vec4(77, 77, 77, 255),
-
-        glm::u8vec4(26, 77, 77, 255),
-        glm::u8vec4(77, 77, 77, 255),
-        glm::u8vec4(77, 77, 204, 255),
-        glm::u8vec4(77, 77, 77, 255),
-
-        glm::u8vec4(179, 77, 77, 255),
-        glm::u8vec4(77, 77, 77, 255),
-        glm::u8vec4(77, 128, 77, 255),
-        glm::u8vec4(77, 77, 77, 255)
-    };
-
-    std::array<uint16_t, 36> dummyIndices = {
-        0, 1, 2, 0, 2, 3,
-        4, 5, 6, 4, 6, 7,
-        8, 9, 10, 8, 10, 11,
-        12, 13, 14, 12, 14, 15,
-        16, 17, 18, 16, 18, 19,
-        20, 21, 22, 20, 22, 23
-    };
-
-    RenderMeshDescription dummyMeshDescription{};
-    dummyMeshDescription.SetMeshChannelData(RenderMeshChannelType::RMC_Positions, RenderMeshChannelInput<glm::vec3>{dummyVertices});
-    dummyMeshDescription.SetMeshChannelData(RenderMeshChannelType::RMC_TexCoords, RenderMeshChannelInput<glm::vec2>{dummyUVs});
-    dummyMeshDescription.SetMeshChannelData(RenderMeshChannelType::RMC_Colors, RenderMeshChannelInput<glm::u8vec4>(dummyColors));
-    dummyMeshDescription.SetMeshIndices(dummyIndices);
-
-    RenderMeshBakeDataCreateInfo dummyMeshBakeDataCreateInfo{&dummyMeshDescription};
-    RenderMeshBakeData dummyMeshBakeData(dummyMeshBakeDataCreateInfo);
-    RenderMeshCreateInfo dummyMeshCreateInfo{&dummyMeshBakeData};
-    m_dummyRenderMesh = RenderMesh::Create(dummyMeshCreateInfo);
-
-    RenderTransform dummyObjectTransform(glm::mat4(1.0f));
-
-    const std::filesystem::path containerPath = Photon::Core::PlatformInteractor::GetEngineDirectory() / "Assets/EngineResources/container.jpg";
-    int containerResX, containerResY, containerChannelsCount;
-    stbi_uc* containerPixels = stbi_load(containerPath.string().c_str(), &containerResX, &containerResY,
-        &containerChannelsCount, STBI_rgb_alpha);
-
-    const size_t containerSize = static_cast<size_t>(containerResX) * static_cast<size_t>(containerResY) * 4ull;
-    std::span<std::byte> containerBytes = std::as_writable_bytes(std::span(containerPixels, containerSize));
-
-    RenderTextureSubresource dummyTextureSubresource{containerBytes, 0, 0};
-    RenderTextureDescription dummyTextureDescription{
-        RenderTextureShape::T_2D,
-        RenderTextureSourceFormat::R8G8B8A8,
-        glm::u32vec2(containerResX, containerResY),
-        1,
-        1,
-        1,
-        true,
-        {&dummyTextureSubresource, 1}
-    };
-    RenderTextureBakeDataCreateInfo dummyTextureBakeDataCreateInfo{&dummyTextureDescription};
-    RenderTextureBakeData dummyTextureBakeData(dummyTextureBakeDataCreateInfo);
-    std::free(containerPixels);
-    RenderBakedTextureCreateInfo dummyBakedTextureCreateInfo{
-        &dummyTextureBakeData,
-        RenderTextureSampleDescription(
-            RenderTextureSampleFilter::Trilinear,
-            RenderTextureSampleAddressMode::Repeat,
-            RenderTextureSampleAddressMode::Repeat,
-            RenderTextureSampleAddressMode::Repeat
-            )
-    };
-    m_dummyRenderTexture = RenderBakedTexture::Create(dummyBakedTextureCreateInfo);
-
-    const VulkanRHLUniformBufferLayout* unlitMaterialLayout = UnlitMaterial::GetBufferLayout();
-    RenderMaterialCreateInfo dummyMaterialCreateInfo{};
-    RenderMaterialPassShaders dummyOpaqueMaterialPassShaders(m_globalShadersBlob->Resolve<UnlitVS>(), m_globalShadersBlob->Resolve<UnlitFS>());
-    dummyMaterialCreateInfo.AddPassShaders(RenderGeometryPassType::GPT_Opaque, dummyOpaqueMaterialPassShaders);
-    dummyMaterialCreateInfo.m_materialLayout = unlitMaterialLayout;
-    m_dummyRenderMaterial = RenderMaterial::Create(dummyMaterialCreateInfo);
-
-    uint32_t baseColorTextureIndex = unlitMaterialLayout->FindResourceIndex("baseColorTexture");
-    m_dummyRenderMaterial->SetParameter(baseColorTextureIndex, m_dummyRenderTexture);
-
-    RenderObjectCreateInfo dummyObjectCreateInfo{m_dummyRenderMesh, m_dummyRenderMaterial, dummyObjectTransform};
-    m_dummyObjectIdentifier = m_dummyRenderScene->AddRenderObject(dummyObjectCreateInfo);
-
     m_viewportViewState = RenderViewState::Create({});
 }

@@ -127,7 +127,7 @@ private:
     std::vector<VulkanRHLResource*> m_resources{};
 
     void WriteResource(uint32_t memberIndex, VulkanRHLResource* rhlResource, VulkanRHLUniformBufferMemberType resourceType) {
-        assert(m_bufferLayout->GetResourceMember(memberIndex).m_type == resourceType);
+        assert(m_bufferLayout->m_members[memberIndex].m_type == resourceType);
         m_resources[m_bufferLayout->GetResourceIndexListIndex(memberIndex)] = rhlResource;
     }
 };
