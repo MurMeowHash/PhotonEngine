@@ -55,7 +55,7 @@ namespace Vulkan {
 
     [[nodiscard]] inline vk::Rect2D MathRectToVulkan(const UInt32Rect& rect) {
         return vk::Rect2D(vk::Offset2D(static_cast<int32_t>(rect.m_minX), static_cast<int32_t>(rect.m_minY)),
-            vk::Extent2D(rect.m_maxX, rect.m_maxY));
+            vk::Extent2D(rect.GetWidth(), rect.GetHeight()));
     }
 
     [[nodiscard]] inline vk::AttachmentLoadOp RHLAttachmentLoadOpToVulkan(VulkanRHLAttachmentLoadOp loadOp) {
