@@ -51,20 +51,32 @@ Photon Engine is intended to be a high-performance rendering system. That is why
 ### Requirements
 - Windows 10 or 11 (x64)
 - A GPU and driver with Vulkan 1.3 support
-- CMake 3.21 or newer and Ninja
-- A C++20 compiler: MinGW-w64 GCC (tested with the MinGW toolchain bundled with CLion)
-- Optional: the [Vulkan SDK](https://vulkan.lunarg.com/), for validation layers in Debug builds
+- [Git LFS](https://git-lfs.com/): third-party libraries are stored in LFS
+- A MinGW-w64 GCC toolchain with CMake 3.21+ and Ninja. [CLion](https://www.jetbrains.com/clion/) bundles all three, so nothing else is needed if you have it.
+- Optional: the [Vulkan SDK](https://vulkan.lunarg.com/), for validation layers
 
-### Build and run
+MSVC (Visual Studio) builds are not supported yet.
+
+### Clone
 ```powershell
+git lfs install
 git clone https://github.com/MurMeowHash/PhotonEngine.git
+```
+
+### Option A: CLion
+1. Open the cloned `PhotonEngine` folder in CLion. It configures the project with its bundled toolchain.
+2. Select the `LaunchModule` target and the Release profile, then build and run it.
+
+### Option B: command line
+MinGW GCC, CMake and Ninja must be on `PATH`. Then build and run:
+```powershell
 cd PhotonEngine
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build
 .\Binaries\Game\Release\PhotonEngine.exe
 ```
 
-The executable is placed in `Binaries/Game/<BuildType>/`, and it finds engine assets and shaders relative to that folder, so run it from there. The Backrooms scene loads on startup.
+The executable is placed in `Binaries/Game/<BuildType>/`, and it finds engine assets and shaders relative to that folder, so keep it there. The Backrooms scene loads on startup.
 
 ## Controls
 
