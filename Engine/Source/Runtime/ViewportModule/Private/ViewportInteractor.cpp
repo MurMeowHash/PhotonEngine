@@ -23,7 +23,8 @@
 using Photon::Module::g_activeModuleSequence;
 
 ViewportInteractor::~ViewportInteractor() {
-    delete m_viewportViewState;
+    for (RenderViewState* viewState : m_viewportViewStates)
+        delete viewState;
     delete m_backroomsScene;
     m_dummyRenderScene->DestroyRenderEnvironment(m_dummyEnvironmentIdentifier);
     delete m_dummySkyboxTexture;
@@ -45,31 +46,34 @@ void ViewportInteractor::DrawViewport(VulkanRHLCommandBufferImmediate* rhlComman
     if (!canRender)
         return;
 
-    m_debugFlyCamera.Update();
-    const glm::vec3 cameraPosition = m_debugFlyCamera.GetPosition();
-    glm::mat4 worldToViewMatrix = m_debugFlyCamera.GetWorldToViewMatrix();
-    glm::mat4 viewToClipMatrix = glm::perspective(glm::radians(60.0f),
-        static_cast<float>(m_viewport->GetWidth()) / m_viewport->GetHeight(), 0.1f, 100.0f);
-    viewToClipMatrix[1][1] *= -1.0f;
-    glm::mat4 worldToClipMatrix = viewToClipMatrix * worldToViewMatrix;
-    glm::mat4 clipToWorldMatrix = glm::inverse(worldToClipMatrix);
+    m_debugSplitScreen.Update();
+    const uint32_t viewportWidth = m_viewport->GetWidth();
+    const uint32_t viewportHeight = m_viewport->GetHeight();
+    const uint32_t viewsCount = m_debugSplitScreen.GetViewsCount();
+    std::array<RenderView, DebugSplitScreen::k_maxViewsCount> renderViews{};
+    for (uint32_t viewIndex = 0u; viewIndex < viewsCount; viewIndex++) {
+        const DebugFlyCamera& camera = m_debugSplitScreen.GetViewCamera(viewIndex);
+        const UInt32Rect viewRect = m_debugSplitScreen.GetViewRect(viewIndex, viewportWidth, viewportHeight);
+
+        glm::mat4 worldToViewMatrix = camera.GetWorldToViewMatrix();
+        glm::mat4 viewToClipMatrix = glm::perspective(glm::radians(60.0f),
+            static_cast<float>(viewRect.GetWidth()) / static_cast<float>(viewRect.GetHeight()), 0.1f, 100.0f);
+        viewToClipMatrix[1][1] *= -1.0f;
+        glm::mat4 worldToClipMatrix = viewToClipMatrix * worldToViewMatrix;
+        glm::mat4 clipToWorldMatrix = glm::inverse(worldToClipMatrix);
+
+        renderViews[viewIndex] = RenderView{
+            viewRect,
+            RenderViewMatrices{worldToViewMatrix, viewToClipMatrix, worldToClipMatrix, clipToWorldMatrix},
+            camera.GetPosition(),
+            m_viewportViewStates[viewIndex]
+        };
+    }
 
     IRenderPipeline* renderPipeline = new PhotonRenderPipeline();
     RenderViewport renderViewport{};
     renderViewport.m_renderTarget = m_viewport;
-    RenderViewMatrices renderViewMatrices {
-        worldToViewMatrix,
-        viewToClipMatrix,
-        worldToClipMatrix,
-        clipToWorldMatrix
-    };
-    RenderView renderView{
-        UInt32Rect(0, 0, m_viewport->GetWidth(), m_viewport->GetHeight()),
-        renderViewMatrices,
-        cameraPosition,
-        m_viewportViewState
-    };
-    renderViewport.m_views = {&renderView, 1};
+    renderViewport.m_views = std::span<const RenderView>(renderViews.data(), viewsCount);
     RenderSceneInput renderSceneInput{
         m_dummyRenderScene,
         &renderViewport,
@@ -139,5 +143,6 @@ void ViewportInteractor::CreateDummyRenderEnvironment() {
 void ViewportInteractor::CreateDummyRenderScene() {
     m_dummyRenderScene = RenderScene::Create({});
     CreateDummyRenderEnvironment();
-    m_viewportViewState = RenderViewState::Create({});
+    for (RenderViewState*& viewState : m_viewportViewStates)
+        viewState = RenderViewState::Create({});
 }

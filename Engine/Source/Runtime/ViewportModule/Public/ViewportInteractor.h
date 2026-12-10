@@ -1,8 +1,9 @@
 #pragma once
 
+#include <array>
 #include <cstdint>
 #include "Proxy/RenderObject.h"
-#include "DebugFlyCamera.h"
+#include "DebugSplitScreen.h"
 #include "Proxy/RenderEnvironment.h"
 
 class RenderScene;
@@ -29,10 +30,10 @@ private:
     RenderScene* m_dummyRenderScene = nullptr;
     RenderTexture* m_dummySkyboxTexture = nullptr;
     RenderEnvironmentIdentifier m_dummyEnvironmentIdentifier = RenderEnvironmentIdentifier(Photon::Result::UnknownFailure);
-    RenderViewState* m_viewportViewState = nullptr;
+    std::array<RenderViewState*, DebugSplitScreen::k_maxViewsCount> m_viewportViewStates{};
     GlobalShadersBlob* m_globalShadersBlob = nullptr;
     BackroomsScene* m_backroomsScene = nullptr;
-    mutable DebugFlyCamera m_debugFlyCamera{glm::vec3(0.0f, 1.0f, 3.6f), 3.14159265f, -0.165f};
+    mutable DebugSplitScreen m_debugSplitScreen{glm::vec3(0.0f, 1.0f, 3.6f), 3.14159265f, -0.165f};
 
     void CreateDummyRenderScene();
     void CreateDummyRenderEnvironment();

@@ -8,6 +8,7 @@ target_sources(ViewportModule
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/Shaders/UnlitShader.h
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/DebugFlyCamera.h
             ${CMAKE_CURRENT_SOURCE_DIR}/Public/BackroomsScene.h
+            ${CMAKE_CURRENT_SOURCE_DIR}/Public/DebugSplitScreen.h
         PRIVATE
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/Viewport.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/ViewportInteractor.cpp
@@ -15,6 +16,7 @@ target_sources(ViewportModule
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/Shaders/UnlitShader.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/DebugFlyCamera.cpp
             ${CMAKE_CURRENT_SOURCE_DIR}/Private/BackroomsScene.cpp
+            ${CMAKE_CURRENT_SOURCE_DIR}/Private/DebugSplitScreen.cpp
 )
 
 target_include_directories(ViewportModule

@@ -8,10 +8,10 @@
 #include "Entity/VulkanEntity.h"
 
 enum class VulkanInstanceCreateFlags : uint32_t {
-    None = 0,
-    AllowDropLayers = 1,
-    UseDebug = 2,
-    AllowDropDebug = 3,
+    None = 0u,
+    AllowDropLayers = 1u << 1u,
+    UseDebug = 1u << 2u,
+    AllowDropDebug = 1u << 3u,
 };
 
 struct VulkanInstanceCreateInfo {

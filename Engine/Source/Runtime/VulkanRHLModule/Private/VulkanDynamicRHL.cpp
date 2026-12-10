@@ -109,11 +109,12 @@ Photon::Result VulkanDynamicRHL::Create([[maybe_unused]] const VulkanDynamicRHLC
 
 Photon::Result VulkanDynamicRHL::CreateVulkanInstance() {
     using Photon::Core::Flags::operator|=;
+    using Photon::Core::Flags::operator|;
 
     VulkanInstanceCreateInfo instanceCreateInfo{};
     instanceCreateInfo.m_requestedExtensions = Photon::Vulkan::ExtensionsConfiguration::g_instanceExtensions;
     instanceCreateInfo.m_requestedLayers = Photon::Vulkan::VulkanInstanceConfiguration::g_validationLayers;
-    instanceCreateInfo.m_createFlags = VulkanInstanceCreateFlags::None;
+    instanceCreateInfo.m_createFlags = VulkanInstanceCreateFlags::AllowDropLayers;
     if (Photon::BuildConfiguration::g_buildType == BuildType::Development)
         instanceCreateInfo.m_createFlags |= VulkanInstanceCreateFlags::UseDebug;
 

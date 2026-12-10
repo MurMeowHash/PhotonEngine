@@ -54,12 +54,12 @@ namespace {
 DebugFlyCamera::DebugFlyCamera(const glm::vec3& position, float yaw, float pitch)
 : m_position(position), m_yaw(yaw), m_pitch(pitch) { }
 
-void DebugFlyCamera::Update() {
+void DebugFlyCamera::Update(bool hasInputFocus) {
     const std::chrono::steady_clock::time_point now = std::chrono::steady_clock::now();
     const float deltaTime = std::min(std::chrono::duration<float>(now - m_lastUpdateTime).count(), 0.1f);
     m_lastUpdateTime = now;
 
-    if (!IsApplicationFocused()) {
+    if (!hasInputFocus || !IsApplicationFocused()) {
         m_isLooking = false;
         return;
     }

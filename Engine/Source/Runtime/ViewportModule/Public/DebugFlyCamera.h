@@ -7,7 +7,7 @@ class DebugFlyCamera {
 public:
     DebugFlyCamera(const glm::vec3& position, float yaw, float pitch);
 
-    void Update();
+    void Update(bool hasInputFocus = true);
 
     [[nodiscard]] glm::mat4 GetWorldToViewMatrix() const;
     [[nodiscard]] const glm::vec3& GetPosition() const;
