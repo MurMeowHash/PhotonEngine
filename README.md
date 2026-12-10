@@ -2,8 +2,8 @@
 
 Photon Engine is intended to be a high-performance rendering system. That is why it is built on a low-level graphics API (Vulkan), designed with future multithreading support in mind, and its codebase relies heavily on custom allocators and pools. It is built on ideas from Unreal Engine, borrowing its concepts of the RHI and render architecture. Currently, it supports rendering small to medium-sized scenes with opaque geometry and skybox passes.
 
-![Backrooms scene](Docs/Media/Backrooms_scene_1.png)
-![Backrooms scene in split-screen](Docs/Media/Backrooms_scene_split_1.png)
+![Backrooms scene](.github/Media/Backrooms_scene_1.png)
+![Backrooms scene in split-screen](.github/Media/Backrooms_scene_split_1.png)
 
 ## Features
 
@@ -93,32 +93,32 @@ I quit my gameplay programmer job, so from here on, active development of Photon
 ### October 17, 2026
 Finally, I rendered the first triangle. Things are looking promising: the triangle is rendered fully through the RHI, which gained a command buffer for submitting all rendering commands. This iteration also brought a full setup of the basic Vulkan flow, like swapchains and synchronisation, so now I am left with only extending existing functionality. The best part here is command contexts, which allow me to form batches of Vulkan commands for queue submissions and insert any kind of semaphore between batches to synchronise them if needed. But the triangle's vertex data is still hardcoded in the shader.
 
-![First triangle](Docs/Media/Devlog_triangle.png)
+![First triangle](.github/Media/Devlog_triangle.png)
 
 ### October 27, 2026
 I introduced RHI buffers, through which I was able to create vertex and index buffers to pass vertex data from the CPU to the shader. The cool thing here is the buffers themselves: they have a thing called an "update strategy", which abstracts the buffer's memory management approach away from the RHI primitive. This way I can hint to an RHI buffer how its data will be used, so that it uses buffer memory in the most efficient way. This iteration brought only the static update strategy, which uses a static memory allocation and writes the buffer through a staged copy.
 
 I split vertex buffer bindings into streams, so that I can use different streams for vertex data, for example a separate position stream and a separate UV stream. Still, I left an option for interleaving data that always comes in pairs. The cool outcome of this separation is that passes that need a specific stream won't need to read all vertex data, so they use less memory bandwidth. Or I can give a stream a different buffer update strategy if, for example, it is written every frame, which is also more efficient than rewriting one whole interleaved buffer when, say, just the vertex colours change.
 
-![Vertex buffers](Docs/Media/Devlog_vertex_buffer.gif)
+![Vertex buffers](.github/Media/Devlog_vertex_buffer.gif)
 
 ### November 5, 2026
 I went 3D. Not much work was done since the last entry: I added uniform buffers and connected SPIR-V reflection to automatically deduce the resource layout of a pipeline and to reassign resource bindings inside the shader, so that each descriptor set matches a shader stage and the bindings inside a set are ordered from 0 to n for convenience. This way I could easily allocate a descriptor set per shader stage and pull resource binding indices from reflection.
 
-![First 3D scene](Docs/Media/Devlog_3D.png)
+![First 3D scene](.github/Media/Devlog_3D.png)
 
 ### November 12, 2026
 The next step was textures. I made comprehensive RHI texture writing, which allows me to write texture data by layer, by mip and by texel. Just for fun, I ran an experiment of rendering without shaders and a pipeline, writing data straight into the back buffer. Each frame I wrote the container texture's data texel by texel into the frame's render target (the acquired swapchain image) and filled the rest of the area with a colour.
 
-![Rendering without a pipeline](Docs/Media/Devlog_render_without_pipeline.png)
+![Rendering without a pipeline](.github/Media/Devlog_render_without_pipeline.png)
 
 ### November 15, 2026
 RHI uniform buffers got an upgrade: I made them capable of storing resources such as textures and samplers. This way a CPU uniform buffer can represent one entity, such as a material, which can contain, for example, both a base colour texture and a base colour value. Constant data is written straight into the buffer and resources are written into a resource table; when the uniform buffer is bound, both the constant data and the resources are bound with one command. I modified my dummy triangle shader to accept textures and samplers to texture a cube, and I also added skybox sampling, since it cost almost nothing.
 
-![Textured scene with a skybox](Docs/Media/Devlog_textured_scene.png)
+![Textured scene with a skybox](.github/Media/Devlog_textured_scene.png)
 
 ### December 6, 2026
 Until now, high-level rendering was spaghetti code issuing draw commands through the RHI command buffer, which allowed me to draw only one object and the skybox. It was very simple, but unfortunately it did not let me test the engine on bigger samples, so I refactored the render side. I made a new layer one level above the RHI, which introduced primitives such as `RenderObject`, `RenderTexture` and so on that abstract the client from calling the RHI. These primitives fully own render state, and I tried my best to create a convenient API for creating them, so that later it will be easy to introduce a separate render thread and make it own these primitives. Along with the proxies, I introduced a render pipeline, which takes the proxies as input through a `RenderScene`, also takes different views of the scene, and records opaque and skybox passes. For geometry, I added sorting by a key; so far, geometry is sorted only by pipeline. Thanks to the render scene and render target pools, the render pipeline can be stateless, so it is created per frame, just as a snapshot of the recorded commands for a scene.
 
-![Backrooms scene](Docs/Media/Devlog_backrooms_1.png)
-![Backrooms scene](Docs/Media/Devlog_backrooms_2.png)
+![Backrooms scene](.github/Media/Devlog_backrooms_1.png)
+![Backrooms scene](.github/Media/Devlog_backrooms_2.png)
